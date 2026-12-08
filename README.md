@@ -2,9 +2,37 @@
 
 AI Business Analyst is a planned web application that turns uploaded files and connected databases into interactive business intelligence dashboards. Users will be able to explore their data, ask questions in natural language, and review proposed charts before applying changes.
 
+## Run locally
+
+Install Docker with the Compose plugin. Copy [`.env.example`](.env.example) to `.env`, then set `POSTGRES_PASSWORD` to a strong URL-safe value, such as a randomly generated hexadecimal string.
+
+```sh
+docker compose up --build
+```
+
+Open [the workspace](http://localhost:3000/workspace). The gateway uses `APP_PORT` from `.env` if you change the default. [API documentation](http://localhost:3000/api/docs) is available on the same origin. Compose applies migrations before starting the API and retains PostgreSQL data in a named volume.
+
 ## Project status
 
-The repository currently contains project rules and Codex agent profiles. Application code and local run commands will be added when implementation begins.
+The workspace, data upload, dashboard library, and settings pages share a responsive [light and dark design system](docs/Design-System.md). Guests start with their device theme and can save a different choice in the browser. Navigation and service readiness are live. File ingestion, dashboard generation and saving, and user accounts are planned.
+
+## Development checks
+
+Use Node.js 22.12 or later and Python 3.12 for host-side development. After installing dependencies, `npm run dev` starts the frontend in development mode. It proxies `/api` to `http://127.0.0.1:8000` by default. Set `API_INTERNAL_URL` before starting Next.js to target a different API.
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Run the backend tests with `python -m pip install -r apps/api/requirements-dev.txt`, then run `python -m pytest` from `apps/api`. Set `TEST_DATABASE_URL` to a dedicated PostgreSQL test database and run `python -m pytest tests/integration` from the repository root to exercise the migrations.
+
+See the [application architecture](docs/Architecture.md) for module ownership, API contracts, integration checks, and database backups.
 
 ## Planned capabilities
 

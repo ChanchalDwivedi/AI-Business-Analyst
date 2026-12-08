@@ -1,0 +1,113 @@
+.primary-action {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1.35rem;
+  border-radius: 0.6rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary-action:is(:hover, :active):not(:disabled) {
+  background: var(--primary-hover);
+  color: var(--primary-hover-foreground);
+}
+
+.primary-action:disabled, .icon-button:disabled {
+  background: var(--card-secondary);
+  color: var(--supporting-text);
+  cursor: not-allowed;
+}
+
+.icon-button {
+  display: inline-grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--control-border);
+  border-radius: 0.6rem;
+  background: var(--card);
+  cursor: pointer;
+  flex: none;
+}
+
+.icon-button:is(:hover, [aria-pressed="true"]):not(:disabled) {
+  background: var(--accent);
+  color: var(--primary-text);
+}
+
+.form-label { display: grid; gap: 0.4rem; font-weight: 650; }
+
+.form-control {
+  min-height: 2.75rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--control-border);
+  border-radius: 0.55rem;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.form-control::placeholder { color: var(--supporting-text); opacity: 1; }
+.form-control[aria-invalid="true"] { border-color: var(--error-text); }
+.form-control:disabled { background: var(--card-secondary); color: var(--supporting-text); }
+
+.table-scroll { overflow-x: auto; }
+.data-table { width: 100%; text-align: start; background: var(--card); }
+.data-table th, .data-table td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+}
+.data-table thead { background: var(--card-secondary); color: var(--supporting-text); }
+.data-table tbody tr:hover { background: var(--accent); }
+
+.app-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  width: min(calc(100% - 2rem), 34rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--card);
+  color: var(--foreground);
+}
+.app-dialog::backdrop { background: rgb(5 6 25 / 65%); }
+
+.status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.45rem;
+  background: var(--card-secondary);
+  color: var(--supporting-text);
+}
+
+.status-label[data-state="online"], .feedback[data-tone="success"] {
+  color: var(--success-text);
+  background: var(--success-background);
+}
+
+.status-label[data-state="offline"], .feedback[data-tone="error"] {
+  color: var(--error-text);
+  background: var(--error-background);
+}
+
+.status-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-label[data-state="online"] .status-dot { background: var(--success); }
+.status-label[data-state="offline"] .status-dot { background: var(--error); }
+.feedback { padding: 0.8rem 1rem; border-radius: 0.55rem; }

@@ -1,0 +1,311 @@
+@import "tailwindcss";
+@import "./theme.css";
+@import "./controls.css";
+
+:root {
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-content: var(--content);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-muted-foreground: var(--supporting-text);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-body);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+}
+
+:where(a, button, input, select, textarea, [tabindex="0"]):focus-visible,
+.appearance-choice input:focus-visible + span {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 5;
+  inset: 0.75rem auto auto 0.75rem;
+  transform: translateY(-160%);
+  border-radius: 0.4rem;
+  padding: 0.65rem 1rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.skip-link:focus { transform: translateY(0); }
+
+.app-shell {
+  display: grid;
+  min-height: 100svh;
+  grid-template-columns: clamp(12rem, 17vw, 15rem) minmax(0, 1fr);
+  grid-template-rows: 4.25rem 1fr;
+  grid-template-areas: "brand topbar" "nav content";
+}
+
+.brand {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1.25rem 0;
+  border-inline-end: 1px solid var(--border);
+}
+
+.brand-mark {
+  display: grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: none;
+  place-items: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: 0.42rem;
+}
+
+.brand-label {
+  font-size: 1rem;
+  font-weight: 760;
+  line-height: 1.15;
+}
+
+.topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-inline: clamp(1.25rem, 3.5vw, 3rem);
+  background: var(--content);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.topbar-tools, .service-status {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.service-status {
+  font-size: 0.83rem;
+}
+
+.navigation {
+  grid-area: nav;
+  padding: 1.35rem 0.7rem;
+  border-inline-end: 1px solid var(--border);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.85rem;
+  margin-bottom: 0.15rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 570;
+}
+
+.nav-link svg { flex: none; }
+.nav-link:hover, .nav-link[aria-current="page"] { background: var(--accent); }
+.nav-link[aria-current="page"] {
+  color: var(--primary-text);
+  font-weight: 720;
+  box-shadow: inset 3px 0 var(--primary);
+}
+
+.main-content {
+  grid-area: content;
+  background: var(--content);
+  min-width: 0;
+}
+
+.page-frame {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+  padding: clamp(1.75rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3.4rem) 3rem;
+}
+
+.main-content:focus { outline: none; }
+
+.page-intro {
+  min-height: 7.2rem;
+  padding-bottom: 1.35rem;
+}
+
+.page-intro h1, .panel-content h2 {
+  color: var(--foreground);
+  font-weight: 680;
+  text-wrap: balance;
+}
+
+.page-intro h1 {
+  font-size: clamp(2.2rem, 4.5vw, 3.55rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.page-intro p {
+  margin-top: 0.55rem;
+  color: var(--supporting-text);
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+}
+
+.content-panel {
+  min-height: clamp(17rem, 38vh, 23rem);
+  display: grid;
+  place-items: center;
+  padding: 2.6rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--card);
+  text-align: center;
+  box-shadow: 0 10px 35px rgb(5 6 25 / 5%);
+}
+
+.panel-content {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  flex-direction: column;
+  gap: 1.55rem;
+}
+
+.panel-content h2 {
+  font-size: clamp(1.65rem, 3.2vw, 2.6rem);
+  line-height: 1.15;
+  letter-spacing: -0.033em;
+}
+
+.format-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.4rem, 1.8vw, 1.15rem);
+}
+
+.format-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem clamp(0.55rem, 2vw, 1rem);
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+
+.panel-note {
+  margin-top: -0.75rem;
+  color: var(--supporting-text);
+  font-size: 0.875rem;
+}
+
+.appearance-options {
+  display: grid;
+  width: min(100%, 25rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.55rem, 2vw, 1.25rem);
+}
+
+.appearance-tile {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0.8rem 0.55rem;
+  border: 1px solid var(--control-border);
+  background: var(--card-secondary);
+  border-radius: 0.58rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.appearance-tile svg { width: 1.7rem; height: 1.7rem; }
+.appearance-tile:hover { background: var(--accent); }
+.appearance-choice input:checked + span {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  background: var(--accent);
+  color: var(--primary-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-transition] :is(
+    body, .main-content, .topbar, .content-panel, .nav-link, .appearance-tile,
+    .primary-action, .icon-button, .status-label, .format-list li, .form-control,
+    .data-table, .data-table thead, .app-dialog, .feedback
+  ) {
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+}
+
+@media (max-width: 700px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 4rem auto 1fr;
+    grid-template-areas: "brand topbar" "nav nav" "content content";
+  }
+
+  .brand { padding: 0 0.5rem 0 0.85rem; border: 0; }
+  .brand-label { font-size: clamp(0.78rem, 3.5vw, 1rem); }
+  .brand-break, .topbar-title { display: none; }
+  .brand-mark { width: 1.95rem; height: 1.95rem; }
+  .brand-mark svg { width: 1.2rem; }
+  .topbar { padding: 0 0.65rem 0 0.15rem; border: 0; background: var(--background); }
+  .topbar-tools, .service-status { gap: 0.3rem; }
+  .service-status { font-size: 0.69rem; }
+  .status-label { gap: 0.25rem; padding-inline: 0.3rem; }
+
+  .navigation {
+    display: grid;
+    gap: 0.24rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0.2rem 0.65rem 0.65rem;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-link {
+    flex-direction: column;
+    gap: 0.2rem;
+    justify-content: center;
+    padding: 0.4rem 0.2rem;
+    min-height: 3.4rem;
+    margin: 0;
+    font-size: clamp(0.65rem, 2.6vw, 0.82rem);
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .nav-link svg { width: 1.1rem; height: 1.1rem; }
+  .nav-link[aria-current="page"] { box-shadow: inset 0 -3px var(--primary); }
+  .page-frame { padding-inline: 1rem; }
+  .page-intro { min-height: 0; padding-bottom: 1.4rem; }
+  .page-intro h1 { font-size: clamp(1.9rem, 8.5vw, 2.55rem); text-wrap: wrap; }
+  .content-panel { min-height: 15.5rem; padding: 2.1rem 0.85rem; }
+  .panel-content .primary-action { min-width: min(100%, 14rem); }
+}
+
+@media (max-width: 370px) {
+  .brand-break { display: initial; }
+  .status-label { max-width: 5rem; line-height: 1.15; }
+}

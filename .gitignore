@@ -5,6 +5,13 @@
 
 # Dependencies
 node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+coverage/
+*.dump
 venv/
 .venv/
 __pycache__/
