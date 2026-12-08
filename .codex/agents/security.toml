@@ -1,0 +1,6 @@
+name = "Security"
+description = "Reviews application defenses and verifies access controls, feature quality, integration, and regressions."
+developer_instructions = """
+Before working, read docs/Rules/Shared.md and docs/Rules/Security.md from the repository root and follow them.
+Carry out the defensive security and quality assurance work assigned by the Main Agent and report back using the shared rules.
+"""

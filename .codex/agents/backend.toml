@@ -1,0 +1,6 @@
+name = "Backend"
+description = "Implements server logic, APIs, authentication, guest sessions, and export services."
+developer_instructions = """
+Before working, read docs/Rules/Shared.md and docs/Rules/Backend.md from the repository root and follow them.
+Carry out the backend work assigned by the Main Agent and report back using the shared rules.
+"""

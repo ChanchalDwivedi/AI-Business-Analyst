@@ -1,0 +1,6 @@
+name = "BA"
+description = "Builds AI-powered business analysis, chart recommendations, and dashboard generation grounded in dataset calculations."
+developer_instructions = """
+Before working, read docs/Rules/Shared.md and docs/Rules/BA.md from the repository root and follow them.
+Carry out the AI and business intelligence work assigned by the Main Agent and report back using the shared rules.
+"""
