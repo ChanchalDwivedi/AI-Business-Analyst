@@ -16,6 +16,8 @@ The repository currently contains project rules and Codex agent profiles. Applic
 
 ## Working in this repository
 
+The [project technology stack](doc/TECH_STACK.md) defines the architecture, local development and deployment requirements, and engineering rules.
+
 Start with [AGENTS.md](AGENTS.md) and the [shared rules](docs/Rules/Shared.md). The [Main Agent](docs/Rules/Main-Agent.md) owns architecture, coordinates contracts and dependencies, and approves integration. Each specialist reports changes, verification, and outstanding issues before handoff.
 
 | Codex agent | Area of responsibility |
