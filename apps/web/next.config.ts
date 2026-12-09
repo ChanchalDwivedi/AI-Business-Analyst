@@ -11,6 +11,9 @@ const config: NextConfig = {
   experimental: { proxyTimeout: 55_000, proxyClientMaxBodySize: "32mb" },
   transpilePackages: ["@ai-business-analyst/shared"],
   async rewrites() {
+    // Vercel Services routes /api requests to FastAPI at the project level.
+    // Keep this proxy for local development, where the API runs on port 8000.
+    if (process.env.VERCEL) return [];
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },
 };
