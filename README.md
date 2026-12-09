@@ -24,6 +24,8 @@ The [accounts and workspaces guide](docs/Accounts-and-Workspaces.md) covers prof
 
 [Data quality and cleaning](docs/Data-Quality.md) supports quality checks, approval-based rules, and saved dataset recovery.
 
+[Dataset integration](docs/Dataset-Integration.md) combines files and saved SQL imports with joins, unions, and refreshable lineage.
+
 The workspace, data upload, dashboard library, and settings pages share a responsive [light and dark design system](docs/Design-System.md). Guests start with their device theme and can save a different choice in the browser. Additional data sources and AI-assisted dashboard generation are planned.
 
 ## Development checks

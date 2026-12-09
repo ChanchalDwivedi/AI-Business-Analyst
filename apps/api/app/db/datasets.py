@@ -43,6 +43,16 @@ dataset_versions = Table(
     Index("ix_dataset_versions_history", "account_id", "dataset_id", "created_at", "id"),
 )
 
+dataset_lineages = Table(
+    "account_dataset_lineages", Base.metadata,
+    Column("account_id", Uuid, primary_key=True),
+    Column("dataset_id", Uuid, primary_key=True),
+    Column("recipe", JSONB, nullable=False),
+    ForeignKeyConstraint(
+        ["account_id", "dataset_id"], ["account_datasets.account_id", "account_datasets.id"], ondelete="CASCADE",
+    ),
+)
+
 
 def version_scope(account_id: UUID, dataset_id: UUID):
     return (dataset_versions.c.account_id == account_id, dataset_versions.c.dataset_id == dataset_id)

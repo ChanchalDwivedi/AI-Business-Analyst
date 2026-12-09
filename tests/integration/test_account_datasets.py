@@ -33,6 +33,8 @@ def test_guest_cannot_read_or_save_datasets():
         assert guest.get(ENDPOINT).status_code == 401
         assert guest.get(path).status_code == 401
         assert guest.get(f"{path}/versions").status_code == 401
+        assert guest.get(f"{path}/lineage").status_code == 401
+        assert guest.put(f"{path}/lineage", headers=WRITE, json={}).status_code == 401
         assert guest.get(f"{path}/versions/{uuid4()}").status_code == 401
         assert guest.put(path, headers=WRITE, json={}).status_code == 401
         assert guest.delete(path, headers=WRITE).status_code == 401
@@ -62,6 +64,37 @@ def datasets_database(monkeypatch):
         with admin.begin() as connection:
             connection.execute(DropSchema(schema, cascade=True, if_exists=True))
         admin.dispose()
+
+
+def test_unified_dataset_lineage(datasets_database):
+    ids = [str(uuid4()) for _ in range(3)]
+    left, right, output = (f"{ENDPOINT}/{value}" for value in ids)
+    path = f"{output}/lineage"
+    dataset = {"name": "Combined", "columns": ["ID"], "rows": [["1"]]}
+    payload = {"dataset": dataset, "sources": ids[:2], "steps": [{"kind": "inner", "leftKey": "ID", "rightKey": "ID"}]}
+    with (
+        TestClient(create_app(), base_url="https://testserver") as owner,
+        TestClient(create_app(), base_url="https://testserver") as other,
+    ):
+        for client, email in ((owner, "lineage@example.test"), (other, "other-lineage@example.test")):
+            assert client.post("/api/v1/account/register", headers=WRITE, json={
+                "email": email, "password": "fixture-password",
+            }).status_code == 201
+        assert owner.put(left, headers=WRITE, json=dataset).status_code == 200
+        assert other.put(right, headers=WRITE, json=dataset).status_code == 200
+        assert owner.put(path, headers=WRITE, json=payload).status_code == 404
+        assert owner.get(output).status_code == 404
+        assert owner.put(right, headers=WRITE, json=dataset).status_code == 200
+        saved = owner.put(path, headers=WRITE, json=payload)
+        assert saved.status_code == 200, saved.text
+        assert owner.get(path).json() == {key: payload[key] for key in ("sources", "steps")}
+        assert other.get(path).status_code == 404
+        assert owner.put(path, headers=WRITE, json={**payload, "sources": [ids[0], ids[2]]}).status_code == 422
+        assert owner.put(f"{left}/lineage", headers=WRITE, json={**payload, "sources": [ids[1], ids[2]]}).status_code == 422
+        assert owner.delete(right, headers=WRITE).status_code == 204
+        assert owner.get(path).status_code == 200
+        assert owner.put(path, headers=WRITE, json=payload).status_code == 404
+        assert owner.get(output).json() == dataset
 
 
 def test_private_dataset_storage_ownership_validation_and_quota(datasets_database, monkeypatch):

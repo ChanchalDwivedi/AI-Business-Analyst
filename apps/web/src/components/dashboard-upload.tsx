@@ -9,6 +9,7 @@ import type { DashboardTheme, Dataset } from "@ai-business-analyst/shared";
 import { DashboardThemePicker } from "./dashboard-theme-picker";
 import { DatasetPreview } from "./dataset-preview";
 import { DataQualityReview } from "./data-quality-review";
+import { DatasetIntegration } from "./dataset-integration";
 import { numericColumns, readDashboardTheme, rememberActiveDraft, rememberDashboardTheme } from "@/lib/dashboards";
 import { useBrowserReady } from "@/lib/use-browser-ready";
 import { sessionKey, useAccount } from "@/lib/account";
@@ -46,10 +47,19 @@ export function DashboardUpload() {
   const current = entries.find(({ id, owner }) => id === selected && (!owner || owner === email));
   const dataset = current?.result?.dataset;
   const [approved, setApproved] = useState<{ original: Dataset; selected: Dataset }>();
+  const [integrated, setIntegrated] = useState<{ dataset: Dataset; email?: string }>();
+  const unified = integrated && integrated.email === email ? integrated.dataset : undefined;
   const seeded = useRef(new Set<string>());
   const saveId = current?.sheet ? current.datasetIds?.get(current.sheet) ?? current.id : current?.id;
   const savedId = current?.owner || saved.data?.some(({ id }) => id === saveId) ? saveId : undefined;
-  const dashboardDataset = approved && approved.original === dataset ? approved.selected : dataset;
+  const dashboardDataset = unified ?? (approved && approved.original === dataset ? approved.selected : dataset);
+  const integrationInputs = new Map((saved.data ?? []).map(({ id, name }) => [id, { id, name, saved: true }]));
+  const stagedInputs = entries.flatMap((entry) => {
+    const data = entry.result?.dataset;
+    if (!data || (entry.owner && entry.owner !== email)) return [];
+    const id = entry.sheet ? entry.datasetIds?.get(entry.sheet) ?? entry.id : entry.id;
+    return [{ id, name: data.name, dataset: data, saved: integrationInputs.has(id) }];
+  });
   const pending = busy || entries.some(({ progress }) => progress !== undefined);
 
   function update(id: string, changes: Partial<Entry>) {
@@ -220,11 +230,19 @@ export function DashboardUpload() {
           </li>)}
         </ul>
       </section>}
+      <DatasetIntegration key={email ?? "guest"} email={email}
+        inputs={[...stagedInputs, ...[...integrationInputs.values()].filter(({ id }) => !stagedInputs.some((item) => item.id === id))]}
+        onUse={(dataset) => setIntegrated({ dataset, email })}
+        onSaved={async () => { await queryClient.invalidateQueries({ queryKey: datasetKey }); }} />
+      {unified && <div className="dashboard-actions">
+        <p role="status">Dashboard source: {unified.name} ({unified.rows.length} rows)</p>
+        <button type="button" className="dashboard-secondary" onClick={() => setIntegrated(undefined)}>Use selected file instead</button>
+      </div>}
       <DashboardThemePicker value={theme} onChange={setTheme} />
       {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
       {notice && <p className="feedback" data-tone="success" role="status">{notice}</p>}
       <div className="dashboard-upload-actions">
-        <button className="primary-action" type="submit" disabled={!dataset || pending || account.isPending}>Generate dashboard</button>
+        <button className="primary-action" type="submit" disabled={!dashboardDataset || pending || account.isPending}>Generate dashboard</button>
       </div>
     </form>
   );
