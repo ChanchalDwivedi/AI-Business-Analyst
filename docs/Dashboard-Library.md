@@ -1,6 +1,8 @@
 # Saved Dashboard Library
 
-Signed-in users can find saved dashboards by name, filter by dashboard theme, and sort by name, theme, or row count. The library shows the stored theme, row count, and last modification time. Users can open, rename, duplicate, and delete account-owned dashboards.
+Signed-in users can find saved dashboards by name, filter by dashboard theme, and sort by name, theme, or row count to organize the library. The library shows the stored theme, row count, and last modification time. Users can open, rename, duplicate, and delete account-owned dashboards.
+
+Open saved dashboard is the primary action in each row. More actions contains rename, duplicate, version history, share management, and delete. Earlier browser drafts appear in their own section.
 
 Dashboard contents remain in the validated dashboard draft, preserving theme, layout, charts, filters, metrics, analysis history, and chatbot history. Renaming changes the displayed dataset/dashboard name within that draft.
 

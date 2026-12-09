@@ -8,6 +8,7 @@ import { buildDashboardPlan, chartData } from "@/lib/dashboard-generation";
 import { profileDataset } from "@/lib/dataset-profile";
 import { dashboardThemes } from "@/lib/dashboards";
 import { requestJson } from "@/lib/api-client";
+import styles from "./data-workflows.module.css";
 
 export type DashboardPlan = ReturnType<typeof buildDashboardPlan>;
 const PreviewChart = dynamic(() => import("./dashboard-charts").then((module) => module.DashboardChart), { ssr: false });
@@ -48,9 +49,10 @@ export function DashboardGenerationPreview({ dataset, theme, onGenerate }: {
     } finally { setBusy(""); }
   }
 
-  return <section className="dashboard-upload-file" aria-label="Automatic dashboard generation">
-    <h2>Automatic dashboard</h2>
-    <label><input type="checkbox" checked={useAi} disabled={Boolean(busy)}
+  return <details className={`dashboard-upload-file ${styles.disclosure}`}>
+    <summary>Automatic dashboard</summary>
+    <div className={styles.detailsBody}>
+    <label className="analyst-checkbox"><input type="checkbox" checked={useAi} disabled={Boolean(busy)}
       onChange={(event) => { setUseAi(event.target.checked); setPlan(undefined); }} /> Ask local AI to choose a theme</label>
     <div className="dashboard-actions">
       <button type="button" className="dashboard-secondary" disabled={Boolean(busy)}
@@ -58,7 +60,7 @@ export function DashboardGenerationPreview({ dataset, theme, onGenerate }: {
     </div>
     {busy && <p role="status">{busy}</p>}
     {error && <p role="alert">{error}</p>}
-    {result && <section aria-label="Dashboard generation preview">
+    {result && <section className="sql-catalog" aria-label="Dashboard generation preview">
       <h3>{dashboardThemes[result.theme].name} · {result.kpis.length} KPIs · {result.charts.length} charts</h3>
       <label className="form-label">Preview theme<select aria-label="Preview theme" className="form-control" value={result.theme}
         onChange={(event) => {
@@ -81,5 +83,6 @@ export function DashboardGenerationPreview({ dataset, theme, onGenerate }: {
       </section>)}
       <button type="button" className="primary-action" onClick={() => onGenerate(result)}>Generate from preview</button>
     </section>}
-  </section>;
+    </div>
+  </details>;
 }

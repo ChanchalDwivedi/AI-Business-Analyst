@@ -21,6 +21,14 @@ Use the supplied secondary and muted shades as palette values. Use `--supporting
 - Apply `.app-dialog` to a native `dialog` opened with `showModal()`. Label it and provide a dismiss control.
 - For charts outside dashboard-specific styling, use `--chart-surface`, `--chart-axis`, `--chart-grid`, `--chart-series-primary`, `--chart-success`, and `--chart-error`. Pass CSS variables directly to SVG styles. For ECharts or another canvas renderer, resolve the variables from the chart element with `getComputedStyle` and reapply its options when the appearance changes.
 
+## Layout and navigation
+
+Page headings share a content gutter and max width. Keep page actions beside the section they affect, with form actions after the fields that affect the submission. Use full-width groups on phones when adjacent fields or actions need more room.
+
+The desktop sidebar shows full navigation labels. The compact tablet sidebar stacks labels beneath their icons. Phones use a labeled Menu button to reveal every destination, and the menu closes when a destination is selected or Escape is pressed.
+
+Contain wide tables in their own scroll regions so the rest of the page reflows. Give keyboard-focusable scroll regions an accessible name. Use disclosures for secondary settings and the underlying data for charts.
+
 ## Preference
 
 The header and Settings both update the browser preference. Before an explicit choice, guests follow the operating system theme, with light as the default when no dark preference is reported. The document applies the resolved theme before React hydration. Explicit browser choices stay synchronized across tabs. The theme respects reduced-motion preferences.

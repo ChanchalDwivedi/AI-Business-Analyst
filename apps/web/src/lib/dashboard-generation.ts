@@ -3,10 +3,6 @@ import { numericValue } from "./dashboards";
 import { profileDataset } from "./dataset-profile";
 import { recommendMetrics } from "./metrics";
 
-const domainThemes: Record<string, DashboardTheme> = {
-  healthcare: "minimal", finance: "corporate", sales: "gradient", hr: "pastel", education: "glass", operations: "corporate",
-};
-
 export function buildDashboardPlan(dataset: Dataset, theme: DashboardTheme) {
   const profile = profileDataset(dataset);
   const fields = dataset.semantic?.fields ?? profile.fields;
@@ -53,8 +49,7 @@ export function buildDashboardPlan(dataset: Dataset, theme: DashboardTheme) {
   if (latitude !== undefined && longitude !== undefined) {
     add("map", latitude, "Geography", "Recorded locations", "Uses numeric latitude and longitude in geographic bounds.", longitude);
   }
-  const domain = dataset.semantic?.domain ?? profile.domain;
-  return { charts: charts.slice(0, 12), kpis: recommendMetrics(dataset), theme: Object.hasOwn(domainThemes, domain) ? domainThemes[domain] : theme };
+  return { charts: charts.slice(0, 12), kpis: recommendMetrics(dataset), theme };
 }
 
 export function chartData(spec: DashboardChartSpec, dataset: Dataset, rows: string[][]): {

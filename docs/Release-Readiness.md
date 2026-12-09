@@ -6,9 +6,9 @@
 
 ## Release gates
 
-- Complete and verify Batch 20 dashboard library search, organization, rename, duplication, and version restore UI.
-- Complete Batch 21 share management and token access endpoints, public viewer, password/expiry/revocation behavior, access logs, and row-level data isolation. Migration `0012_dashboard_sharing` is currently schema groundwork only.
-- Complete Batch 22 analyst SQL, saved query history, KPI alerts/targets, localization, and AI formula/query assistance.
+- Run the dashboard-library Playwright workflow to verify search, theme filtering and sorting, rename, duplication, and version restore. These controls are implemented and documented in [Saved Dashboard Library](Dashboard-Library.md); verification remains a release gate.
+- Run the share permission checks against PostgreSQL, including invitee mismatch, editor writes, revoked/expired links, and row-level policies. Use a non-superuser application database role without `BYPASSRLS` so PostgreSQL enforces those policies.
+- Run the analyst-tools workflow against Docker Compose to verify saved-dataset SQL limits, query history isolation, KPI alert evaluation and scheduling, notification preferences, and local AI assistance. These features are implemented and documented in [Analyst Tools](Analyst-Tools.md); release verification remains pending.
 - Run all API and integration tests against a clean PostgreSQL database, apply every Alembic migration from baseline, then verify backup and restore against an isolated database.
 - Run the Playwright suite against the Docker Compose application with AI enabled where required. Verify guest, authenticated, multi-source, save/edit/export, and permission workflows.
 - Configure a public hostname and HTTPS termination, secure cookies, SMTP credentials, secrets, firewall/network boundaries, persistent volumes, and operational logs before deployment.

@@ -5,13 +5,14 @@ import type { DashboardTheme } from "@ai-business-analyst/shared";
 import { Check } from "lucide-react";
 import { dashboardThemes } from "@/lib/dashboards";
 
-export function DashboardThemePicker({ value, onChange }: {
+export function DashboardThemePicker({ value, onChange, hideLegend = false }: {
   value: DashboardTheme;
   onChange: (theme: DashboardTheme) => void;
+  hideLegend?: boolean;
 }) {
   return (
     <fieldset className="dashboard-theme-picker">
-      <legend>Dashboard themes</legend>
+      <legend className={hideLegend ? "sr-only" : undefined}>Dashboard themes</legend>
       <div className="dashboard-theme-grid">
         {(Object.keys(dashboardThemes) as DashboardTheme[]).map((id) => {
           const theme = dashboardThemes[id];

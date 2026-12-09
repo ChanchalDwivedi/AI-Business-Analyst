@@ -36,6 +36,8 @@ The [accounts and workspaces guide](docs/Accounts-and-Workspaces.md) covers prof
 
 [Dashboard metrics](docs/Dashboard-Metrics.md) supports KPI suggestions, calculated columns, formulas, and period comparisons.
 
+[Analyst tools](docs/Analyst-Tools.md) provides account-scoped read-only SQL over saved datasets, query history, KPI targets and scheduled alerts, local AI assistance for formulas and queries, and English/Hindi controls for the main workflows.
+
 [Advanced analytics](docs/Advanced-Analytics.md) covers trends, anomalies, forecasts, evidence-based insights, and report history.
 
 [Automatic dashboards](docs/Automatic-Dashboards.md) covers plan previews, grouped chart pages, maps, and local AI theme selection.

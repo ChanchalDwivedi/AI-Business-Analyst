@@ -11,6 +11,7 @@ describe("dashboard generation", () => {
 
   it("groups real measures, dates, categories and coordinates", () => {
     const plan = buildDashboardPlan(dataset, "minimal");
+    expect(plan.theme).toBe("minimal");
     expect(plan.charts.map(({ kind }) => kind)).toEqual(expect.arrayContaining(["line", "area", "bar", "pie", "histogram", "scatter", "map"]));
     expect(new Set(plan.charts.map(({ page }) => page)).size).toBe(4);
     expect(chartData(plan.charts.find(({ kind }) => kind === "line")!, dataset, dataset.rows)).toEqual({
@@ -24,6 +25,13 @@ describe("dashboard generation", () => {
       view: { filter: "", sort: "source", sortColumn: 0, layout: "grid", charts: plan.charts },
       metrics: { columns: [], kpis: plan.kpis },
     }).success).toBe(true);
+  });
+
+  it("preserves the selected dashboard theme regardless of the inferred data domain", () => {
+    const healthDataset = { ...dataset, name: "Patient Outcomes", columns: ["Patient", "Diagnosis", "Cost"], rows: [
+      ["1", "Cardiac", "30"], ["2", "Cardiac", "45"], ["3", "Oncology", "60"],
+    ] };
+    expect(buildDashboardPlan(healthDataset, "glass").theme).toBe("glass");
   });
 
   it("retains legacy line behavior and rejects invalid proportions", () => {

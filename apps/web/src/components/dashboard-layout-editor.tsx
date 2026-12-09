@@ -88,7 +88,7 @@ export function DashboardLayoutEditor({
     apply({ kpiCards: remaining });
   }
 
-  return <details className="dashboard-upload-file">
+  return <details className="dashboard-upload-file dashboard-layout-editor">
     <summary>Dashboard layout editor</summary>
     <div className="dashboard-actions">
       <button type="button" className="dashboard-secondary" disabled={!canUndo} onClick={onUndo}>Undo</button>
@@ -98,26 +98,30 @@ export function DashboardLayoutEditor({
     </div>
     <section aria-label="Edit dashboard pages" className="sql-catalog">
       <h3>Pages</h3>
-      <div className="dashboard-actions">
+      <form className="dashboard-actions" onSubmit={(event) => {
+        event.preventDefault();
+        if (newPage.trim() && pages.length < 12) editPage(newPage.trim());
+      }}>
         <Field name="New page name"><input className="form-control" value={newPage} maxLength={80}
           onChange={(event) => setNewPage(event.target.value)} /></Field>
-        <button type="button" className="dashboard-secondary" disabled={!newPage.trim() || pages.length >= 12}
-          onClick={() => editPage(newPage.trim())}>Add page</button>
-      </div>
+        <button type="submit" className="dashboard-secondary" disabled={!newPage.trim() || pages.length >= 12}>Add page</button>
+      </form>
       {pages.map((page, index) => <div key={index} className="dashboard-actions">
         <TextSetting name={`Page ${index + 1} name`} value={page} limit={80} onCommit={(name) => editPage(name, index)} />
-        <button type="button" disabled={!index} onClick={() => apply({ pages: move(pages, index, index - 1) })}>Move page {index + 1} up</button>
-        <button type="button" disabled={index >= pages.length - 1} onClick={() => apply({ pages: move(pages, index, index + 1) })}>Move page {index + 1} down</button>
-        <button type="button" onClick={() => apply({
+        <button className="dashboard-secondary" type="button" disabled={!index} onClick={() => apply({ pages: move(pages, index, index - 1) })}>Move page {index + 1} up</button>
+        <button className="dashboard-secondary" type="button" disabled={index >= pages.length - 1} onClick={() => apply({ pages: move(pages, index, index + 1) })}>Move page {index + 1} down</button>
+        <button className="dashboard-secondary" type="button" onClick={() => apply({
           pages: pages.filter((_, at) => at !== index),
           charts: charts.map((chart) => chart.page === page ? { ...chart, page: null } : chart),
         })}>Remove page {index + 1}</button>
       </div>)}
     </section>
     <section aria-label="Edit charts" className="sql-catalog">
-      <h3>Charts</h3>
-      <button type="button" className="dashboard-secondary" disabled={!columns.length || charts.length >= 12}
-        onClick={() => apply({ charts: [...charts, { kind: "bar", measure: 0 }], origins: [...origins, -1] })}>Add chart</button>
+      <div className="analyst-section-heading">
+        <h3>Charts</h3>
+        <button type="button" className="dashboard-secondary" disabled={!columns.length || charts.length >= 12}
+          onClick={() => apply({ charts: [...charts, { kind: "bar", measure: 0 }], origins: [...origins, -1] })}>Add chart</button>
+      </div>
       {charts.length > 1 && <p>Drag a chart by its handle, or use the move buttons to reorder it.</p>}
       <ol className="import-file-list">{charts.map((chart, index) => <li key={index}
         onDragOver={(event) => {
@@ -137,16 +141,16 @@ export function DashboardLayoutEditor({
           event.dataTransfer.effectAllowed = "move";
           event.dataTransfer.setData("application/x-dashboard-chart", String(index));
         }}>Drag chart {index + 1}</span>
-        <details style={{ width: "100%" }}>
+        <details>
           <summary>{chart.title || `${chart.kind} · ${columns[chart.measure]}`} · {chart.page || "Overview"}</summary>
           <div className="dashboard-actions">
-            <button type="button" disabled={!index} onClick={() => reorderChart(index, index - 1)}>Move chart {index + 1} up</button>
-            <button type="button" disabled={index >= charts.length - 1} onClick={() => reorderChart(index, index + 1)}>Move chart {index + 1} down</button>
-            <button type="button" disabled={charts.length >= 12} onClick={() => apply({
+            <button className="dashboard-secondary" type="button" disabled={!index} onClick={() => reorderChart(index, index - 1)}>Move chart {index + 1} up</button>
+            <button className="dashboard-secondary" type="button" disabled={index >= charts.length - 1} onClick={() => reorderChart(index, index + 1)}>Move chart {index + 1} down</button>
+            <button className="dashboard-secondary" type="button" disabled={charts.length >= 12} onClick={() => apply({
               charts: [...charts.slice(0, index + 1), { ...chart }, ...charts.slice(index + 1)],
               origins: [...origins.slice(0, index + 1), index, ...origins.slice(index + 1)],
             })}>Duplicate chart {index + 1}</button>
-            <button type="button" onClick={() => apply({
+            <button className="dashboard-secondary" type="button" onClick={() => apply({
               charts: charts.filter((_, at) => at !== index), origins: origins.filter((at) => at !== index),
             })}>Remove chart {index + 1}</button>
           </div>
@@ -180,7 +184,7 @@ export function DashboardLayoutEditor({
             }} />
             <TextSetting name="X-axis label" value={chart.xLabel ?? ""} limit={80} onCommit={(xLabel) => editChart(index, { xLabel: xLabel || null })} />
             <TextSetting name="Y-axis label" value={chart.yLabel ?? ""} limit={80} onCommit={(yLabel) => editChart(index, { yLabel: yLabel || null })} />
-            <label><input type="checkbox" checked={chart.legend ?? false} onChange={(event) => editChart(index, { legend: event.target.checked })} /> Show legend</label>
+            <label className="analyst-checkbox"><input type="checkbox" checked={chart.legend ?? false} onChange={(event) => editChart(index, { legend: event.target.checked })} /> Show legend</label>
           </fieldset>
         </details>
       </li>)}</ol>
@@ -191,7 +195,7 @@ export function DashboardLayoutEditor({
         const card = kpiCards.find((item) => item.name === name);
         return <div key={name} className="dashboard-actions">
           <TextSetting name={`Label for ${name}`} value={card?.label ?? ""} limit={80} onCommit={(label) => editCard(name, { label: label || null })} />
-          <label><input type="checkbox" checked={card?.hidden ?? false} onChange={(event) => editCard(name, { hidden: event.target.checked })} /> Hide {name}</label>
+          <label className="analyst-checkbox"><input type="checkbox" checked={card?.hidden ?? false} onChange={(event) => editCard(name, { hidden: event.target.checked })} /> Hide {name}</label>
         </div>;
       })}
     </section>}

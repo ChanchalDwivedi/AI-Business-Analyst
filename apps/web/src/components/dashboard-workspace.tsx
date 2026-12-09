@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Download, PanelLeftClose, PanelLeftOpen, Save } from "lucide-react";
+import { ChevronDown, Download, PanelLeftClose, PanelLeftOpen, Save } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import type { DashboardChartSpec, DashboardDraft, DashboardTheme, DashboardView } from "@ai-business-analyst/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,6 +31,7 @@ import { DashboardLayoutEditor } from "./dashboard-layout-editor";
 import { dashboardDraftSchema } from "@ai-business-analyst/shared";
 import type { DashboardFilters, FilterRule } from "@ai-business-analyst/shared";
 import { calculateMetric, materializeColumns } from "@/lib/metrics";
+import { DashboardAlertStatus } from "./dashboard-alert-status";
 
 const Chart = dynamic(() => import("./dashboard-charts").then((module) => module.DashboardChart), { ssr: false });
 const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -426,6 +427,32 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
     }
   }
 
+  async function downloadChartPng(surface: HTMLElement, title: string) {
+    if (exportBusy.current) return;
+    exportBusy.current = true;
+    setExporting(true);
+    setMessage(undefined);
+    setExportStatus(`Creating PNG for ${title}…`);
+    try {
+      const { toBlob } = await import("html-to-image");
+      const image = await toBlob(surface, { pixelRatio: 2, skipFonts: true });
+      if (!image) throw new Error("Image rendering failed for this chart.");
+      const url = URL.createObjectURL(image);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${dataset.name.replace(/\.csv$/i, "")}-${title.replace(/[^\p{L}\p{N}-]+/gu, "-")}.png`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage({ tone: "success", text: `Chart image ready for ${title}.` });
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "The chart image could not be created." });
+    } finally {
+      exportBusy.current = false;
+      setExporting(false);
+      setExportStatus("");
+    }
+  }
+
   const paletteInk = theme === "dark" ? "#c8d1ec" : "#414d65";
   const paletteRule = theme === "dark" ? "#334164" : "#b9c4d8";
   const componentId = (section: string) => `${id}-${section}`;
@@ -433,39 +460,44 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   return (
     <div className="dashboard-workspace">
       <div className="live-dashboard-toolbar">
-        <label className="form-label">
-          <span id={`${id}-theme-label`}>Dashboard theme</span>
-          <select aria-labelledby={`${id}-theme-label`} className="form-control" value={theme} disabled={!canEdit} onChange={(event) =>
-            update({ ...draft, theme: event.target.value as DashboardTheme })}>
-            {Object.entries(dashboardThemes).map(([value, item]) => <option key={value} value={value}>{item.name}</option>)}
-          </select>
-        </label>
+        <div className="dashboard-toolbar-links">
+          <Link className="dashboard-secondary" href="/data-upload">New dataset</Link>
+          <a className="dashboard-secondary" href={`#${componentId("Tools")}`}>Dashboard tools</a>
+        </div>
         <div className="dashboard-actions">
-          <Link href="/data-upload">New dataset</Link>
-          {canEdit && <button className="dashboard-secondary" type="button" onClick={() => void save()} disabled={saving}>
+          {canEdit && <button className="primary-action" type="button" onClick={() => void save()} disabled={saving}>
             <Save size={17} aria-hidden="true" /> {workspace ? "Update shared dashboard" : "Save to account"}
           </button>}
-          <button className="dashboard-secondary" type="button" onClick={() => void download("pdf")} disabled={exporting}>Download PDF</button>
-          <button className="dashboard-secondary" type="button" onClick={() => void download("html")} disabled={exporting}>Download HTML</button>
-          <button className="primary-action" type="button" onClick={() => void download("png")} disabled={exporting}>
-            <Download size={17} aria-hidden="true" /> Download PNG
-          </button>
+          <details className="dashboard-export">
+            <summary className="dashboard-secondary">
+              <Download size={17} aria-hidden="true" /> Export dashboard <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="dashboard-export-options">
+              {pages.length > 0 && <fieldset className="dashboard-export-scope" disabled={exporting}>
+                <legend>Export pages</legend>
+                <label className="form-label">Page scope<select aria-label="Export page scope" className="form-control" value={exportScope}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setExportScope(value === "all" || value === "selected" ? value : "current");
+                  }}>
+                  <option value="current">Current page</option><option value="selected">Selected pages</option><option value="all">All pages</option>
+                </select></label>
+                {exportScope === "selected" && <div className="sql-columns">{["", ...pages].map((item) => <label key={item}>
+                  <input type="checkbox" checked={exportSelection.includes(item)} onChange={(event) => setExportSelection(event.target.checked
+                    ? [...exportSelection, item] : exportSelection.filter((value) => value !== item))} /> {item || "Overview"}
+                </label>)}</div>}
+              </fieldset>}
+              <div className="dashboard-actions">
+                <button className="dashboard-secondary" type="button" onClick={() => void download("pdf")} disabled={exporting}>Download PDF</button>
+                <button className="dashboard-secondary" type="button" onClick={() => void download("html")} disabled={exporting}>Download HTML</button>
+                <button className="dashboard-secondary" type="button" onClick={() => void download("png")} disabled={exporting}>
+                  Download PNG
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
-      {pages.length > 0 && <fieldset className="dashboard-upload-file" disabled={exporting}>
-        <legend>Export pages</legend>
-        <label className="form-label">Page scope<select aria-label="Export page scope" className="form-control" value={exportScope}
-          onChange={(event) => {
-            const value = event.target.value;
-            setExportScope(value === "all" || value === "selected" ? value : "current");
-          }}>
-          <option value="current">Current page</option><option value="selected">Selected pages</option><option value="all">All pages</option>
-        </select></label>
-        {exportScope === "selected" && <div className="sql-columns">{["", ...pages].map((item) => <label key={item}>
-          <input type="checkbox" checked={exportSelection.includes(item)} onChange={(event) => setExportSelection(event.target.checked
-            ? [...exportSelection, item] : exportSelection.filter((value) => value !== item))} /> {item || "Overview"}
-        </label>)}</div>}
-      </fieldset>}
       {exportStatus && <p role="status">{exportStatus}</p>}
       {restrictedAction && <dialog className="dashboard-auth-dialog" ref={authDialog} aria-label="Sign in to continue"
         onCancel={(event) => { if (authBusy) event.preventDefault(); }}
@@ -486,69 +518,13 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
       </dialog>}
       {!account && <p className="dashboard-guest-note">Temporary guest dashboard. It expires 24 hours after generation.</p>}
       {workspace && <p>Shared in <Link className="underline" href="/workspaces">{workspace.name}</Link>{!canEdit && " · View only"}</p>}
-      {!workspace && writeableSpaces.length > 0 && <div className="workspace-save-panel">
-        <label className="form-label" htmlFor={`${id}-workspace-target`}>Share in a workspace</label>
-        <select id={`${id}-workspace-target`} className="form-control max-w-72" value={workspaceTarget} onChange={(event) => setWorkspaceTarget(event.target.value)}>
-          <option value="">Choose a workspace</option>
-          {writeableSpaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-        <button type="button" className="dashboard-secondary" disabled={saving || !workspaceTarget}
-          onClick={() => void save(workspaceTarget)}>Save shared copy</button>
-      </div>}
       {message && <p className="feedback" data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>}
-      {canEdit && <DashboardAi columns={dataset.columns} numeric={numeric}
-        charts={assistantCharts} onApply={(charts) => {
-          const editable = chartSpecs.filter(assistantCompatible).slice(0, 6);
-          const preserved = chartSpecs.filter((chart) => !editable.includes(chart));
-          if (preserved.length + charts.length > 12) {
-            setMessage({ tone: "error", text: "The dashboard can hold up to 12 charts." });
-            return;
-          }
-          const chartFilters = Object.fromEntries(preserved.flatMap((chart, index) => {
-            const rules = filters.charts[String(chartSpecs.indexOf(chart))];
-            return rules?.length ? [[String(index), rules]] : [];
-          }));
-          updateView({ charts: [...preserved, ...charts], filters: { ...filters, charts: chartFilters } });
-          setUndo([]);
-          setRedo([]);
-        }} />}
-      {canEdit && <MetricEditor original={original} dataset={dataset} settings={metrics} onChange={updateMetrics} />}
-      {canEdit && <DashboardChat context={{ columns: dataset.columns, numeric, charts: chartSpecs, kpis: kpiNames, pages, layout }}
-        revision={JSON.stringify([dataset.columns, chartSpecs, kpiNames, pages, layout, view?.kpiCards, filters])}
-        history={draft.chatHistory ?? []} onHistory={(chatHistory) => update({ ...latestDraft.current, chatHistory })}
-        onApply={applyChat} onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")}
-        canUndo={undo.length > 0} canRedo={redo.length > 0} />}
-      {canEdit && <DashboardLayoutEditor charts={chartSpecs} columns={dataset.columns} pages={pages}
-        kpis={kpiNames}
-        kpiCards={view?.kpiCards ?? []} onChange={editLayout} onDuplicate={() => void duplicateLayout()}
-        onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")} canUndo={undo.length > 0} canRedo={redo.length > 0}
-        onReset={() => {
-          const reset = { charts: initialDraft.view?.charts, pages: initialDraft.view?.pages,
-            kpiCards: initialDraft.view?.kpiCards, layout: initialDraft.view?.layout ?? "grid" };
-          const baseCharts = reset.charts ?? [];
-          const chartFilters = Object.fromEntries(baseCharts.flatMap((item, index) => {
-            const match = chartSpecs.findIndex((chart) => JSON.stringify(chart) === JSON.stringify(item));
-            const rules = filters.charts[String(match)];
-            return rules?.length ? [[String(index), rules]] : [];
-          }));
-          if (applyLayout({ ...reset, chartFilters })) {
-            setUndo([...undo.slice(-29), snapshot()]);
-            setRedo([]);
-          }
-        }} />}
-      <BusinessAssistant sources={[{ dataset, rows: dashboardRows, facts: [
-        { label: "Dashboard totals", detail: `Filtered rows: ${dashboardRows.length}. Total for ${dataset.columns[measure]}: ${summary.total}. Average: ${summary.average}.` },
-        ...metrics.kpis.map((metric, index) => ({ label: metric.name, detail: `Formula: ${metric.formula}. Result: ${metricValues[index] ?? "unavailable"}.${metric.period ? ` Calendar ${metric.period} ${metric.comparison}.` : ""}` })),
-        ...renderableCharts.map((chart) => ({ label: chart.title ?? `${chart.kind} chart`, detail: `Chart type: ${chart.kind}. Measure: ${dataset.columns[chart.measure]}.${chart.x != null ? ` X field: ${dataset.columns[chart.x]}.` : ""} Displayed points: ${chart.values.length}.${chart.aggregation ? ` Aggregation: ${chart.aggregation}.` : ""}` })),
-      ] }]} />
-      <AdvancedAnalytics dataset={dataset} rows={dashboardRows} numeric={numeric} measure={measure} filter={filter}
-        history={draft.analysisHistory ?? []} onSave={canEdit ? (analysisHistory) => update({ ...draft, analysisHistory }) : undefined} />
       <div className="live-dashboard" data-dashboard-theme={theme} data-rail-collapsed={collapsed}>
         <aside className="live-dashboard-rail">
           <button type="button" className="live-rail-toggle" aria-expanded={!collapsed}
-            aria-controls={componentId("Links")} onClick={() => setCollapsed(!collapsed)}>
+            aria-controls={componentId("Links")} aria-label={collapsed ? "Expand sections" : "Collapse sections"} onClick={() => setCollapsed(!collapsed)}>
             {collapsed ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
-            <span className={collapsed ? "sr-only" : undefined}>{collapsed ? "Expand sections" : "Sections"}</span>
+            {!collapsed && <span aria-hidden="true">Sections</span>}
           </button>
           <nav id={componentId("Links")} aria-label="Dashboard sections" hidden={collapsed}>
             {sections.filter((section) => section === "Overview"
@@ -560,23 +536,12 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
           data-export-charts={renderableCharts.filter(({ values }) => values.length).length} aria-label="Generated dashboard">
           <header className="live-dashboard-header" id={componentId("Overview")}>
             <div><p>{current.name}</p><h2>{dataset.name.replace(/\.csv$/i, "")}</h2></div>
-            <label>Filter records<input type="search" value={filter} maxLength={200}
-              onChange={(event) => updateView({ filter: event.target.value })} placeholder="Search dataset" /></label>
           </header>
-          {pages.length > 0 && <h3>{page || "Overview"}</h3>}
-          <DashboardFiltersEditor columns={dataset.columns} rows={dataset.rows} rules={filters.global} scope="Dashboard"
-            onChange={(global) => updateView({ filters: { ...filters, global } })} />
-          <div className="dashboard-actions">
-            {filters.cross && <button type="button" className="dashboard-secondary"
-              onClick={() => updateView({ filters: { ...filters, cross: null } })}>Clear cross-filter · {dataset.columns[filters.cross.column]}</button>}
-            {(filter || filters.cross || filters.global.length > 0 || Object.values(filters.charts).some((rules) => rules.length)) &&
-              <button type="button" className="dashboard-secondary"
-                onClick={() => { setUndo([]); setRedo([]); updateView({ filter: "", filters: null }); }}>Reset all filters</button>}
-          </div>
           {pages.length > 0 && <nav className="dashboard-actions live-dashboard-pages" aria-label="Dashboard pages" data-export-ignore>
             {["", ...pages].map((item) => <button type="button" key={item || "all"} className="dashboard-secondary"
               aria-pressed={item === page} onClick={() => { selectPage(item); setExploration(undefined); }}>{item || "Overview"}</button>)}
           </nav>}
+          {pages.length > 0 && <h3>{page || "Overview"}</h3>}
           <dl className="live-dashboard-kpis">
             {[
               ["Rows", "Rows", formatter.format(dashboardRows.length)], ["Columns", "Columns", formatter.format(dataset.columns.length)],
@@ -589,22 +554,39 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
             {metrics.kpis.map((metric, index) => !kpiCard(metric.name)?.hidden && <div className="live-dashboard-panel metric-result" key={metric.name}>
               <dt>{kpiCard(metric.name)?.label ?? metric.name}</dt>
               <dd>{metricValues[index] === null ? "—" : formatter.format(metricValues[index]) + (metric.comparison === "growth" ? "%" : "")}</dd>
-              {metric.description && <p>{metric.description}</p>}
-              <p><code>{metric.formula}</code></p>
-              {metric.period && <p>Latest {metric.period} versus the previous {metric.period} · {metric.comparison}</p>}
+              <dd className="metric-details"><details open={exporting || undefined}>
+                <summary>Metric details</summary>
+                {metric.description && <p>{metric.description}</p>}
+                <p><code>{metric.formula}</code></p>
+                {metric.period && <p>Latest {metric.period} versus the previous {metric.period} · {metric.comparison}</p>}
+              </details></dd>
             </div>)}
           </dl>}
+          <div className="dashboard-filter-bar">
+            <label>Filter records<input type="search" value={filter} maxLength={200}
+              onChange={(event) => updateView({ filter: event.target.value })} placeholder="Search dataset" /></label>
+            <DashboardFiltersEditor columns={dataset.columns} rows={dataset.rows} rules={filters.global} scope="Dashboard"
+              onChange={(global) => updateView({ filters: { ...filters, global } })} />
+          </div>
+          {(filter || filters.cross || filters.global.length > 0 || Object.values(filters.charts).some((rules) => rules.length)) && <div className="dashboard-actions">
+            {filters.cross && <button type="button" className="dashboard-secondary"
+              onClick={() => updateView({ filters: { ...filters, cross: null } })}>Clear cross-filter · {dataset.columns[filters.cross.column]}</button>}
+            <button type="button" className="dashboard-secondary"
+              onClick={() => { setUndo([]); setRedo([]); updateView({ filter: "", filters: null }); }}>Reset all filters</button>
+          </div>}
           {(!pages.length || page || renderableCharts.length > 0) && <section id={componentId("Charts")} className="live-dashboard-charts">
             <div className="live-dashboard-section-title">
               <h3>Charts</h3>
-              {numeric.length > 0 && !page && <label><span id={`${id}-measure-label`}>Measure</span><select aria-labelledby={`${id}-measure-label`} value={measure} disabled={!canEdit} onChange={(event) =>
-                update({ ...draft, measure: Number(event.target.value) })}>
-                {numeric.map((index) => <option key={index} value={index}>{dataset.columns[index]}</option>)}
-              </select></label>}
-              {canEdit && <label>Chart layout<select value={layout}
-                onChange={(event) => updateView({ layout: event.target.value === "stack" ? "stack" : "grid" })}>
-                <option value="grid">Two columns</option><option value="stack">Stacked</option>
-              </select></label>}
+              <div className="dashboard-sort-controls">
+                {numeric.length > 0 && !page && <label><span id={`${id}-measure-label`}>Measure</span><select aria-labelledby={`${id}-measure-label`} value={measure} disabled={!canEdit} onChange={(event) =>
+                  update({ ...draft, measure: Number(event.target.value) })}>
+                  {numeric.map((index) => <option key={index} value={index}>{dataset.columns[index]}</option>)}
+                </select></label>}
+                {canEdit && <label>Chart layout<select value={layout}
+                  onChange={(event) => updateView({ layout: event.target.value === "stack" ? "stack" : "grid" })}>
+                  <option value="grid">Two columns</option><option value="stack">Stacked</option>
+                </select></label>}
+              </div>
             </div>
             {renderableCharts.length ? <>
               <p className="live-dashboard-chart-note">{page ? `${page} · Calculated from the filtered records` : "Up to 24 numeric values per chart in the displayed row order."}</p>
@@ -618,21 +600,28 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
                       label: `${chartTitle} · ${labels[point]}`, rows: members.map((row) => sourceRows[row]), column: x ?? chartMeasure,
                     } });
                   }
-                  return <section className="live-dashboard-panel" key={index} data-chart-width={width ?? 1}>
+                  return <section className="live-dashboard-panel dashboard-chart-card" key={index} data-chart-width={width ?? 1}>
                     <h4>{chartTitle}</h4>
                     {description && <p>{description}</p>}
                     <DashboardFiltersEditor columns={dataset.columns} rows={dashboardRows} rules={filters.charts[String(index)] ?? []}
                       scope={chartTitle} onChange={(rules) => updateChartFilters(index, rules)} />
                     {values.length ? <>
-                      <div className="dashboard-chart-size" style={height ? { height } : undefined}>
+                      <div className="dashboard-chart-size" data-chart-image aria-label={`${chartTitle} chart`} style={height ? { height } : undefined}>
                         <Chart type={kind} values={values} labels={labels} xValues={xValues} colors={current.colors} ink={paletteInk} rule={paletteRule}
                           xLabel={xLabel ?? undefined} yLabel={yLabel ?? undefined} legend={legend ?? undefined} onPoint={explore} />
                       </div>
-                      <label className="form-label">Explore data point<select aria-label={`Explore data point for ${chartTitle}`}
-                        value="" onChange={(event) => { if (event.target.value !== "") explore(Number(event.target.value)); }}>
-                        <option value="">Choose a point</option>
-                        {labels.map((label, point) => <option key={point} value={point} disabled={!pointRows[point]?.length}>{label}</option>)}
-                      </select></label>
+                      <div className="dashboard-chart-actions" data-export-ignore>
+                        <label className="form-label">Explore data point<select aria-label={`Explore data point for ${chartTitle}`}
+                          value="" onChange={(event) => { if (event.target.value !== "") explore(Number(event.target.value)); }}>
+                          <option value="">Choose a point</option>
+                          {labels.map((label, point) => <option key={point} value={point} disabled={!pointRows[point]?.length}>{label}</option>)}
+                        </select></label>
+                        <button className="dashboard-secondary" type="button" disabled={exporting}
+                          aria-label={`Download ${chartTitle} as PNG`} onClick={(event) => {
+                            const chart = event.currentTarget.closest(".dashboard-chart-card")?.querySelector<HTMLElement>("[data-chart-image]");
+                            if (chart) void downloadChartPng(chart, chartTitle);
+                          }}>Download chart PNG</button>
+                      </div>
                     </> : <p role="status">No matching data for this chart.</p>}
                   </section>;
                 })}
@@ -667,6 +656,77 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
           </section>}
         </article>
       </div>
+      <section className="dashboard-tools" id={componentId("Tools")} aria-labelledby={componentId("ToolsHeading")}>
+        <div className="analyst-section-heading">
+          <h2 id={componentId("ToolsHeading")}>Dashboard tools</h2>
+          <a className="dashboard-secondary" href={`#${componentId("Overview")}`}>Back to dashboard</a>
+        </div>
+        <label className="form-label">
+          <span id={`${id}-theme-label`}>Dashboard theme</span>
+          <select aria-labelledby={`${id}-theme-label`} className="form-control" value={theme} disabled={!canEdit} onChange={(event) =>
+            update({ ...draft, theme: event.target.value as DashboardTheme })}>
+            {Object.entries(dashboardThemes).map(([value, item]) => <option key={value} value={value}>{item.name}</option>)}
+          </select>
+        </label>
+        {account && !workspace && <DashboardAlertStatus dashboardId={draft.id} />}
+        {!workspace && writeableSpaces.length > 0 && <div className="workspace-save-panel">
+          <label className="form-label">Share in a workspace
+            <select className="form-control" value={workspaceTarget} onChange={(event) => setWorkspaceTarget(event.target.value)}>
+              <option value="">Choose a workspace</option>
+              {writeableSpaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="dashboard-secondary" disabled={saving || !workspaceTarget}
+            onClick={() => void save(workspaceTarget)}>Save shared copy</button>
+        </div>}
+        {canEdit && <DashboardLayoutEditor charts={chartSpecs} columns={dataset.columns} pages={pages}
+        kpis={kpiNames}
+        kpiCards={view?.kpiCards ?? []} onChange={editLayout} onDuplicate={() => void duplicateLayout()}
+        onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")} canUndo={undo.length > 0} canRedo={redo.length > 0}
+        onReset={() => {
+          const reset = { charts: initialDraft.view?.charts, pages: initialDraft.view?.pages,
+            kpiCards: initialDraft.view?.kpiCards, layout: initialDraft.view?.layout ?? "grid" };
+          const baseCharts = reset.charts ?? [];
+          const chartFilters = Object.fromEntries(baseCharts.flatMap((item, index) => {
+            const match = chartSpecs.findIndex((chart) => JSON.stringify(chart) === JSON.stringify(item));
+            const rules = filters.charts[String(match)];
+            return rules?.length ? [[String(index), rules]] : [];
+          }));
+          if (applyLayout({ ...reset, chartFilters })) {
+            setUndo([...undo.slice(-29), snapshot()]);
+            setRedo([]);
+          }
+        }} />}
+        {canEdit && <DashboardAi columns={dataset.columns} numeric={numeric}
+        charts={assistantCharts} onApply={(charts) => {
+          const editable = chartSpecs.filter(assistantCompatible).slice(0, 6);
+          const preserved = chartSpecs.filter((chart) => !editable.includes(chart));
+          if (preserved.length + charts.length > 12) {
+            setMessage({ tone: "error", text: "The dashboard can hold up to 12 charts." });
+            return;
+          }
+          const chartFilters = Object.fromEntries(preserved.flatMap((chart, index) => {
+            const rules = filters.charts[String(chartSpecs.indexOf(chart))];
+            return rules?.length ? [[String(index), rules]] : [];
+          }));
+          updateView({ charts: [...preserved, ...charts], filters: { ...filters, charts: chartFilters } });
+          setUndo([]);
+          setRedo([]);
+        }} />}
+        {canEdit && <MetricEditor original={original} dataset={dataset} settings={metrics} onChange={updateMetrics} />}
+        {canEdit && <DashboardChat context={{ columns: dataset.columns, numeric, charts: chartSpecs, kpis: kpiNames, pages, layout }}
+        revision={JSON.stringify([dataset.columns, chartSpecs, kpiNames, pages, layout, view?.kpiCards, filters])}
+        history={draft.chatHistory ?? []} onHistory={(chatHistory) => update({ ...latestDraft.current, chatHistory })}
+        onApply={applyChat} onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")}
+        canUndo={undo.length > 0} canRedo={redo.length > 0} />}
+        <BusinessAssistant sources={[{ dataset, rows: dashboardRows, facts: [
+        { label: "Dashboard totals", detail: `Filtered rows: ${dashboardRows.length}. Total for ${dataset.columns[measure]}: ${summary.total}. Average: ${summary.average}.` },
+        ...metrics.kpis.map((metric, index) => ({ label: metric.name, detail: `Formula: ${metric.formula}. Result: ${metricValues[index] ?? "unavailable"}.${metric.period ? ` Calendar ${metric.period} ${metric.comparison}.` : ""}` })),
+        ...renderableCharts.map((chart) => ({ label: chart.title ?? `${chart.kind} chart`, detail: `Chart type: ${chart.kind}. Measure: ${dataset.columns[chart.measure]}.${chart.x != null ? ` X field: ${dataset.columns[chart.x]}.` : ""} Displayed points: ${chart.values.length}.${chart.aggregation ? ` Aggregation: ${chart.aggregation}.` : ""}` })),
+      ] }]} />
+        <AdvancedAnalytics dataset={dataset} rows={dashboardRows} numeric={numeric} measure={measure} filter={filter}
+        history={draft.analysisHistory ?? []} onSave={canEdit ? (analysisHistory) => update({ ...draft, analysisHistory }) : undefined} />
+      </section>
     </div>
   );
 }

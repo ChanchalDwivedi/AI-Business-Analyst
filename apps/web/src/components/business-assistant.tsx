@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
 import { API_PREFIX } from "@ai-business-analyst/shared";
 import { buildBusinessEvidence, type BusinessSource } from "@/lib/business-evidence";
 import { requestJson } from "@/lib/api-client";
 import { useBrowserReady } from "@/lib/use-browser-ready";
+import styles from "./data-workflows.module.css";
 
 type Evidence = ReturnType<typeof buildBusinessEvidence>;
 type Turn = { question: string; answer: string; citations: Evidence };
@@ -20,9 +21,30 @@ type Recognition = {
 type VoiceBrowser = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
 const answerSchema = z.strictObject({ answer: z.string().min(1).max(2400), evidenceIds: z.array(z.string()).max(40) });
 
-export function BusinessAssistant({ sources, getSources }: {
-  sources: BusinessSource[]; getSources?: () => Promise<BusinessSource[]>;
+type AssistantSources = {
+  sources: BusinessSource[];
+  getSources?: () => Promise<BusinessSource[]>;
+};
+
+export function BusinessAssistant({
+  sourceControls, title = "Business analyst assistant", conversationKey, ...sources
+}: AssistantSources & {
+  sourceControls?: ReactNode;
+  title?: string;
+  conversationKey?: string;
 }) {
+  const headingId = useId();
+  return <details className={`dashboard-upload-file dashboard-assistant ${styles.disclosure}`}>
+    <summary id={headingId}>{title}</summary>
+    <div className={styles.detailsBody} role="region" aria-labelledby={headingId}>
+      <p>Ask about your data, KPIs, trends, charts, or business performance. Answers use calculated evidence. Voice recognition uses your browser’s speech service.</p>
+      {sourceControls}
+      <AssistantConversation key={conversationKey} {...sources} />
+    </div>
+  </details>;
+}
+
+function AssistantConversation({ sources, getSources }: AssistantSources) {
   const [question, setQuestion] = useState("");
   const [history, setHistory] = useState<Turn[]>([]);
   const [pending, setPending] = useState(false);
@@ -99,22 +121,19 @@ export function BusinessAssistant({ sources, getSources }: {
     }
   }
 
-  return <section className="dashboard-upload-file dashboard-assistant" aria-label="Business analyst assistant">
-    <details>
-      <summary>Business analyst assistant</summary>
-      <p>Ask about your data, KPIs, trends, charts, or business performance. Answers use calculated evidence. Voice recognition uses your browser’s speech service.</p>
-      {history.length > 0 && <ol aria-label="Business conversation">{history.map((turn, index) => <li key={index}>
+  return <>
+      {history.length > 0 && <ol className={styles.conversation} aria-label="Business conversation">{history.map((turn, index) => <li key={index}>
         <p><strong>You</strong> {turn.question}</p>
         <p><strong>Assistant</strong> {turn.answer}</p>
         {turn.citations.length > 0 && <details><summary>Evidence ({turn.citations.length})</summary>
           <ul>{turn.citations.map(({ id, label, detail }) => <li key={id}><strong>[{id}] {label}</strong> {detail}</li>)}</ul>
         </details>}
-        {voice.speak && <button type="button" onClick={() => {
+        {voice.speak && <button className="dashboard-secondary" type="button" onClick={() => {
           window.speechSynthesis.cancel();
           window.speechSynthesis.speak(new SpeechSynthesisUtterance(turn.answer));
         }}>Read answer aloud</button>}
       </li>)}</ol>}
-      <div role="group" aria-label="Ask about your data">
+      <div className={styles.editor} role="group" aria-label="Ask about your data">
         <label className="form-label">Business question<textarea className="form-control" maxLength={1000} rows={2}
           value={question} onChange={(event) => setQuestion(event.target.value)} /></label>
         <div className="dashboard-actions">
@@ -127,6 +146,5 @@ export function BusinessAssistant({ sources, getSources }: {
         {!voice.listen && <p>Type your question to use the assistant in this browser.</p>}
       </div>
       {error && <p role="alert">{error}</p>}
-    </details>
-  </section>;
+  </>;
 }

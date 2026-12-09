@@ -39,7 +39,9 @@ test("tests a SQL connection, previews selected columns, imports and refreshes a
     }
   });
   await page.goto("/data-upload");
+  await page.getByText("External SQL databases", { exact: true }).click();
   const section = page.getByRole("region", { name: "External SQL databases" });
+  await section.getByText("Add connection", { exact: true }).click();
   await section.getByLabel("Connection name").fill("Reporting");
   await section.getByLabel("Host").fill("db.example.test");
   await section.getByLabel("Database", { exact: true }).fill("reporting");

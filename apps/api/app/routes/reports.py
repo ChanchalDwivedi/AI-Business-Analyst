@@ -9,13 +9,16 @@ import smtplib
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from sqlalchemy import delete, insert, select, update
+from sqlalchemy.engine import RowMapping
 
+from app.db.datasets import datasets
 from app.db.reports import report_schedules, reports
 from app.db.session import get_engine
 from app.errors import ApiError
 from app.reporting import ReportType, build_report, render_report
+from app.report_evidence import build_dataset_artifacts
 from app.request_body import read_bounded_body
-from app.routes.account import AccountId, require_browser_write
+from app.routes.account import AccountId, current_account, require_browser_write
 from app.routes.workspaces import EDITORS, workspace_role
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -45,16 +48,21 @@ class ReportRequest(Contract):
     type: ReportType
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)] | None = None
     workspaceId: UUID | None = None
-    evidence: list[Evidence] = Field(min_length=1, max_length=24)
+    sourceDatasetIds: list[UUID] = Field(default_factory=list, max_length=5)
+    evidence: list[Evidence] = Field(default_factory=list, max_length=24)
     limitations: list[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(default_factory=list, max_length=12)
     sectionIds: list[str] | None = Field(default=None, max_length=24)
     commentary: Commentary | None = None
 
     def validate_evidence(self) -> None:
+        if len(set(self.sourceDatasetIds)) != len(self.sourceDatasetIds):
+            raise ApiError(422, "invalid_sources", "Choose each saved dataset only once.")
+        if not self.sourceDatasetIds and not self.evidence:
+            raise ApiError(422, "evidence_required", "Choose a saved dataset or provide analytical evidence.")
         ids = {item.id for item in self.evidence}
-        if len(ids) != len(self.evidence) or (self.sectionIds is not None and set(self.sectionIds) - ids):
+        if len(ids) != len(self.evidence) or (not self.sourceDatasetIds and self.sectionIds is not None and set(self.sectionIds) - ids):
             raise ApiError(422, "invalid_evidence", "Report sections must refer to unique supplied evidence IDs.")
-        if self.commentary:
+        if self.commentary and not self.sourceDatasetIds:
             for item in [*self.commentary.insights, *self.commentary.recommendations]:
                 if set(item.evidenceIds) - ids:
                     raise ApiError(422, "invalid_evidence", "AI report text must reference supplied evidence.")
@@ -90,6 +98,48 @@ async def read_schedule_request(request: Request) -> ScheduleRequest:
     return await read_payload(request, ScheduleRequest)
 
 
+def refresh_source_artifacts(connection, account_id: UUID, request_data: dict) -> dict:
+    """Recalculate evidence and visuals from the owner's latest saved datasets."""
+    raw_ids = request_data.get("sourceDatasetIds") or []
+    if not raw_ids:
+        return request_data
+    if len(raw_ids) > 5 or len(set(raw_ids)) != len(raw_ids):
+        raise ApiError(422, "invalid_sources", "The saved report dataset references are invalid.")
+    try:
+        source_ids = [UUID(str(value)) for value in raw_ids]
+    except (TypeError, ValueError):
+        raise ApiError(422, "invalid_sources", "The saved report dataset references are invalid.") from None
+    records = connection.execute(select(
+        datasets.c.id, datasets.c.name, datasets.c.column_names, datasets.c.rows, datasets.c.semantic,
+    ).where(datasets.c.account_id == account_id, datasets.c.id.in_(source_ids))).mappings().all()
+    by_id = {str(row["id"]): row for row in records}
+    if len(by_id) != len(source_ids):
+        raise ApiError(404, "report_source_unavailable", "A saved report dataset is no longer available.")
+    sources = [{"id": str(dataset_id), "name": by_id[str(dataset_id)]["name"],
+                "columns": by_id[str(dataset_id)]["column_names"], "rows": by_id[str(dataset_id)]["rows"],
+                "semantic": by_id[str(dataset_id)]["semantic"]}
+               for dataset_id in source_ids]
+    evidence, charts, tables = build_dataset_artifacts(sources)
+    if not evidence:
+        raise ApiError(422, "report_source_empty", "The saved datasets do not contain reportable analytical evidence.")
+    refreshed = dict(request_data)
+    refreshed["sourceDatasetIds"] = [str(value) for value in source_ids]
+    refreshed["evidence"] = evidence
+    refreshed["charts"] = charts
+    refreshed["tables"] = tables
+    available = {item["id"] for item in evidence}
+    if refreshed.get("sectionIds") is not None:
+        selected = [item for item in refreshed["sectionIds"] if item in available]
+        refreshed["sectionIds"] = selected
+    commentary = refreshed.get("commentary")
+    if commentary:
+        for key in ("insights", "recommendations"):
+            commentary[key] = [item for item in commentary.get(key, []) if set(item.get("evidenceIds", [])) <= available]
+        if not commentary.get("insights") and not commentary.get("recommendations"):
+            refreshed["commentary"] = None
+    return refreshed
+
+
 def serialized(row) -> dict:
     return {"id": str(row["id"]), "title": row["title"], "reportType": row["report_type"], "status": row["status"],
             "createdAt": row["created_at"].isoformat(), "completedAt": row["completed_at"].isoformat() if row["completed_at"] else None,
@@ -97,9 +147,17 @@ def serialized(row) -> dict:
 
 
 @router.post("/preview", dependencies=[Depends(require_browser_write)])
-async def preview(value: Annotated[ReportRequest, Depends(read_report_request)]):
-    return build_report(value.model_dump(mode="json", exclude={"type", "workspaceId", "commentary"}), value.type,
-                        value.commentary.model_dump() if value.commentary else None)
+async def preview(value: Annotated[ReportRequest, Depends(read_report_request)], response: Response,
+                  user: Annotated[RowMapping | None, Depends(current_account)] = None):
+    request_data = value.model_dump(mode="json", exclude={"type", "workspaceId"})
+    if value.sourceDatasetIds:
+        if user is None:
+            raise ApiError(401, "authentication_required", "Sign in to use saved datasets in reports.")
+        with get_engine().connect() as connection:
+            request_data = refresh_source_artifacts(connection, user["id"], request_data)
+    result = build_report(request_data, value.type, request_data.get("commentary"))
+    response.headers["Cache-Control"] = "no-store"
+    return result
 
 
 @router.post("", status_code=201, dependencies=[Depends(require_browser_write)])
@@ -108,9 +166,11 @@ async def create(value: Annotated[ReportRequest, Depends(read_report_request)], 
     request_data = value.model_dump(mode="json", exclude={"type", "workspaceId"})
     with get_engine().begin() as connection:
         require_editor(connection, account_id, value.workspaceId)
+        if value.sourceDatasetIds:
+            request_data = refresh_source_artifacts(connection, account_id, request_data)
         connection.execute(insert(reports).values(id=report_id, account_id=account_id, workspace_id=value.workspaceId,
             title=value.title or f"{value.type.title()} report", report_type=value.type, status="running", created_at=now, request=request_data))
-    result = build_report(request_data, value.type, value.commentary.model_dump() if value.commentary else None)
+    result = build_report(request_data, value.type, request_data.get("commentary"))
     with get_engine().begin() as connection:
         connection.execute(update(reports).where(reports.c.id == report_id, reports.c.account_id == account_id)
             .values(status="completed", completed_at=datetime.now(UTC), result=result))
@@ -156,6 +216,11 @@ async def add_schedule(value: Annotated[ScheduleRequest, Depends(read_schedule_r
     request_data = value.model_dump(mode="json", exclude={"type", "workspaceId", "recipients", "frequency"})
     with get_engine().begin() as connection:
         require_editor(connection, account_id, value.workspaceId)
+        if value.sourceDatasetIds:
+            request_data = refresh_source_artifacts(connection, account_id, request_data)
+            # Commentary is grounded in the creation-time data and must not be
+            # repeated as if it described future refreshed values.
+            request_data["commentary"] = None
         connection.execute(insert(report_schedules).values(id=schedule_id, account_id=account_id, workspace_id=value.workspaceId,
             title=value.title or f"{value.type.title()} report", report_type=value.type, recipients=value.recipients,
             request=request_data, frequency=value.frequency, next_run_at=now + timedelta(minutes=1), enabled=True))
@@ -196,14 +261,24 @@ def deliver_scheduled(schedule_id: UUID) -> None:
             title=schedule["title"], report_type=schedule["report_type"], status="running", created_at=now, request=report_request))
         connection.execute(update(report_schedules).where(report_schedules.c.id == schedule_id).values(next_run_at=next_run))
     try:
-        result = build_report(report_request, schedule["report_type"])
+        if report_request.get("sourceDatasetIds"):
+            try:
+                with get_engine().connect() as connection:
+                    report_request = refresh_source_artifacts(connection, schedule["account_id"], report_request)
+                # Stable evidence IDs can survive while their underlying values
+                # change. Never repeat creation-time commentary on refreshed data.
+                report_request["commentary"] = None
+            except ApiError as exc:
+                raise RuntimeError("A scheduled report dataset is no longer available") from exc
+        result = build_report(report_request, schedule["report_type"], report_request.get("commentary"))
         message = EmailMessage()
         message["Subject"] = schedule["title"]
         message["From"] = os.getenv("SMTP_FROM", "reports@example.test")
         message["To"] = ", ".join(schedule["recipients"])
         message.set_content(f"Your scheduled report is attached: {schedule['title']}\n\n" + "\n".join(
             f"{section['title']}\n" + "\n".join(section.get("items", [])) for section in result["sections"]))
-        message.add_attachment(json.dumps(result, ensure_ascii=False, indent=2).encode(), maintype="application", subtype="json", filename="report.json")
+        pdf, _ = render_report(result, "pdf")
+        message.add_attachment(pdf, maintype="application", subtype="pdf", filename="report.pdf")
         host, port = os.getenv("SMTP_HOST", "").strip(), int(os.getenv("SMTP_PORT", "25"))
         if not host:
             raise RuntimeError("SMTP_HOST is not configured")

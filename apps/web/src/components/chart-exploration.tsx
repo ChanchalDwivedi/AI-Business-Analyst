@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Dataset, FilterRule } from "@ai-business-analyst/shared";
 import { DatasetPreview } from "./dataset-preview";
 
@@ -13,6 +13,8 @@ export function ChartExploration({ dataset, selection, onCrossFilter, onDismiss 
   const [levels, setLevels] = useState<{ column: number; value: string }[]>([]);
   const [column, setColumn] = useState("");
   const [records, setRecords] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { title.current?.focus(); }, []);
   const rows = selection.rows.filter((row) => levels.every((level) => row[level.column] === level.value));
   const next = column === "" ? undefined : Number(column);
   const counts = new Map<string, number>();
@@ -22,10 +24,10 @@ export function ChartExploration({ dataset, selection, onCrossFilter, onDismiss 
   const canCross = values.length > 0 && values.length <= 30;
 
   return <section className="dashboard-upload-file" aria-label="Explore chart selection">
-    <h3>{selection.label} · {rows.length} matching rows</h3>
+    <h3 ref={title} tabIndex={-1} className="dashboard-selection-title">{selection.label} · {rows.length} matching rows</h3>
     {levels.length > 0 && <nav aria-label="Drill-down path" className="dashboard-actions">
-      <button type="button" onClick={() => setLevels([])}>Selection</button>
-      {levels.map(({ column, value }, index) => <button key={index} type="button" onClick={() => setLevels(levels.slice(0, index + 1))}>
+      <button className="dashboard-secondary" type="button" onClick={() => setLevels([])}>Selection</button>
+      {levels.map(({ column, value }, index) => <button className="dashboard-secondary" key={index} type="button" onClick={() => setLevels(levels.slice(0, index + 1))}>
         {dataset.columns[column]}: {value || "(blank)"}
       </button>)}
     </nav>}
@@ -47,7 +49,7 @@ export function ChartExploration({ dataset, selection, onCrossFilter, onDismiss 
     {next !== undefined && levels.length < 6 && <div className="table-scroll" role="region" aria-label="Drill-down groups" tabIndex={0}>
       <table><thead><tr><th scope="col">{dataset.columns[next]}</th><th scope="col">Rows</th></tr></thead>
         <tbody>{[...counts].sort(([, a], [, b]) => b - a).map(([value, count]) => <tr key={value}>
-          <td><button type="button" onClick={() => {
+          <td><button className="dashboard-secondary" type="button" onClick={() => {
             setLevels([...levels, { column: next, value }]); setColumn("");
           }}>{value || "(blank)"}</button></td><td>{count}</td>
         </tr>)}</tbody>

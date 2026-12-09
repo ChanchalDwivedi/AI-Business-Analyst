@@ -18,7 +18,7 @@ export function ServiceStatus() {
 
   return (
     <div className="service-status">
-      <span className="status-label" data-state={state} role="status">
+      <span className="status-label" data-state={state} role="status" title={label}>
         <span className="status-dot" aria-hidden="true" />{label}
       </span>
       {state === "offline" && (

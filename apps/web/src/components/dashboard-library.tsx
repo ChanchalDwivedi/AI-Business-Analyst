@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { DashboardDraft } from "@ai-business-analyst/shared";
 import { ContentPanel } from "./page-frame";
@@ -11,6 +12,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { accountDashboardKey, sessionKey, useAccount } from "@/lib/account";
 import type { SessionState } from "@ai-business-analyst/shared";
 import { createDashboardShare, deleteAccountDashboard, fetchAccountDashboard, fetchDashboardVersions, getShareAccessHistory, listDashboardShares, restoreDashboardVersion, revokeDashboardShare, saveAccountDashboard, useSavedDashboards } from "@/lib/account-dashboards";
+import { useLocale } from "@/lib/locale";
 
 export function DashboardLibrary() {
   if (!useBrowserReady()) return null;
@@ -22,6 +24,7 @@ function LocalDashboardLibrary() {
   const [drafts, setDrafts] = useState(readSavedDrafts);
   const [error, setError] = useState("");
   const account = useAccount().data?.account;
+  const { t } = useLocale();
   const temporary = readGuestDraft();
 
   function open(draft: DashboardDraft) {
@@ -53,26 +56,27 @@ function LocalDashboardLibrary() {
   }
 
   if (!drafts.length) {
-    if (temporary) return <ContentPanel title="Temporary guest dashboard">
-      <ActionLink href="/workspace">Resume guest dashboard</ActionLink>
+    if (temporary) return <ContentPanel title={t("temporaryDashboard")}>
+      <ActionLink href="/workspace">{t("resumeGuest")}</ActionLink>
     </ContentPanel>;
     if (account) return null;
-    return <ContentPanel title="No saved dashboards yet">
+    return <ContentPanel title={t("noSavedDashboards") }>
       {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
-      <ActionLink href="/workspace">Open workspace</ActionLink>
+      <ActionLink href="/workspace">{t("openWorkspace")}</ActionLink>
     </ContentPanel>;
   }
   return (
-    <section className="dashboard-draft-list" aria-label="Earlier browser drafts">
-      {temporary && <ActionLink href="/workspace">Resume guest dashboard</ActionLink>}
-      <p>Earlier browser drafts expire 24 hours after your first visit with this update. Opening an earlier draft moves it into the current tab.</p>
+    <section className="dashboard-draft-list" aria-labelledby="browser-drafts-heading">
+      <h2 id="browser-drafts-heading">{t("earlierBrowserDrafts")}</h2>
+      {temporary && <ActionLink href="/workspace">{t("resumeGuest")}</ActionLink>}
+      <p>{t("draftExpiry")}</p>
       {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
       <ul>
         {drafts.map((item) => <li key={item.id}>
-          <div><h2>{item.dataset.name}</h2><p>{dashboardThemes[item.theme].name} · {item.dataset.rows.length} rows</p></div>
+          <div><h3>{item.dataset.name}</h3><p>{dashboardThemes[item.theme].name} · {item.dataset.rows.length} rows</p></div>
           <div className="dashboard-actions">
-            <button className="dashboard-secondary" type="button" onClick={() => remove(item)}>Delete draft</button>
-            <button className="primary-action" type="button" onClick={() => open(item)}>Open draft</button>
+            <button className="primary-action" type="button" onClick={() => open(item)}>{t("openDraft")}</button>
+            <button className="dashboard-secondary" type="button" onClick={() => remove(item)}>{t("deleteDraft")}</button>
           </div>
         </li>)}
       </ul>
@@ -84,6 +88,7 @@ function AccountDashboardLibrary() {
   const router = useRouter();
   const client = useQueryClient();
   const account = useAccount().data?.account;
+  const { t } = useLocale();
   const dashboards = useSavedDashboards();
   const [search, setSearch] = useState("");
   const [themeFilter, setThemeFilter] = useState("all");
@@ -104,8 +109,7 @@ function AccountDashboardLibrary() {
         await deleteAccountDashboard(id);
         await client.invalidateQueries({ queryKey: accountDashboardKey });
       } else if (restore !== undefined && account) {
-        const restored = await restoreDashboardVersion(id, restore);
-        await saveAccountDashboard(restored, account.email);
+        await restoreDashboardVersion(id, restore);
         await client.invalidateQueries({ queryKey: accountDashboardKey });
       } else if (account) {
         const dashboard = await fetchAccountDashboard(id);
@@ -124,54 +128,59 @@ function AccountDashboardLibrary() {
   });
 
   if (!account) return null;
-  return <section className="dashboard-draft-list account-dashboard-list" aria-label="Saved to account">
-    <h2>Saved to account</h2>
-    <div className="dashboard-actions">
-      <label className="form-label">Search dashboards<input className="form-control" type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-      <label className="form-label">Theme<select className="form-control" value={themeFilter} onChange={(event) => setThemeFilter(event.target.value)}><option value="all">All themes</option>{Object.keys(dashboardThemes).map((theme) => <option key={theme} value={theme}>{dashboardThemes[theme as keyof typeof dashboardThemes].name}</option>)}</select></label>
-      <label className="form-label">Sort by<select className="form-control" value={sort} onChange={(event) => setSort(event.target.value)}><option value="name">Name</option><option value="rows">Row count</option><option value="theme">Theme</option></select></label>
+  return <section className="dashboard-draft-list account-dashboard-list" aria-labelledby="account-dashboards-heading">
+    <h2 id="account-dashboards-heading">{t("savedToAccountHeading")}</h2>
+    <div className="dashboard-library-filters">
+      <label className="form-label">{t("searchDashboards")}<input className="form-control" type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      <label className="form-label">{t("theme")}<select className="form-control" value={themeFilter} onChange={(event) => setThemeFilter(event.target.value)}><option value="all">{t("allThemes")}</option>{Object.keys(dashboardThemes).map((theme) => <option key={theme} value={theme}>{dashboardThemes[theme as keyof typeof dashboardThemes].name}</option>)}</select></label>
+      <label className="form-label">{t("sortBy")}<select className="form-control" value={sort} onChange={(event) => setSort(event.target.value)}><option value="name">{t("name")}</option><option value="rows">{t("rowCount")}</option><option value="theme">{t("theme")}</option></select></label>
     </div>
     {dashboards.isPending && <p role="status">Loading saved dashboards…</p>}
     {(action.error ?? dashboards.error) && <p className="feedback" data-tone="error" role="alert">{(action.error ?? dashboards.error)?.message}</p>}
-    {dashboards.data?.length === 0 && <p>No dashboards saved to your account yet.</p>}
-    {dashboards.data?.length && filtered.length === 0 && <p>No dashboards match these filters.</p>}
+    {dashboards.data?.length === 0 && <p>{t("noSavedAccountDashboards")}</p>}
+    {Boolean(dashboards.data?.length) && filtered.length === 0 && <p role="status">{t("noDashboardMatches")}</p>}
     <ul>{filtered.map((item) => <li key={item.id}>
       <div><h3>{item.name}</h3><p>{dashboardThemes[item.theme].name} · {item.row_count} rows{item.updated_at ? ` · Updated ${new Date(item.updated_at).toLocaleString()}` : ""}</p></div>
-      <div className="dashboard-actions">
-        <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={() => {
-          if (window.confirm(`Delete the saved dashboard for ${item.name}?`)) action.mutate({ id: item.id, remove: true });
-        }}>Delete saved dashboard</button>
+      <div className="dashboard-library-primary">
         <button className="primary-action" type="button" disabled={action.isPending}
-          onClick={() => action.mutate({ id: item.id })}>Open saved dashboard</button>
-        <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={() => action.mutate({ id: item.id, duplicate: true })}>Duplicate</button>
-        <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={async () => {
-          const name = window.prompt("Dashboard name", item.name)?.trim(); if (!name || !account) return;
-          const draft = await fetchAccountDashboard(item.id); await saveAccountDashboard({ ...draft, dataset: { ...draft.dataset, name } }, account.email); await client.invalidateQueries({ queryKey: accountDashboardKey });
-        }}>Rename</button>
-        <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={async () => {
-          const result = await fetchDashboardVersions(item.id); setVersions(result); setHistoryFor(historyFor === item.id ? "" : item.id);
-        }}>Version history</button>
-        <button className="dashboard-secondary" type="button" onClick={async () => {
-          try {
-            const visibility = window.confirm("Create a public link? Choose Cancel for private.") ? "public" : "private";
-            const permission = visibility === "public" ? "viewer" : (window.confirm("Grant Editor access? Choose Cancel for Viewer.") ? "editor" : "viewer");
-            const accessMode = visibility === "public" ? "link" : (window.confirm("Restrict to one invited email? Choose Cancel for any signed-in user with the link.") ? "invite" : "link");
-            const inviteEmail = accessMode === "invite" ? window.prompt("Invitee email")?.trim() : undefined;
-            if (accessMode === "invite" && !inviteEmail) return;
-            const password = window.prompt("Optional share password (leave empty for none)") || undefined;
-            const expiry = window.prompt("Expiry in hours (blank means no expiry)");
-            const expiresInHours = expiry ? Number(expiry) : undefined;
-            if (expiry && (expiresInHours === undefined || !Number.isInteger(expiresInHours) || expiresInHours < 1 || expiresInHours > 8760)) throw new Error("Expiry must be 1 to 8760 hours.");
-            const link = await createDashboardShare(item.id, { visibility, permission, accessMode, inviteEmail, password, expiresInHours });
-            const url = new URL(link.url, window.location.origin).toString(); setNewShareUrl(url);
-            await navigator.clipboard.writeText(url);
-            setShares(await listDashboardShares(item.id)); setSharesFor(item.id);
-          } catch { window.alert("Could not create or copy the share link."); }
-        }}>Create share link</button>
-        <button className="dashboard-secondary" type="button" onClick={async () => { setShares(await listDashboardShares(item.id)); setSharesFor(sharesFor === item.id ? "" : item.id); }}>Manage shares</button>
+          onClick={() => action.mutate({ id: item.id })}>{t("openSavedDashboard")}</button>
+        <details className="dashboard-library-more">
+          <summary className="dashboard-secondary">{t("moreActions")} <ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="dashboard-actions">
+            <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={() => action.mutate({ id: item.id, duplicate: true })}>{t("duplicate")}</button>
+            <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={async () => {
+              const name = window.prompt(t("dashboardName"), item.name)?.trim(); if (!name || !account) return;
+              const draft = await fetchAccountDashboard(item.id); await saveAccountDashboard({ ...draft, dataset: { ...draft.dataset, name } }, account.email); await client.invalidateQueries({ queryKey: accountDashboardKey });
+            }}>{t("rename")}</button>
+            <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={async () => {
+              const result = await fetchDashboardVersions(item.id); setVersions(result); setHistoryFor(historyFor === item.id ? "" : item.id);
+            }}>{t("versionHistory")}</button>
+            <button className="dashboard-secondary" type="button" onClick={async () => {
+              try {
+                const visibility = window.confirm(t("shareLinkCreatePrompt")) ? "public" : "private";
+                const permission = visibility === "public" ? "viewer" : (window.confirm(t("editorPrompt")) ? "editor" : "viewer");
+                const accessMode = visibility === "public" ? "link" : (window.confirm(t("invitedEmailPrompt")) ? "invite" : "link");
+                const inviteEmail = accessMode === "invite" ? window.prompt(t("inviteEmail"))?.trim() : undefined;
+                if (accessMode === "invite" && !inviteEmail) return;
+                const password = window.prompt(t("sharePasswordPrompt")) || undefined;
+                const expiry = window.prompt(t("expiryHoursPrompt"));
+                const expiresInHours = expiry ? Number(expiry) : undefined;
+                if (expiry && (expiresInHours === undefined || !Number.isInteger(expiresInHours) || expiresInHours < 1 || expiresInHours > 8760)) throw new Error("Expiry must be 1 to 8760 hours.");
+                const link = await createDashboardShare(item.id, { visibility, permission, accessMode, inviteEmail, password, expiresInHours });
+                const url = new URL(link.url, window.location.origin).toString(); setNewShareUrl(url);
+                await navigator.clipboard.writeText(url);
+                setShares(await listDashboardShares(item.id)); setSharesFor(item.id);
+              } catch { window.alert(t("shareCopyError")); }
+            }}>{t("createShareLink")}</button>
+            <button className="dashboard-secondary" type="button" onClick={async () => { setShares(await listDashboardShares(item.id)); setSharesFor(sharesFor === item.id ? "" : item.id); }}>{t("manageShares")}</button>
+            <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={() => {
+              if (window.confirm(`${t("deleteSavedDashboard")}: ${item.name}?`)) action.mutate({ id: item.id, remove: true });
+            }}>{t("deleteSavedDashboard")}</button>
+          </div>
+        </details>
       </div>
-      {historyFor === item.id && <details open><summary>Saved versions</summary>{versions.length ? versions.map(({ version, createdAt }) => <p key={version}>Version {version} · {new Date(createdAt).toLocaleString()} <button className="dashboard-secondary" type="button" onClick={() => action.mutate({ id: item.id, restore: version })}>Restore</button></p>) : <p>No earlier versions are available yet.</p>}</details>}
-      {sharesFor === item.id && <details open><summary>Share links</summary>{newShareUrl && <p>New link copied: <a href={newShareUrl}>{newShareUrl}</a> (copy it now; it is not stored in recoverable form)</p>}{shares.map((share) => <div key={share.id}><p>{share.visibility} · {share.permission} · {share.revoked_at ? "revoked" : share.expires_at ? `expires ${new Date(share.expires_at).toLocaleString()}` : "no expiry"}</p><button className="dashboard-secondary" type="button" onClick={async () => { setAccessHistory(await getShareAccessHistory(share.id)); }}>Access history</button>{!share.revoked_at && <button className="dashboard-secondary" type="button" onClick={async () => { await revokeDashboardShare(share.id); setShares(await listDashboardShares(item.id)); }}>Revoke link</button>}</div>)}{accessHistory.map((entry, index) => <p key={`${entry.accessedAt}-${index}`}>{new Date(entry.accessedAt).toLocaleString()} · {entry.outcome}</p>)}</details>}
+      {historyFor === item.id && <details className="dashboard-library-details" open><summary>{t("savedVersions")}</summary>{versions.length ? versions.map(({ version, createdAt }) => <p key={version}>{t("versionHistory")} {version} · {new Date(createdAt).toLocaleString()} <button className="dashboard-secondary" type="button" onClick={() => action.mutate({ id: item.id, restore: version })}>{t("restore")}</button></p>) : <p>{t("noEarlierVersions")}</p>}</details>}
+      {sharesFor === item.id && <details className="dashboard-library-details" open><summary>{t("shareLinks")}</summary>{newShareUrl && <p>{t("newLinkCopied")}: <a href={newShareUrl}>{newShareUrl}</a> ({t("copyLinkNow")})</p>}{shares.map((share) => <div key={share.id}><p>{t(share.visibility as "public" | "private")} · {share.permission} · {share.access_mode === "invite" ? `${t("invited")}: ${share.invite_email}` : t("anyoneWithLink")} · {share.revoked_at ? t("revoked") : share.expires_at ? `${t("expires")} ${new Date(share.expires_at).toLocaleString()}` : t("noExpiry")}</p><button className="dashboard-secondary" type="button" onClick={async () => { setAccessHistory(await getShareAccessHistory(share.id)); }}>{t("accessHistory")}</button>{!share.revoked_at && <button className="dashboard-secondary" type="button" onClick={async () => { await revokeDashboardShare(share.id); setShares(await listDashboardShares(item.id)); }}>{t("revokeLink")}</button>}</div>)}{accessHistory.map((entry, index) => <p key={`${entry.accessedAt}-${index}`}>{new Date(entry.accessedAt).toLocaleString()} · {entry.outcome}</p>)}</details>}
     </li>)}</ul>
   </section>;
 }

@@ -1,0 +1,165 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: reports-layout.spec.ts >> opens report history and keeps wide evidence inside the preview
+- Location: ..\..\tests\e2e\reports-layout.spec.ts:3:1
+
+# Error details
+
+```
+Test timeout of 30000ms exceeded.
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - link "Skip to content" [ref=e3] [cursor=pointer]:
+      - /url: "#main-content"
+    - link "AI Business Analyst workspace" [ref=e4] [cursor=pointer]:
+      - /url: /workspace
+      - generic [ref=e7]: AI Business Analyst
+    - banner [ref=e8]:
+      - generic [ref=e9]:
+        - generic [ref=e10]:
+          - status "Service unavailable" [ref=e11]
+          - button "Check service again" [ref=e13] [cursor=pointer]
+        - generic [ref=e17]:
+          - generic [ref=e18]: Language
+          - combobox "Language" [ref=e19]:
+            - option "English" [selected]
+            - option "हिन्दी"
+        - button "Dark mode" [ref=e21] [cursor=pointer]
+      - button "Menu" [ref=e28] [cursor=pointer]
+    - main [ref=e31]:
+      - generic [ref=e32]:
+        - generic [ref=e33]:
+          - heading "Reports" [level=1] [ref=e34]
+          - paragraph [ref=e35]: Turn calculated analytics into evidence-backed reports, then export them or schedule delivery.
+        - generic [ref=e36]:
+          - region "Create an evidence-backed report" [ref=e37]:
+            - generic [ref=e38]:
+              - heading "Create an evidence-backed report" [level=2] [ref=e39]
+              - paragraph [ref=e40]: Select one of your saved datasets to calculate report evidence from its actual rows. AI commentary is optional and must cite the evidence IDs below.
+            - generic [ref=e41]:
+              - text: Saved dataset
+              - combobox "Saved dataset" [ref=e42]:
+                - option "Choose a saved dataset" [selected]
+            - generic [ref=e43]:
+              - generic [ref=e44]:
+                - text: Report type
+                - combobox "Report type" [ref=e45]:
+                  - option "Executive" [selected]
+                  - option "Performance"
+                  - option "KPI"
+                  - option "Trend"
+                  - option "Anomaly"
+                  - option "Forecast"
+                  - option "Custom"
+              - generic [ref=e46]:
+                - text: Title
+                - textbox "Title" [ref=e47]:
+                  - /placeholder: Optional report title
+            - group [ref=e48]:
+              - generic "Review calculated findings" [ref=e49] [cursor=pointer]
+            - group [ref=e50]:
+              - generic "Report options" [ref=e51] [cursor=pointer]
+              - generic [ref=e52]:
+                - generic [ref=e53]:
+                  - text: Uncertainty and limitations (one per line)
+                  - textbox "Uncertainty and limitations (one per line)" [ref=e54]: Forecasts depend on the selected history window.
+                - generic [ref=e55]:
+                  - text: "Custom report sections: evidence IDs, comma separated"
+                  - 'textbox "Custom report sections: evidence IDs, comma separated" [ref=e56]':
+                    - /placeholder: Leave empty to include all findings
+                - generic [ref=e57]:
+                  - text: Evidence-linked AI commentary (optional JSON)
+                  - textbox "Evidence-linked AI commentary (optional JSON)" [ref=e58]:
+                    - /placeholder: "{\"insights\":[{\"text\":\"…\",\"evidenceIds\":[\"revenue_total\"]}],\"recommendations\":[]}"
+            - generic [ref=e59] [cursor=pointer]:
+              - checkbox "Schedule email delivery when saving" [checked] [ref=e60]
+              - text: Schedule email delivery when saving
+            - generic [ref=e61]:
+              - generic [ref=e62]:
+                - text: Recipients (comma separated)
+                - textbox "Recipients (comma separated)" [ref=e63]:
+                  - /placeholder: analyst@example.com
+              - generic [ref=e64]:
+                - text: Check frequency
+                - combobox "Check frequency" [ref=e65]:
+                  - option "Daily"
+                  - option "Weekly" [selected]
+                  - option "Monthly"
+            - generic [ref=e66]:
+              - button "Preview report" [ref=e67] [cursor=pointer]
+              - button "Generate and save" [ref=e68] [cursor=pointer]
+          - region "Report preview" [ref=e69]:
+            - generic [ref=e70]:
+              - generic [ref=e71]:
+                - heading "Quarterly performance" [active] [level=2] [ref=e72]
+                - paragraph [ref=e73]: Preview · Performance · Jan 1, 2026, 5:30 PM
+              - generic [ref=e74]:
+                - button "Print / Save PDF" [ref=e75] [cursor=pointer]
+                - button "Download HTML" [ref=e76] [cursor=pointer]
+            - generic [ref=e77]:
+              - heading "Findings" [level=3] [ref=e78]
+              - list [ref=e79]:
+                - listitem [ref=e80]: Revenue increased over the period.
+            - generic [ref=e81]:
+              - heading "Charts" [level=3] [ref=e82]
+              - figure "Revenue trend" [ref=e83]:
+                - img "Revenue trend" [ref=e85]:
+                  - 'generic "January: 10" [ref=e87]'
+                  - 'generic "February: 15" [ref=e88]'
+                  - generic [ref=e89]: January
+                  - generic [ref=e90]: February
+                - group [ref=e91]:
+                  - generic "Chart data" [ref=e92] [cursor=pointer]
+            - generic [ref=e93]:
+              - heading "Tables" [level=3] [ref=e94]
+              - generic [ref=e95]:
+                - heading "Monthly summary" [level=4] [ref=e96]
+                - region "Monthly summary" [ref=e97]:
+                  - table "Monthly summary" [ref=e98]:
+                    - caption [ref=e99]: Monthly summary
+                    - rowgroup [ref=e100]:
+                      - row [ref=e101]:
+                        - columnheader "Month" [ref=e102]
+                        - columnheader "Recognized revenue" [ref=e103]
+                        - columnheader "Operating costs" [ref=e104]
+                        - columnheader "Net profit" [ref=e105]
+                        - columnheader "Gross margin" [ref=e106]
+                        - columnheader "Customer count" [ref=e107]
+                    - rowgroup [ref=e108]:
+                      - row [ref=e109]:
+                        - rowheader "January" [ref=e110]
+                        - cell "10" [ref=e111]
+                        - cell "5" [ref=e112]
+                        - cell "5" [ref=e113]
+                        - cell "50%" [ref=e114]
+                        - cell "2" [ref=e115]
+          - generic [ref=e116]:
+            - region "Report history" [ref=e117]:
+              - heading "Report history" [level=2] [ref=e118]
+              - article [ref=e119]:
+                - generic [ref=e120]:
+                  - heading "Quarterly performance" [level=3] [ref=e121]
+                  - paragraph [ref=e122]: Performance · completed · Jan 1, 2026, 5:30 PM
+                - generic [ref=e123]:
+                  - button "Open report" [ref=e124] [cursor=pointer]
+                  - button "PDF" [ref=e125] [cursor=pointer]
+                  - button "HTML" [ref=e126] [cursor=pointer]
+            - region "Scheduled delivery" [ref=e127]:
+              - heading "Scheduled delivery" [level=2] [ref=e128]
+              - paragraph [ref=e129]: No scheduled reports yet.
+  - generic [ref=e132]:
+    - generic [ref=e133]: Drag to move the badge to another corner. To move it with a keyboard, open Preferences and choose Position.
+    - button "Open Next.js Dev Tools" [ref=e136]
+  - alert [ref=e140]
+```

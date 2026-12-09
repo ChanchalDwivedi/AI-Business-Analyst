@@ -1,7 +1,20 @@
-from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, String, Table, Uuid
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, String, Table, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 
 from app.db.base import Base
+
+
+def set_dashboard_access_context(connection, *, account_id=None, token_hash=None, email=None) -> None:
+    """Set transaction-local identity used by dashboard RLS policies."""
+    connection.execute(text("""
+        SELECT set_config('app.account_id', :account_id, true),
+               set_config('app.share_token_hash', :token_hash, true),
+               set_config('app.account_email', :email, true)
+    """), {
+        "account_id": str(account_id) if account_id else "",
+        "token_hash": token_hash or "",
+        "email": email.lower() if email else "",
+    })
 
 accounts = Table(
     "accounts", Base.metadata,

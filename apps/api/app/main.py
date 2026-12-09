@@ -16,6 +16,7 @@ from app.errors import (
 from app.routes import account, dashboard_ai, dashboards, datasets, external_connections, health, imports, workspaces
 from app.schemas import ApiErrorResponse
 from app.routes import analytics, business_assistant, dashboard_chat, dashboard_generation, data_quality, dataset_profile, relationships, reports
+from app.routes import analyst
 
 API_PREFIX = "/api/v1"
 
@@ -60,6 +61,7 @@ def create_app() -> FastAPI:
     app.include_router(datasets.router, prefix=API_PREFIX)
     app.include_router(external_connections.router, prefix=API_PREFIX)
     app.include_router(workspaces.router, prefix=API_PREFIX)
+    app.include_router(analyst.router, prefix=API_PREFIX)
     return app
 
 

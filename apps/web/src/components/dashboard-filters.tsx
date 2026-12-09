@@ -76,13 +76,17 @@ export function DashboardFiltersEditor({ columns, rows, rules, onChange, scope }
     <summary>{scope} filters{rules.length ? ` (${rules.length})` : ""}</summary>
     {rules.length > 0 && <ul>
       {rules.map((rule, index) => <li key={index}>
-        <strong>{columns[rule.column] ?? "Unavailable field"}</strong>{" "}
-        {rule.values?.map(valueLabel).join(", ") ?? `${rule.from ?? "Any date"} to ${rule.to ?? "Any date"}`}{" "}
-        <button type="button" onClick={() => open(rule, index)}>Edit filter {index + 1}</button>{" "}
-        <button type="button" onClick={() => {
-          setDraft(undefined);
-          onChange(rules.filter((_, position) => position !== index));
-        }}>Remove filter {index + 1}</button>
+        <div>
+          <strong>{columns[rule.column] ?? "Unavailable field"}</strong>{" "}
+          {rule.values?.map(valueLabel).join(", ") ?? `${rule.from ?? "Any date"} to ${rule.to ?? "Any date"}`}
+        </div>
+        <div className="dashboard-actions">
+          <button className="dashboard-secondary" type="button" onClick={() => open(rule, index)}>Edit filter {index + 1}</button>
+          <button className="dashboard-secondary" type="button" onClick={() => {
+            setDraft(undefined);
+            onChange(rules.filter((_, position) => position !== index));
+          }}>Remove filter {index + 1}</button>
+        </div>
       </li>)}
     </ul>}
     <div className="dashboard-actions">

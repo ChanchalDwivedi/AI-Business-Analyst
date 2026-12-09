@@ -22,7 +22,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from app.account_schemas import Draft, SavedDashboard
 from app.dashboard_export import render_dashboard_export, render_dashboard_pages
-from app.db.accounts import accounts, dashboards, dashboard_versions, dashboard_shares, share_access_history
+from app.db.accounts import accounts, dashboards, dashboard_versions, dashboard_shares, share_access_history, set_dashboard_access_context
 from app.db.session import get_engine
 from app.errors import ApiError
 from app.request_body import read_bounded_body
@@ -65,6 +65,7 @@ def create_share(dashboard_id: UUID, body: ShareInput, account_id: AccountId, re
     share_id, now = UUID(bytes=__import__('os').urandom(16)), datetime.now(UTC)
     password_hash = share_hasher.hash(body.password) if body.password else None
     with get_engine().begin() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         exists = connection.scalar(select(dashboards.c.id).where(dashboards.c.account_id == account_id, dashboards.c.id == dashboard_id))
         if exists is None:
             raise ApiError(404, "not_found", "Dashboard not found.")
@@ -80,6 +81,7 @@ def create_share(dashboard_id: UUID, body: ShareInput, account_id: AccountId, re
 @router.get("/{dashboard_id}/shares")
 def list_shares(dashboard_id: UUID, account_id: AccountId, response: Response):
     with get_engine().connect() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         rows = connection.execute(select(dashboard_shares.c.id, dashboard_shares.c.visibility, dashboard_shares.c.permission,
             dashboard_shares.c.access_mode, dashboard_shares.c.invite_email, dashboard_shares.c.expires_at,
             dashboard_shares.c.revoked_at, dashboard_shares.c.created_at)
@@ -93,6 +95,7 @@ def list_shares(dashboard_id: UUID, account_id: AccountId, response: Response):
 @router.delete("/shares/{share_id}", status_code=204, dependencies=[Depends(require_browser_write)])
 def revoke_share(share_id: UUID, account_id: AccountId):
     with get_engine().begin() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         result = connection.execute(update(dashboard_shares).where(dashboard_shares.c.id == share_id,
             dashboard_shares.c.account_id == account_id, dashboard_shares.c.revoked_at.is_(None)).values(revoked_at=datetime.now(UTC)))
     if not result.rowcount: raise ApiError(404, "not_found", "Share link not found.")
@@ -100,6 +103,7 @@ def revoke_share(share_id: UUID, account_id: AccountId):
 @router.get("/shares/{share_id}/access-history")
 def share_history(share_id: UUID, account_id: AccountId, response: Response):
     with get_engine().connect() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         owned = connection.scalar(select(dashboard_shares.c.id).where(dashboard_shares.c.id == share_id, dashboard_shares.c.account_id == account_id))
         if owned is None: raise ApiError(404, "not_found", "Share link not found.")
         rows = connection.execute(select(share_access_history.c.accessed_at, share_access_history.c.outcome)
@@ -112,7 +116,10 @@ def shared_dashboard(token: str, body: ShareAccessInput, response: Response,
                      user: Annotated[RowMapping | None, Depends(current_account)] = None):
     if len(token) > 100: raise ApiError(404, "not_found", "Share link not found.")
     with get_engine().begin() as connection:
-        share = connection.execute(select(dashboard_shares).where(dashboard_shares.c.token_hash == sha256(token.encode()).hexdigest())).mappings().one_or_none()
+        token_hash = sha256(token.encode()).hexdigest()
+        set_dashboard_access_context(connection, account_id=user["id"] if user else None,
+                                     email=user["email"] if user else None, token_hash=token_hash)
+        share = connection.execute(select(dashboard_shares).where(dashboard_shares.c.token_hash == token_hash)).mappings().one_or_none()
         if share is None or share["revoked_at"] is not None or (share["expires_at"] and share["expires_at"] <= datetime.now(UTC)):
             raise ApiError(404, "not_found", "Share link not found or expired.")
         outcome = "granted"
@@ -138,8 +145,10 @@ async def save_shared_dashboard(token: str, request: Request, response: Response
         draft = Draft.model_validate(body.draft)
     except ValidationError: raise ApiError(422, "validation_error", "The dashboard draft is invalid.") from None
     with get_engine().begin() as connection:
+        token_hash = sha256(token.encode()).hexdigest()
+        set_dashboard_access_context(connection, account_id=user["id"], email=user["email"], token_hash=token_hash)
         share = connection.execute(select(dashboard_shares).where(
-            dashboard_shares.c.token_hash == sha256(token.encode()).hexdigest()).with_for_update()).mappings().one_or_none()
+            dashboard_shares.c.token_hash == token_hash).with_for_update()).mappings().one_or_none()
         valid = share is not None and share["visibility"] == "private" and share["permission"] == "editor" and share["revoked_at"] is None and (share["expires_at"] is None or share["expires_at"] > datetime.now(UTC))
         valid = valid and (share["access_mode"] == "link" or share["invite_email"] == user["email"].lower())
         if valid and share["password_hash"]:
@@ -159,6 +168,7 @@ async def save_shared_dashboard(token: str, request: Request, response: Response
 @router.get("/{dashboard_id}/versions")
 def list_versions(dashboard_id: UUID, account_id: AccountId, response: Response):
     with get_engine().connect() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         items = connection.execute(select(dashboard_versions.c.version, dashboard_versions.c.created_at)
             .where(dashboard_versions.c.account_id == account_id, dashboard_versions.c.dashboard_id == dashboard_id)
             .order_by(dashboard_versions.c.version.desc()).limit(50)).all()
@@ -168,6 +178,7 @@ def list_versions(dashboard_id: UUID, account_id: AccountId, response: Response)
 @router.post("/{dashboard_id}/versions/{version}/restore", dependencies=[Depends(require_browser_write)])
 def restore_version(dashboard_id: UUID, version: int, account_id: AccountId, response: Response):
     with get_engine().begin() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         old = connection.execute(select(dashboard_versions.c.draft).where(
             dashboard_versions.c.account_id == account_id, dashboard_versions.c.dashboard_id == dashboard_id,
             dashboard_versions.c.version == version)).scalar_one_or_none()
@@ -195,6 +206,7 @@ export_capacity = BoundedSemaphore(2)
 @router.get("")
 def list_dashboards(account_id: AccountId, response: Response) -> list[SavedDashboard]:
     with get_engine().connect() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         items = connection.execute(
             select(
                 dashboards.c.id,
@@ -212,6 +224,7 @@ def list_dashboards(account_id: AccountId, response: Response) -> list[SavedDash
 @router.get("/{dashboard_id}", response_model_exclude_unset=True)
 def get_dashboard(dashboard_id: UUID, account_id: AccountId, response: Response) -> Draft:
     with get_engine().connect() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         payload = connection.execute(
             select(dashboards.c.draft).where(dashboards.c.account_id == account_id, dashboards.c.id == dashboard_id)
         ).scalar_one_or_none()
@@ -223,6 +236,7 @@ def get_dashboard(dashboard_id: UUID, account_id: AccountId, response: Response)
 
 def upsert_dashboard(account_id: UUID, draft: Draft) -> None:
     with get_engine().begin() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         connection.execute(select(accounts.c.id).where(accounts.c.id == account_id).with_for_update()).scalar_one()
         exists = connection.execute(
             select(dashboards.c.id).where(dashboards.c.account_id == account_id, dashboards.c.id == draft.id)
@@ -273,6 +287,7 @@ async def save_dashboard(
 @router.delete("/{dashboard_id}", status_code=204, dependencies=[Depends(require_browser_write)])
 def remove_dashboard(dashboard_id: UUID, account_id: AccountId) -> Response:
     with get_engine().begin() as connection:
+        set_dashboard_access_context(connection, account_id=account_id)
         deleted = connection.execute(
             delete(dashboards).where(dashboards.c.account_id == account_id, dashboards.c.id == dashboard_id)
             .returning(dashboards.c.id)

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { CalculatedColumn, Dataset, MetricDefinition } from "@ai-business-analyst/shared";
 import { dashboardMetricsSchema } from "@ai-business-analyst/shared";
 import { calculateMetric, materializeColumns, recommendMetrics } from "@/lib/metrics";
+import { FormulaAssistant } from "./formula-assistant";
 
 export type MetricSettings = { kpis: MetricDefinition[]; columns: CalculatedColumn[] };
 
@@ -49,7 +50,7 @@ export function MetricEditor({ original, dataset, settings, onChange }: {
 
   return <details className="dashboard-upload-file">
     <summary>KPIs and calculations</summary>
-    <p>Metrics aggregate filtered rows. Calculated columns evaluate once per row. Use exact column names in brackets, such as <code>SUM([Revenue]) / COUNT()</code>.</p>
+    <p>Metrics aggregate filtered rows. Calculated columns evaluate once per row. Use exact column names in brackets, such as <code>SUM([Revenue]) / COUNT()</code>, <code>MIN([Revenue])</code>, or <code>MAX([Revenue])</code>.</p>
     <div className="dashboard-actions">
       {recommendations.map((metric) => <button type="button" className="dashboard-secondary" key={metric.name}
         disabled={settings.kpis.some((item) => item.name === metric.name)}
@@ -85,6 +86,7 @@ export function MetricEditor({ original, dataset, settings, onChange }: {
         </>}
       </>}
     </fieldset>
+    <FormulaAssistant columns={dataset.columns} onUse={setFormula} />
     <button type="button" className="primary-action" onClick={add}>Add calculation</button>
     {error && <p role="alert">{error}</p>}
     {settings.columns.length > 0 && <ul aria-label="Calculated columns">{settings.columns.map((column, index) =>

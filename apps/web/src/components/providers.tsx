@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { observeAppearance, useAppearance } from "@/lib/appearance";
 import { useAccount } from "@/lib/account";
 import { cleanTemporaryDashboardStorage } from "@/lib/dashboards";
+import { LocaleProvider } from "@/lib/locale";
 
 function AccountAppearance() {
   const preference = useAccount().data?.account?.appearance ?? null;
@@ -29,5 +30,5 @@ export function Providers({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <QueryClientProvider client={client}><AccountAppearance />{children}</QueryClientProvider>;
+  return <QueryClientProvider client={client}><LocaleProvider><AccountAppearance />{children}</LocaleProvider></QueryClientProvider>;
 }

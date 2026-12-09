@@ -1,0 +1,471 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: dashboard-generation.spec.ts >> previews and generates grouped chart pages with a map and a suggested theme
+- Location: tests\e2e\dashboard-generation.spec.ts:3:1
+
+# Error details
+
+```
+Test timeout of 30000ms exceeded.
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - link "Skip to content" [ref=e3] [cursor=pointer]:
+      - /url: "#main-content"
+    - link "AI Business Analyst workspace" [ref=e4] [cursor=pointer]:
+      - /url: /workspace
+      - generic [ref=e7]: AI Business Analyst
+    - banner [ref=e8]:
+      - generic [ref=e9]:
+        - generic [ref=e10]:
+          - status "Service unavailable" [ref=e11]
+          - button "Check service again" [ref=e13] [cursor=pointer]
+        - generic [ref=e17]:
+          - generic [ref=e18]: Language
+          - combobox "Language" [ref=e19]:
+            - option "English" [selected]
+            - option "हिन्दी"
+        - button "Dark mode" [ref=e21] [cursor=pointer]
+    - navigation "Main navigation" [ref=e28]:
+      - link "Workspace" [ref=e29] [cursor=pointer]:
+        - /url: /workspace
+      - link "Data upload" [ref=e35] [cursor=pointer]:
+        - /url: /data-upload
+      - link "Dashboard library" [ref=e40] [cursor=pointer]:
+        - /url: /dashboard-library
+      - link "Reports" [ref=e47] [cursor=pointer]:
+        - /url: /reports
+      - link "Analyst tools" [ref=e52] [cursor=pointer]:
+        - /url: /analyst-tools
+      - link "Workspaces" [ref=e56] [cursor=pointer]:
+        - /url: /workspaces
+      - link "Settings" [ref=e62] [cursor=pointer]:
+        - /url: /settings
+    - main [ref=e67]:
+      - generic [ref=e68]:
+        - generic [ref=e69]:
+          - heading "Dashboard workspace" [level=1] [ref=e70]
+          - paragraph [ref=e71]: Build a dashboard around your data.
+        - generic [ref=e72]:
+          - generic [ref=e73]:
+            - generic [ref=e74]:
+              - link "New dataset" [ref=e75] [cursor=pointer]:
+                - /url: /data-upload
+              - link "Dashboard tools" [ref=e76] [cursor=pointer]:
+                - /url: "#_r_1_-Tools"
+            - generic [ref=e77]:
+              - button "Save to account" [ref=e78] [cursor=pointer]
+              - group [ref=e83]:
+                - generic "Export dashboard" [ref=e84] [cursor=pointer]
+                - option "Current page" [selected]
+                - option "Selected pages"
+                - option "All pages"
+          - paragraph [ref=e90]: Temporary guest dashboard. It expires 24 hours after generation.
+          - generic [ref=e91]:
+            - complementary [ref=e92]:
+              - button "Sections" [expanded] [ref=e93] [cursor=pointer]
+              - navigation "Dashboard sections" [ref=e98]:
+                - link "Overview" [ref=e99] [cursor=pointer]:
+                  - /url: "#_r_1_-Overview"
+                - link "Charts" [ref=e100] [cursor=pointer]:
+                  - /url: "#_r_1_-Charts"
+            - article "Generated dashboard" [ref=e101]:
+              - generic [ref=e103]:
+                - paragraph [ref=e104]: Glassmorphism
+                - heading "Sales" [level=2] [ref=e105]
+              - navigation "Dashboard pages" [ref=e106]:
+                - button "Overview" [ref=e107] [cursor=pointer]
+                - button "Trends" [ref=e108] [cursor=pointer]
+                - button "Breakdowns" [ref=e109] [cursor=pointer]
+                - button "Distribution" [ref=e110] [cursor=pointer]
+                - button "Geography" [active] [pressed] [ref=e111] [cursor=pointer]
+              - heading "Geography" [level=3] [ref=e112]
+              - generic [ref=e113]:
+                - generic [ref=e114]:
+                  - text: Filter records
+                  - searchbox "Filter records" [ref=e115]
+                - group [ref=e116]:
+                  - generic "Dashboard filters" [ref=e117] [cursor=pointer]
+              - generic [ref=e118]:
+                - generic [ref=e119]:
+                  - term [ref=e120]: Rows
+                  - definition [ref=e121]: "2"
+                - generic [ref=e122]:
+                  - term [ref=e123]: Columns
+                  - definition [ref=e124]: "5"
+                - generic [ref=e125]:
+                  - term [ref=e126]: Total · Revenue
+                  - definition [ref=e127]: "30"
+                - generic [ref=e128]:
+                  - term [ref=e129]: Average · Revenue
+                  - definition [ref=e130]: "15"
+              - generic "Custom KPIs" [ref=e131]:
+                - generic [ref=e132]:
+                  - term [ref=e133]: Record count
+                  - definition [ref=e134]: "2"
+                  - definition [ref=e135]:
+                    - group [ref=e136]:
+                      - generic "Metric details" [ref=e137] [cursor=pointer]
+                - generic [ref=e138]:
+                  - term [ref=e139]: Average · Revenue
+                  - definition [ref=e140]: "15"
+                  - definition [ref=e141]:
+                    - group [ref=e142]:
+                      - generic "Metric details" [ref=e143] [cursor=pointer]
+                - generic [ref=e144]:
+                  - term [ref=e145]: Total · Revenue
+                  - definition [ref=e146]: "30"
+                  - definition [ref=e147]:
+                    - group [ref=e148]:
+                      - generic "Metric details" [ref=e149] [cursor=pointer]
+                - generic [ref=e150]:
+                  - term [ref=e151]: Monthly growth · Revenue
+                  - definition [ref=e152]: 100%
+                  - definition [ref=e153]:
+                    - group [ref=e154]:
+                      - generic "Metric details" [ref=e155] [cursor=pointer]
+              - generic [ref=e156]:
+                - generic [ref=e157]:
+                  - heading "Charts" [level=3] [ref=e158]
+                  - generic [ref=e160]:
+                    - text: Chart layout
+                    - combobox "Chart layout" [ref=e161]:
+                      - option "Two columns" [selected]
+                      - option "Stacked"
+                - paragraph [ref=e162]: Geography · Calculated from the filtered records
+                - generic [ref=e164]:
+                  - heading "Recorded locations" [level=4] [ref=e165]
+                  - paragraph [ref=e166]: Uses numeric latitude and longitude in geographic bounds.
+                  - group [ref=e167]:
+                    - generic "Recorded locations filters" [ref=e168] [cursor=pointer]
+                  - generic "Recorded locations chart" [ref=e169]:
+                    - img "Geographic coordinate map" [ref=e170]
+                  - generic [ref=e173]:
+                    - generic [ref=e174]:
+                      - text: Explore data point
+                      - combobox "Explore data point for Recorded locations" [ref=e175]:
+                        - option "Choose a point" [selected]
+                        - option "-122"
+                        - option "-74"
+                    - button "Download Recorded locations as PNG" [ref=e176] [cursor=pointer]: Download chart PNG
+          - region "Dashboard tools" [ref=e177]:
+            - generic [ref=e178]:
+              - heading "Dashboard tools" [level=2] [ref=e179]
+              - link "Back to dashboard" [ref=e180] [cursor=pointer]:
+                - /url: "#_r_1_-Overview"
+            - generic [ref=e181]:
+              - generic [ref=e182]: Dashboard theme
+              - combobox "Dashboard theme" [ref=e183]:
+                - option "Minimal Light"
+                - option "Dark Mode"
+                - option "Glassmorphism" [selected]
+                - option "Neumorphism"
+                - option "Corporate Professional"
+                - option "Gradient Modern"
+                - option "Pastel"
+                - option "Brutalist"
+            - group [ref=e184]:
+              - generic "Dashboard layout editor" [ref=e185] [cursor=pointer]
+              - option "bar"
+              - option "line" [selected]
+              - option "area"
+              - option "pie"
+              - option "donut"
+              - option "scatter"
+              - option "funnel"
+              - option "waterfall"
+              - option "map"
+              - option "histogram"
+              - option "Date"
+              - option "Revenue" [selected]
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "None"
+              - option "Date" [selected]
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "Default" [selected]
+              - option "sum"
+              - option "avg"
+              - option "count"
+              - option "distinct"
+              - option "min"
+              - option "max"
+              - option "Overview"
+              - option "Trends" [selected]
+              - option "Breakdowns"
+              - option "Distribution"
+              - option "Geography"
+              - option "One column" [selected]
+              - option "Full width"
+              - option "bar"
+              - option "line"
+              - option "area" [selected]
+              - option "pie"
+              - option "donut"
+              - option "scatter"
+              - option "funnel"
+              - option "waterfall"
+              - option "map"
+              - option "histogram"
+              - option "Date"
+              - option "Revenue" [selected]
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "None"
+              - option "Date" [selected]
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "Default" [selected]
+              - option "sum"
+              - option "avg"
+              - option "count"
+              - option "distinct"
+              - option "min"
+              - option "max"
+              - option "Overview"
+              - option "Trends" [selected]
+              - option "Breakdowns"
+              - option "Distribution"
+              - option "Geography"
+              - option "One column" [selected]
+              - option "Full width"
+              - option "bar" [selected]
+              - option "line"
+              - option "area"
+              - option "pie"
+              - option "donut"
+              - option "scatter"
+              - option "funnel"
+              - option "waterfall"
+              - option "map"
+              - option "histogram"
+              - option "Date"
+              - option "Revenue" [selected]
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "None"
+              - option "Date"
+              - option "Revenue"
+              - option "Region" [selected]
+              - option "Latitude"
+              - option "Longitude"
+              - option "Default" [selected]
+              - option "sum"
+              - option "avg"
+              - option "count"
+              - option "distinct"
+              - option "min"
+              - option "max"
+              - option "Overview"
+              - option "Trends"
+              - option "Breakdowns" [selected]
+              - option "Distribution"
+              - option "Geography"
+              - option "One column" [selected]
+              - option "Full width"
+              - option "bar"
+              - option "line"
+              - option "area"
+              - option "pie" [selected]
+              - option "donut"
+              - option "scatter"
+              - option "funnel"
+              - option "waterfall"
+              - option "map"
+              - option "histogram"
+              - option "Date"
+              - option "Revenue" [selected]
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "None"
+              - option "Date"
+              - option "Revenue"
+              - option "Region" [selected]
+              - option "Latitude"
+              - option "Longitude"
+              - option "Default" [selected]
+              - option "sum"
+              - option "avg"
+              - option "count"
+              - option "distinct"
+              - option "min"
+              - option "max"
+              - option "Overview"
+              - option "Trends"
+              - option "Breakdowns" [selected]
+              - option "Distribution"
+              - option "Geography"
+              - option "One column" [selected]
+              - option "Full width"
+              - option "bar"
+              - option "line"
+              - option "area"
+              - option "pie"
+              - option "donut"
+              - option "scatter"
+              - option "funnel"
+              - option "waterfall"
+              - option "map"
+              - option "histogram" [selected]
+              - option "Date"
+              - option "Revenue" [selected]
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "None" [selected]
+              - option "Date"
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "Default" [selected]
+              - option "sum"
+              - option "avg"
+              - option "count"
+              - option "distinct"
+              - option "min"
+              - option "max"
+              - option "Overview"
+              - option "Trends"
+              - option "Breakdowns"
+              - option "Distribution" [selected]
+              - option "Geography"
+              - option "One column" [selected]
+              - option "Full width"
+              - option "bar"
+              - option "line"
+              - option "area"
+              - option "pie"
+              - option "donut"
+              - option "scatter" [selected]
+              - option "funnel"
+              - option "waterfall"
+              - option "map"
+              - option "histogram"
+              - option "Date"
+              - option "Revenue" [selected]
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "None"
+              - option "Date"
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude" [selected]
+              - option "Longitude"
+              - option "Default" [selected]
+              - option "sum"
+              - option "avg"
+              - option "count"
+              - option "distinct"
+              - option "min"
+              - option "max"
+              - option "Overview"
+              - option "Trends"
+              - option "Breakdowns"
+              - option "Distribution" [selected]
+              - option "Geography"
+              - option "One column" [selected]
+              - option "Full width"
+              - option "bar"
+              - option "line"
+              - option "area"
+              - option "pie"
+              - option "donut"
+              - option "scatter"
+              - option "funnel"
+              - option "waterfall"
+              - option "map" [selected]
+              - option "histogram"
+              - option "Date"
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude" [selected]
+              - option "Longitude"
+              - option "None"
+              - option "Date"
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude" [selected]
+              - option "Default" [selected]
+              - option "sum"
+              - option "avg"
+              - option "count"
+              - option "distinct"
+              - option "min"
+              - option "max"
+              - option "Overview"
+              - option "Trends"
+              - option "Breakdowns"
+              - option "Distribution"
+              - option "Geography" [selected]
+              - option "One column" [selected]
+              - option "Full width"
+            - region "AI chart assistant" [ref=e186]:
+              - group [ref=e187]:
+                - generic "AI chart assistant" [ref=e188] [cursor=pointer]
+            - group [ref=e189]:
+              - generic "KPIs and calculations" [ref=e190]
+              - option "KPI or measure" [selected]
+              - option "Calculated column"
+              - option "No comparison" [selected]
+              - option "Date"
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+            - region "Dashboard chatbot" [ref=e191]:
+              - group [ref=e192]:
+                - generic "Dashboard chatbot" [ref=e193] [cursor=pointer]
+            - group [ref=e194]:
+              - generic "Business analyst assistant" [ref=e195] [cursor=pointer]
+            - group [ref=e196]:
+              - generic "Advanced analytics" [ref=e197]
+              - option "Revenue" [selected]
+              - option "Latitude"
+              - option "Longitude"
+              - option "None" [selected]
+              - option "Date"
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "None" [selected]
+              - option "Revenue"
+              - option "Latitude"
+              - option "Longitude"
+              - option "None" [selected]
+              - option "Date"
+              - option "Revenue"
+              - option "Region"
+              - option "Latitude"
+              - option "Longitude"
+              - option "1"
+              - option "3" [selected]
+              - option "6"
+              - option "12"
+  - generic [ref=e200]:
+    - generic [ref=e201]: Drag to move the badge to another corner. To move it with a keyboard, open Preferences and choose Position.
+    - button "Open Next.js Dev Tools" [ref=e204]
+  - alert [ref=e208]: Dashboard workspace
+```

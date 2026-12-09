@@ -5,12 +5,15 @@ import { requestJson } from "@/lib/api-client";
 export const reportTypeSchema = z.enum(["executive", "performance", "kpi", "trend", "anomaly", "forecast", "custom"]);
 export const reportRequestSchema = z.object({
   type: reportTypeSchema, title: z.string().trim().min(1).max(160).optional(), workspaceId: z.string().uuid().optional(),
+  sourceDatasetIds: z.array(z.string().uuid()).min(1).max(5).optional(),
   evidence: z.array(z.object({ id: z.string(), label: z.string(), detail: z.string() })).min(1).max(24),
   limitations: z.array(z.string()).max(12).default([]), sectionIds: z.array(z.string()).max(24).optional(),
   commentary: z.object({ insights: z.array(z.object({ text: z.string(), evidenceIds: z.array(z.string()) })), recommendations: z.array(z.object({ text: z.string(), evidenceIds: z.array(z.string()) })) }).optional(),
 });
 export type ReportRequest = z.input<typeof reportRequestSchema>;
-export const reportDocumentSchema = z.object({ title: z.string(), reportType: reportTypeSchema, createdAt: z.string(), sections: z.array(z.object({ title: z.string(), body: z.string(), items: z.array(z.string()) })), evidence: z.array(z.object({ id: z.string(), label: z.string(), detail: z.string() })) });
+export const reportChartSchema = z.object({ id: z.string(), title: z.string(), kind: z.enum(["bar", "line"]), labels: z.array(z.string()), values: z.array(z.number()) });
+export const reportTableSchema = z.object({ id: z.string(), title: z.string(), columns: z.array(z.string()), rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))) });
+export const reportDocumentSchema = z.object({ title: z.string(), reportType: reportTypeSchema, createdAt: z.string(), sections: z.array(z.object({ title: z.string(), body: z.string(), items: z.array(z.string()) })), evidence: z.array(z.object({ id: z.string(), label: z.string(), detail: z.string() })), charts: z.array(reportChartSchema).default([]), tables: z.array(reportTableSchema).default([]) });
 export const reportListSchema = z.object({ reports: z.array(z.object({ id: z.string(), title: z.string(), reportType: reportTypeSchema, status: z.string(), createdAt: z.string(), completedAt: z.string().nullable(), result: reportDocumentSchema.nullable(), failure: z.string().nullable() })) });
 export const scheduleListSchema = z.object({ schedules: z.array(z.object({ id: z.string(), title: z.string(), reportType: reportTypeSchema, recipients: z.array(z.string()), frequency: z.enum(["daily", "weekly", "monthly"]), nextRunAt: z.string(), enabled: z.boolean(), lastStatus: z.string().nullable(), lastError: z.string().nullable(), lastRunAt: z.string().nullable() })) });
 

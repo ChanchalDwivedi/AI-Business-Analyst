@@ -1,6 +1,6 @@
 # Dashboard layout editor
 
-Open a dashboard and expand the layout editor. Add, duplicate or remove charts. Drag a chart in the placement list or use its move buttons to change where it appears on its dashboard page. Choose a width and height for each chart. Narrow screens stack charts in their saved order.
+Open a dashboard, follow **Dashboard tools** in the toolbar, and expand **Dashboard layout editor**. Add, duplicate or remove charts. Drag a chart in the placement list or use its move buttons to change where it appears on its dashboard page. Choose a width and height for each chart. Narrow screens stack charts in their saved order.
 
 Edit chart titles, chart types, data fields, axis labels, legends and supported aggregations. Scatter charts, maps and histograms use their own data rules. KPI cards can be relabeled or hidden. Use **KPIs and calculations** to change KPI formulas.
 

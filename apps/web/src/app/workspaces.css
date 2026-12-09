@@ -1,8 +1,9 @@
 .workspace-directory {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(13rem, 1fr) minmax(0, 2.2fr);
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.2fr);
   gap: 1.1rem;
+  max-width: 74rem;
 }
 .workspace-details { display: grid; gap: 1rem; min-width: 0; }
 .workspace-card {
@@ -17,6 +18,8 @@
 .workspace-card h2, .workspace-card h3 { font-size: 1.15rem; font-weight: 750; overflow-wrap: anywhere; }
 .workspace-card p { color: var(--supporting-text); }
 .workspace-card > a { justify-self: start; }
+.workspace-sign-in { max-width: 42rem; }
+.workspace-list + .workspace-create { border-top: 1px solid var(--border); padding-top: 0.9rem; }
 .workspace-card-heading, .workspace-entry, .workspace-select {
   display: flex; justify-content: space-between; align-items: center; gap: 0.65rem;
 }
@@ -26,7 +29,7 @@
 .workspace-entry { flex-wrap: wrap; overflow-wrap: anywhere; }
 .workspace-entry > div { min-width: 0; }
 .workspace-list { display: grid; gap: 0.45rem; }
-.workspace-select { text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.workspace-select { min-height: 2.75rem; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
 .workspace-select:is(:hover, [aria-pressed="true"]) { background: var(--accent); border-color: var(--primary); }
 .workspace-role { flex: none; padding: 0.15rem 0.45rem; color: var(--primary-text); background: var(--accent); border-radius: 0.35rem; font-size: 0.8rem; font-weight: 700; }
 .workspace-inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.55rem; }
@@ -36,6 +39,29 @@
 .workspace-role-field { display: grid; gap: 0.4rem; }
 .workspace-save-panel { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
 .workspace-save-panel label { flex: 1 1 11rem; max-width: 18rem; }
-@media (max-width: 850px) {
+.settings-layout {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 68rem;
+}
+.settings-layout > :is(.account-panel, .content-panel) {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+.settings-layout .content-panel { place-items: start; text-align: start; }
+.settings-layout .panel-content { align-items: stretch; gap: 0.9rem; }
+.settings-layout .panel-content h2 { font-size: 1.15rem; letter-spacing: normal; font-weight: 750; }
+.settings-layout .panel-note { margin-top: 0; }
+.settings-layout .appearance-tile { font-size: 0.95rem; }
+.settings-layout .account-form + .account-form { padding-top: 0.6rem; }
+.settings-layout .account-form summary { padding-block: 0.65rem; }
+.settings-layout .account-panel > button { justify-self: start; }
+
+@media (max-width: 700px) {
   .workspace-directory { grid-template-columns: minmax(0, 1fr); }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
 }

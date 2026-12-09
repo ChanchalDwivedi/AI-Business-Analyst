@@ -19,6 +19,7 @@ test("keeps the draft through restricted actions and failed sign-in, then remove
   }));
   await generate(page);
   await page.getByRole("searchbox", { name: "Filter records" }).fill("North");
+  await page.getByText("Export dashboard", { exact: true }).click();
   for (const action of ["Save to account", "Download PDF", "Download HTML"]) {
     await page.getByRole("button", { name: action }).click();
     const modal = page.getByRole("dialog", { name: "Sign in to continue" });
@@ -71,6 +72,7 @@ test("transfers the full adjusted guest dashboard on registration and finishes t
   await expect(page.getByRole("heading", { name: "Bar · Budget" })).toBeVisible();
   await expect(page.locator(".dashboard-chart canvas")).toHaveCount(1);
 
+  await page.getByText("Export dashboard", { exact: true }).click();
   await page.getByRole("button", { name: "Download HTML" }).click();
   const modal = page.getByRole("dialog", { name: "Sign in to continue" });
   await modal.getByRole("button", { name: "Create an account", exact: true }).click();

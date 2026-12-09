@@ -13,6 +13,7 @@ test("previews and generates grouped chart pages with a map and a suggested them
     name: "Sales.csv", mimeType: "text/csv",
     buffer: Buffer.from("Date,Revenue,Region,Latitude,Longitude\n2026-01-01,10,West,37,-122\n2026-02-01,20,East,40,-74"),
   });
+  await page.getByText("Automatic dashboard", { exact: true }).click();
   await page.getByLabel("Ask local AI to choose a theme").check();
   await page.getByRole("button", { name: "Preview automatic dashboard" }).click();
   const preview = page.getByRole("region", { name: "Dashboard generation preview" });

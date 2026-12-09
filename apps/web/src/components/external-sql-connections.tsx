@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { sqlEngineSchema, type Dataset, type SqlConnection, type SqlSelection, type SqlTable } from "@ai-business-analyst/shared";
 import { DatasetPreview } from "./dataset-preview";
 import { useAccount } from "@/lib/account";
+import styles from "./data-workflows.module.css";
 import {
   deleteConnection, discoverTables, importTable, listConnections, listSources, previewTable, refreshSource,
   saveConnection, testConnection,
@@ -14,11 +15,14 @@ import {
 export function ExternalSqlConnections() {
   const session = useAccount();
   const email = session.data?.account?.email;
-  return <section className="dashboard-upload-file external-sql" aria-labelledby="external-sql-title">
-    <h2 id="external-sql-title">External SQL databases</h2>
-    {email ? <AccountConnections key={email} email={email} /> : !session.isPending &&
-      <Link href="/settings">Sign in to connect an external database</Link>}
-  </section>;
+  return <details className={`dashboard-upload-file external-sql ${styles.disclosure}`}>
+    <summary id="external-sql-title">External SQL databases</summary>
+    <div className={styles.detailsBody} role="region" aria-labelledby="external-sql-title">
+      {email ? <AccountConnections key={email} email={email} /> : session.isPending
+        ? <p role="status">Checking account…</p>
+        : <Link href="/settings" className="underline underline-offset-4">Sign in to connect an external database</Link>}
+    </div>
+  </details>;
 }
 
 function AccountConnections({ email }: { email: string }) {
@@ -39,6 +43,7 @@ function AccountConnections({ email }: { email: string }) {
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const operation = useRef(false);
   const form = useRef<HTMLFormElement>(null);
+  const connectionEditor = useRef<HTMLDetailsElement>(null);
   const table = catalog?.[tableIndex];
   const selection: SqlSelection | null = table && columns.length && Number.isInteger(limit) && limit >= 1 && limit <= 3000
     ? { schema_name: table.schema_name, table: table.name, columns, limit }
@@ -76,6 +81,10 @@ function AccountConnections({ email }: { email: string }) {
   function edit(connection?: SqlConnection) {
     setEditing(connection);
     setEngine(connection?.engine ?? "postgresql");
+    if (connection && connectionEditor.current) {
+      connectionEditor.current.open = true;
+      connectionEditor.current.querySelector("summary")?.focus();
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement> | MouseEvent<HTMLButtonElement>, testing = false) {
@@ -111,10 +120,11 @@ function AccountConnections({ email }: { email: string }) {
   }
 
   return <>
-    <form key={editing?.id ?? "new"} ref={form} className="sql-connection-form" onSubmit={(event) => submit(event)}>
-      <h3>{editing ? `Edit ${editing.name}` : "Add connection"}</h3>
+    <details ref={connectionEditor} className="formula-assistant">
+      <summary>{editing ? `Edit ${editing.name}` : "Add connection"}</summary>
+      <form key={editing?.id ?? "new"} ref={form} className="sql-connection-form" onSubmit={(event) => submit(event)}>
       <p>Use a read-only database account and a server destination approved by your administrator.</p>
-      <fieldset className="sql-fields" disabled={Boolean(busy)}>
+      <fieldset className="sql-fields w-full" disabled={Boolean(busy)}>
         <label className="form-label">Connection name<input className="form-control" name="name" required maxLength={80} defaultValue={editing?.name} /></label>
         <label className="form-label">Database type<select name="engine" className="form-control" value={engine}
           onChange={(event) => setEngine(sqlEngineSchema.parse(event.target.value))}>
@@ -133,7 +143,8 @@ function AccountConnections({ email }: { email: string }) {
         <button className="primary-action" type="submit" disabled={Boolean(busy)}>Save connection</button>
         {editing && <button className="dashboard-secondary" type="button" disabled={Boolean(busy)} onClick={() => edit()}>Cancel edit</button>}
       </div>
-    </form>
+      </form>
+    </details>
 
     <section className="sql-catalog" aria-label="Browse database">
       <label className="form-label">Saved connection<select className="form-control" value={connectionId} disabled={Boolean(busy)}

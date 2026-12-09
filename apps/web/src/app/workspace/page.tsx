@@ -1,12 +1,12 @@
-import { PageFrame } from "@/components/page-frame";
+import { LocalizedPageFrame } from "@/components/localized-page-frame";
 import { DashboardWorkspace } from "@/components/dashboard-workspace";
 
 export const metadata = { title: "Workspace" };
 
 export default function WorkspacePage() {
   return (
-    <PageFrame title="Dashboard workspace" description="Build a dashboard around your data.">
+    <LocalizedPageFrame page="workspace">
       <DashboardWorkspace />
-    </PageFrame>
+    </LocalizedPageFrame>
   );
 }

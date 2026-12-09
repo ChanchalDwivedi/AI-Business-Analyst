@@ -18,6 +18,8 @@ function aggregate(name: string, index: number | null, rows: string[][]): Value 
   if (name === "DISTINCT" || name === "DISTINCT_COUNT") return new Set(values).size;
   const numbers = values.flatMap((value) => numericValue(value) ?? []);
   if (!numbers.length) return null;
+  if (name === "MIN") return Math.min(...numbers);
+  if (name === "MAX") return Math.max(...numbers);
   const total = numbers.reduce((sum, number) => sum + number, 0);
   return finite(name === "AVG" || name === "AVERAGE" ? total / numbers.length : total);
 }
@@ -57,7 +59,7 @@ function compile(formula: string, columns: string[], mode: Mode): Expression {
     const number = numericValue(token);
     if (number !== undefined) return () => number;
     const name = token.toUpperCase();
-    if (mode !== "metric" || !["SUM", "AVG", "AVERAGE", "COUNT", "DISTINCT", "DISTINCT_COUNT"].includes(name)) {
+    if (mode !== "metric" || !["SUM", "AVG", "AVERAGE", "COUNT", "DISTINCT", "DISTINCT_COUNT", "MIN", "MAX"].includes(name)) {
       throw new Error(`Unexpected formula token ${token}.`);
     }
     expect("(");

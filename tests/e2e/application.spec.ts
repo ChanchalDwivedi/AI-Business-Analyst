@@ -1,21 +1,55 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function openNavigation(page: Page) {
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  if (await menu.isVisible() && (await menu.getAttribute("aria-expanded")) === "false") {
+    await menu.click();
+  }
+  return page.getByRole("navigation", { name: "Main navigation" });
+}
 
 test("opens all four pages and keeps the selected navigation in sync", async ({ page }) => {
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Main navigation" });
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard workspace" })).toBeVisible();
+  const nav = await openNavigation(page);
   await expect(nav.getByRole("link", { name: "Workspace", exact: true })).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "Go to data upload" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Data upload" })).toBeVisible();
+  await openNavigation(page);
   await expect(nav.getByRole("link", { name: "Data upload" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByLabel("Select files")).toBeVisible();
   await nav.getByRole("link", { name: "Dashboard library" }).click();
   await expect(page.getByRole("heading", { name: "No saved dashboards yet" })).toBeVisible();
   await page.getByRole("link", { name: "Open workspace" }).click();
   await expect(page).toHaveURL(/\/workspace$/);
+  await openNavigation(page);
   await nav.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   expect(await page.locator("html").evaluate((html) => html.scrollWidth <= html.clientWidth)).toBe(true);
+});
+
+test("opens and dismisses mobile navigation and follows the selected route", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/workspace");
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(nav).toBeHidden();
+
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await nav.getByRole("link", { name: "Data upload" }).focus();
+  await page.keyboard.press("Escape");
+  await expect(nav).toBeHidden();
+  await expect(menu).toBeFocused();
+
+  await menu.click();
+  await nav.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await menu.click();
+  await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+  expect(await page.locator("html").evaluate((html) => html.scrollWidth)).toBe(320);
 });
 
 test("persists the selected theme when the page reloads", async ({ page }) => {
@@ -47,7 +81,8 @@ test("applies the system theme and keeps the global switcher in sync across page
   await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(247, 248, 250)");
   await expect(page.getByRole("region", { name: "Start with a dataset" })).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(page.getByRole("link", { name: "Go to data upload" })).toHaveCSS("background-color", "rgb(52, 120, 246)");
-  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  const nav = await openNavigation(page);
+  await nav.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");

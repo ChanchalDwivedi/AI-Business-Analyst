@@ -15,10 +15,12 @@ test("exports selected pages as an image and submits every page for PDF", async 
     name: "Sales.csv", mimeType: "text/csv",
     buffer: Buffer.from("Date,Revenue,Region\n2026-01-01,10,West\n2026-02-01,20,East"),
   });
+  await page.getByText("Automatic dashboard", { exact: true }).click();
   await page.getByRole("button", { name: "Preview automatic dashboard" }).click();
   await page.getByRole("button", { name: "Generate from preview" }).click();
   const pages = page.getByRole("navigation", { name: "Dashboard pages" });
   await pages.getByRole("button", { name: "Trends" }).click();
+  await page.getByText("Export dashboard", { exact: true }).click();
   await page.getByLabel("Export page scope").selectOption("selected");
   const scope = page.getByRole("group", { name: "Export pages" });
   await scope.getByRole("checkbox", { name: "Overview" }).check();

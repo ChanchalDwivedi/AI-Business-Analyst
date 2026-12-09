@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { FileUp } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { DatasetPreview } from "./dataset-preview";
 import { DataQualityReview } from "./data-quality-review";
 import { DatasetIntegration } from "./dataset-integration";
 import { DatasetProfile } from "./dataset-profile";
+import { ExternalSqlConnections } from "./external-sql-connections";
 import { BusinessAssistant } from "./business-assistant";
 import { DashboardGenerationPreview, type DashboardPlan } from "./dashboard-generation-preview";
 import { numericColumns, readDashboardTheme, rememberActiveDraft, rememberDashboardTheme } from "@/lib/dashboards";
@@ -18,6 +19,8 @@ import { useBrowserReady } from "@/lib/use-browser-ready";
 import { sessionKey, useAccount } from "@/lib/account";
 import type { SessionState } from "@ai-business-analyst/shared";
 import { fileExtensions, importFile, listDatasets, openDataset, removeDataset, saveDataset, type ImportResult } from "@/lib/imports";
+import { useLocale } from "@/lib/locale";
+import styles from "./data-workflows.module.css";
 
 type Entry = {
   id: string;
@@ -32,6 +35,7 @@ type Entry = {
 };
 
 export function DashboardUpload() {
+  const { t } = useLocale();
   const router = useRouter();
   const ready = useBrowserReady();
   const account = useAccount();
@@ -68,6 +72,8 @@ export function DashboardUpload() {
     return [{ id, name: data.name, dataset: data, saved: integrationInputs.has(id) }];
   });
   const pending = busy || entries.some(({ progress }) => progress !== undefined);
+  const inputs = [...stagedInputs, ...[...integrationInputs.values()].filter(({ id }) => !stagedInputs.some((item) => item.id === id))];
+  const comparisonInputs = inputs.filter(({ id }) => id !== saveId);
 
   function update(id: string, changes: Partial<Entry>) {
     setEntries((items) => items.map((item) => item.id === id ? { ...item, ...changes } : item));
@@ -158,47 +164,71 @@ export function DashboardUpload() {
   }
 
   return (
-    <form className="dashboard-upload" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); generate(); }}>
+    <div className={styles.workflow}>
       <section className="dashboard-upload-file" onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); addFiles(Array.from(event.dataTransfer.files)); }}>
-        <FileUp size={22} aria-hidden="true" />
+        <h2 className="flex items-center gap-2"><FileUp size={22} aria-hidden="true" className="shrink-0" />{t("selectFiles")}</h2>
         <label className="form-label">
-          Select files
+          <span className="sr-only">{t("selectFiles")}</span>
           <input type="file" multiple accept={fileExtensions.join(",")} className="form-control" disabled={pending}
             onChange={(event) => {
               addFiles(Array.from(event.currentTarget.files ?? []));
               event.currentTarget.value = "";
             }} aria-describedby="dashboard-file-help" />
         </label>
-        <p id="dashboard-file-help">Drop files here or browse. CSV and TSV up to 1 MiB, Excel and PDF up to 8 MiB each.</p>
-        {entries.length > 0 && <ul className="import-file-list" aria-label="Selected files">
-          {entries.filter(({ owner }) => !owner || owner === email).map((entry) => <li key={entry.id}>
+        <p id="dashboard-file-help">{t("dropFiles")} {t("fileLimits")}</p>
+        {entries.length > 0 && <ul className="import-file-list" aria-label={t("selectedFiles")}>
+          {entries.filter(({ owner }) => !owner || owner === email).map((entry) => <li className={styles.fileRow} key={entry.id}>
             <div>
               <button type="button" className="dashboard-secondary" aria-pressed={selected === entry.id}
                 onClick={() => { if (entry.id !== selected) setApproved(undefined); setSelected(entry.id); }} disabled={pending}>{entry.name}</button>
-              {entry.progress !== undefined && <label>{entry.progress < 100 ? "Reading or uploading" : "Processing"}
+              {entry.progress !== undefined && <label>{entry.progress < 100 ? t("readingUploading") : t("processing")}
                 <progress max={100} value={entry.progress < 100 ? entry.progress : undefined} /></label>}
               {entry.error && <p role="alert">{entry.error}</p>}
               {entry.result && <p>{entry.result.dataset ? `${entry.result.dataset.rows.length} rows · ${entry.result.dataset.columns.length} columns` : entry.result.details}</p>}
             </div>
-            <button className="dashboard-secondary" type="button" aria-label={`Remove ${entry.name}`} disabled={pending} onClick={() => {
+            <button className="dashboard-secondary" type="button" aria-label={`${t("remove")} ${entry.name}`} disabled={pending} onClick={() => {
               const remaining = entries.filter(({ id }) => id !== entry.id);
               setEntries(remaining);
               if (selected === entry.id) setSelected(remaining[0]?.id ?? "");
-            }}>Remove</button>
+            }}>{t("remove")}</button>
           </li>)}
         </ul>}
       </section>
-      {current?.result && <section className="dashboard-upload-file" aria-label="Import preview">
-        <h2>Preview · {current.name}</h2>
-        {current.result.sheets.length > 0 && <label className="form-label">Worksheet
+      <div className={styles.sourceOptions}>
+        {email && <details className={`dashboard-upload-file ${styles.disclosure}`}>
+          <summary>{t("savedDatasets")}{saved.data?.length ? ` (${saved.data.length})` : ""}</summary>
+          <div className={styles.detailsBody}>
+            {saved.isPending && <p role="status">{t("loadingDatasets")}</p>}
+            {saved.error && <p role="alert">{saved.error.message}</p>}
+            {saved.data?.length === 0 && <p>{t("noSavedDatasets")}</p>}
+            {Boolean(saved.data?.length) && <ul className="import-file-list">
+              {saved.data?.map((item) => <li className={styles.fileRow} key={item.id}>
+                <div><strong>{item.name}</strong><p>{item.row_count} {t("rows")}</p></div>
+                <div className="dashboard-actions">
+                  <button type="button" className="dashboard-secondary" disabled={pending} onClick={() => openSaved(item.id)}>{t("open")}</button>
+                  <button type="button" className="dashboard-secondary" disabled={pending}
+                    onClick={() => { if (window.confirm(`Delete ${item.name} from your account?`)) void run(async () => {
+                      await removeDataset(item.id);
+                      await queryClient.invalidateQueries({ queryKey: datasetKey });
+                    }); }}>{t("delete")}</button>
+                </div>
+              </li>)}
+            </ul>}
+          </div>
+        </details>}
+        <ExternalSqlConnections />
+      </div>
+      {current?.result && <section className="dashboard-upload-file" aria-label={t("preview")}>
+        <h2>{t("preview")}</h2>
+        <p><strong>{current.name}</strong>{current.result.details && ` · ${current.result.details}`}</p>
+        {current.result.sheets.length > 0 && <label className="form-label">{t("worksheet")}
           <select className="form-control" value={current.sheet ?? ""} disabled={pending}
             onChange={(event) => { const sheet = event.target.value; void run(async () => { await readEntry(current, sheet); }); }}>
             {current.result.sheets.map((sheet) => <option key={sheet}>{sheet}</option>)}
           </select>
         </label>}
         {dataset && <>
-          <p>{current.result.details}</p>
           <DatasetPreview dataset={dataset} />
           <DataQualityReview key={`${email ?? "guest"}-${saveId}-${current.sheet ?? ""}`} original={dataset} savedId={savedId} email={email}
             onSelect={(selected) => setApproved({ original: dataset, selected })}
@@ -211,44 +241,36 @@ export function DashboardUpload() {
               await saveDataset(saveId, cleaned, email, label);
               await queryClient.invalidateQueries({ queryKey: datasetKey });
             } : undefined} />
-          {approved?.original === dataset && <p role="status">Dashboard generation will use the approved version.</p>}
+          {approved?.original === dataset && <p role="status">{t("approvedVersion")}</p>}
           <div className="dashboard-actions">
             {email ? approved?.original !== dataset && <button type="button" className="dashboard-secondary" disabled={pending} onClick={() => void run(async () => {
               const id = current.sheet ? current.datasetIds?.get(current.sheet) ?? current.id : current.id;
               await saveDataset(id, profile?.source === dataset && profile.email === email ? { ...dataset, semantic: profile.semantic } : dataset, email);
               await queryClient.invalidateQueries({ queryKey: datasetKey });
-              setNotice("Dataset saved to your account.");
-            })}>Save dataset</button> : <Link href="/settings">Sign in to save datasets</Link>}
+              setNotice(t("savedToAccount"));
+            })}>{t("saveDataset")}</button> : <Link href="/settings">{t("signInSaveDatasets")}</Link>}
           </div>
         </>}
       </section>}
-      {email && <section className="dashboard-upload-file" aria-label="Saved datasets">
-        <h2>Saved datasets</h2>
-        {saved.isPending && <p role="status">Loading datasets…</p>}
-        {saved.error && <p role="alert">{saved.error.message}</p>}
-        {saved.data?.length === 0 && <p>No saved datasets yet.</p>}
-        <ul className="import-file-list">
-          {saved.data?.map((item) => <li key={item.id}>
-            <div><strong>{item.name}</strong><p>{item.row_count} rows</p></div>
-            <div className="dashboard-actions">
-              <button type="button" className="dashboard-secondary" disabled={pending} onClick={() => openSaved(item.id)}>Open</button>
-              <button type="button" className="dashboard-secondary" disabled={pending}
-                onClick={() => { if (window.confirm(`Delete ${item.name} from your account?`)) void run(async () => {
-                  await removeDataset(item.id);
-                  await queryClient.invalidateQueries({ queryKey: datasetKey });
-                }); }}>Delete</button>
-            </div>
-          </li>)}
-        </ul>
+      {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
+      {notice && <p className="feedback" data-tone="success" role="status">{notice}</p>}
+      {dashboardDataset && <section className={`dashboard-upload-file ${styles.actionBar}`}>
+        <div>
+          <h2>{t("dashboardSource")}</h2>
+          <p role="status">{dashboardDataset.name} · {dashboardDataset.rows.length} {t("rows")}</p>
+          {unified && <button type="button" className="dashboard-secondary mt-2" onClick={() => setIntegrated(undefined)}>{t("useSelectedFile")}</button>}
+        </div>
+        <button className="primary-action" type="button" disabled={pending || account.isPending} onClick={() => generate()}>{t("generateDashboard")}</button>
       </section>}
+      <details className={`dashboard-upload-file ${styles.disclosure}`}>
+        <summary>{t("dashboardThemes")}</summary>
+        <div className={styles.detailsBody}><DashboardThemePicker value={theme} onChange={setTheme} hideLegend /></div>
+      </details>
+      {dashboardDataset && <DashboardGenerationPreview dataset={dashboardDataset} theme={theme} onGenerate={generate} />}
       <DatasetIntegration key={email ?? "guest"} email={email}
-        inputs={[...stagedInputs, ...[...integrationInputs.values()].filter(({ id }) => !stagedInputs.some((item) => item.id === id))]}
+        inputs={inputs}
         onUse={(dataset) => setIntegrated({ dataset, email })}
         onSaved={async () => { await queryClient.invalidateQueries({ queryKey: datasetKey }); }} />
-      {unified && <div className="dashboard-actions">
-        <p role="status">Dashboard source: {unified.name} ({unified.rows.length} rows)</p>
-        <button type="button" className="dashboard-secondary" onClick={() => setIntegrated(undefined)}>Use selected file instead</button>
-      </div>}
       {analysisDataset && <DatasetProfile key={`${email ?? "guest"}-${saveId}-${unified ? "unified" : approved?.selected === analysisDataset ? "cleaned" : "original"}`}
         dataset={analysisDataset} onApply={(semantic) => setProfile({ source: analysisDataset, semantic, email })} />}
       {email && saveId && dataset && analysisDataset && !unified && profile?.source === analysisDataset && profile.email === email &&
@@ -256,19 +278,18 @@ export function DashboardUpload() {
           if (analysisDataset !== dataset && !savedId) await saveDataset(saveId, dataset, email, "Original");
           await saveDataset(saveId, { ...analysisDataset, semantic: profile.semantic }, email, "Dataset profile updated");
           await queryClient.invalidateQueries({ queryKey: datasetKey });
-          setNotice("Dataset profile saved.");
-        })}>Save dataset profile</button>}
-      {analysisDataset && <section className="dashboard-upload-file">
-        <h2>Compare datasets with the assistant</h2>
-        <fieldset className="sql-columns"><legend>Additional datasets (up to 2)</legend>
-          {[...stagedInputs, ...[...integrationInputs.values()].filter(({ id }) => !stagedInputs.some((item) => item.id === id))]
-            .filter(({ id }) => id !== saveId).map(({ id, name }) => <label key={id}>
+          setNotice(t("datasetProfileSaved"));
+        })}>{t("saveDatasetProfile")}</button>}
+      {analysisDataset && <BusinessAssistant key={`${email ?? "guest"}-${saveId}`}
+        conversationKey={questionSources.join("-")}
+        title={comparisonInputs.length > 0 ? t("compareDatasets") : undefined}
+        sourceControls={comparisonInputs.length > 0 && <fieldset className="sql-columns"><legend>{t("additionalDatasets")}</legend>
+          {comparisonInputs.map(({ id, name }) => <label key={id}>
               <input type="checkbox" checked={questionSources.includes(id)}
                 disabled={!questionSources.includes(id) && questionSources.length >= 2} onChange={(event) =>
                   setQuestionSources(event.target.checked ? [...questionSources, id] : questionSources.filter((value) => value !== id))} /> {name}
             </label>)}
-        </fieldset>
-        <BusinessAssistant key={`${email ?? "guest"}-${saveId}-${questionSources.join("-")}`}
+        </fieldset>}
           sources={[{ dataset: analysisDataset }]} getSources={async () => {
             const extra = await Promise.all(questionSources.filter((id) => id !== saveId).map(async (id) => {
               const staged = stagedInputs.find((item) => item.id === id);
@@ -278,15 +299,7 @@ export function DashboardUpload() {
             }));
             if (email !== queryClient.getQueryData<SessionState>(sessionKey)?.account?.email) throw new Error("The active account changed.");
             return [{ dataset: analysisDataset }, ...extra];
-          }} />
-      </section>}
-      <DashboardThemePicker value={theme} onChange={setTheme} />
-      {dashboardDataset && <DashboardGenerationPreview dataset={dashboardDataset} theme={theme} onGenerate={generate} />}
-      {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
-      {notice && <p className="feedback" data-tone="success" role="status">{notice}</p>}
-      <div className="dashboard-upload-actions">
-        <button className="primary-action" type="submit" disabled={!dashboardDataset || pending || account.isPending}>Generate dashboard</button>
-      </div>
-    </form>
+          }} />}
+    </div>
   );
 }

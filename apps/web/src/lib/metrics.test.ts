@@ -18,6 +18,9 @@ describe("dashboard metrics", () => {
     const run = (formula: string) => calculateMetric(data, data.rows, metric(formula));
     expect(run("SUM([Revenue]]]) * 50% + AVG([Revenue]]])")).toBeCloseTo(35 + 70 / 3);
     expect(run("COUNT() + COUNT([Category]) + DISTINCT([Category])")).toBe(10);
+    expect(run("MIN([Revenue]]])")).toBe(8);
+    expect(run("MAX([Revenue]]])")).toBe(50);
+    expect(run("MIN([Category])")).toBeNull();
     expect(run("AVG([Category])")).toBeNull();
     expect(run("SUM([Revenue]]]) / 0")).toBeNull();
     expect(() => run("SUM([Missing])")).toThrow("Unknown column");

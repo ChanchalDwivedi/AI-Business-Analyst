@@ -1,5 +1,6 @@
 import type { Dataset } from "@ai-business-analyst/shared";
 import { numericColumns } from "@/lib/dashboards";
+import styles from "./data-workflows.module.css";
 
 export function DatasetPreview({ dataset }: { dataset: Dataset }) {
   const numeric = new Set(numericColumns(dataset));
@@ -16,9 +17,9 @@ export function DatasetPreview({ dataset }: { dataset: Dataset }) {
     <table>
       <caption>First {Math.min(10, dataset.rows.length)} of {dataset.rows.length} rows · {dataset.columns.length} columns</caption>
       <thead><tr>{dataset.columns.map((column, index) =>
-        <th scope="col" key={column}>{column}<small>{types[index]}</small></th>)}</tr></thead>
+        <th scope="col" className={numeric.has(index) ? styles.numeric : undefined} key={column}>{column}<small>{types[index]}</small></th>)}</tr></thead>
       <tbody>{dataset.rows.slice(0, 10).map((row, index) =>
-        <tr key={index}>{row.map((cell, column) => <td key={column}>{cell || "—"}</td>)}</tr>)}</tbody>
+        <tr key={index}>{row.map((cell, column) => <td className={numeric.has(column) ? styles.numeric : undefined} key={column}>{cell || "—"}</td>)}</tr>)}</tbody>
     </table>
   </div>;
 }

@@ -4,7 +4,7 @@ Open **KPIs and calculations** in a dashboard. Add a recommended metric or defin
 
 | Calculation | Formula |
 | --- | --- |
-| Sum, average | `SUM([Revenue])`, `AVG([Revenue])` |
+| Sum, average, minimum, maximum | `SUM([Revenue])`, `AVG([Revenue])`, `MIN([Revenue])`, `MAX([Revenue])` |
 | Count all rows or count filled values | `COUNT()`, `COUNT([Customer ID])` |
 | Count distinct filled values | `DISTINCT([Customer ID])` |
 | Ratio or percentage | `SUM([Profit]) / SUM([Revenue])`, `100 * SUM([Profit]) / SUM([Revenue])` |

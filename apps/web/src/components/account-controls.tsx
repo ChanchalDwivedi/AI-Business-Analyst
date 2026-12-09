@@ -8,6 +8,7 @@ import { accountDashboardKey, sessionKey, useAccount, useSessionAction } from "@
 import { requestJson } from "@/lib/api-client";
 import { clearActiveDraft, readGuestDraft, rememberActiveDraft } from "@/lib/dashboards";
 import { saveAccountDashboard } from "@/lib/account-dashboards";
+import { useLocale } from "@/lib/locale";
 
 const accountEndpoint = `${API_PREFIX}/account` as const;
 const acknowledgementSchema = z.strictObject({ ok: z.literal(true) });
@@ -22,6 +23,7 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
   onAuthenticated?: (result: AuthenticationResult) => void;
   onBusyChange?: (busy: boolean) => void;
 } = {}) {
+  const { t } = useLocale();
   const account = useAccount().data?.account;
   const queryClient = useQueryClient();
   const [register, setRegister] = useState(false);
@@ -166,61 +168,61 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
   }
 
   return <section className="account-panel" aria-labelledby={headingId}>
-    <h2 id={headingId}>Account</h2>
+    <h2 id={headingId}>{t("account")}</h2>
     {resetToken ? <form className="account-form" onSubmit={resetPassword}>
-      <label className="form-label">New password<input className="form-control" name="newPassword" type="password"
+      <label className="form-label">{t("newPassword")}<input className="form-control" name="newPassword" type="password"
         autoComplete="new-password" minLength={12} maxLength={128} required disabled={pending} /></label>
-      <label className="form-label">Confirm new password<input className="form-control" name="confirmPassword" type="password"
+      <label className="form-label">{t("confirmPassword")}<input className="form-control" name="confirmPassword" type="password"
         autoComplete="new-password" minLength={12} maxLength={128} required disabled={pending} /></label>
       <div className="dashboard-actions">
-        <button type="submit" className="primary-action" disabled={pending}>Reset password</button>
+        <button type="submit" className="primary-action" disabled={pending}>{t("resetPassword")}</button>
         <button type="button" className="dashboard-secondary" disabled={pending}
-          onClick={() => { setResetToken(null); setError(""); setNotice(""); }}>Cancel reset</button>
+          onClick={() => { setResetToken(null); setError(""); setNotice(""); }}>{t("cancelReset")}</button>
       </div>
     </form> : account && !onAuthenticated ? <>
-      <p>Signed in as {account.email}</p>
+      <p>{t("signedInAs")} {account.email}</p>
       <button type="button" className="dashboard-secondary" disabled={pending}
-        onClick={() => void perform(async () => { await sessionAction("logout"); clearActiveDraft(); })}>Sign out</button>
+        onClick={() => void perform(async () => { await sessionAction("logout"); clearActiveDraft(); })}>{t("signOut")}</button>
       <form className="account-form" onSubmit={saveDisplayName} key={JSON.stringify([account.email, account.display_name])}>
-        <label className="form-label">Display name<input className="form-control" name="displayName" type="text"
+        <label className="form-label">{t("displayName")}<input className="form-control" name="displayName" type="text"
           autoComplete="nickname" maxLength={80} defaultValue={account.display_name ?? ""} disabled={pending} /></label>
         <div className="dashboard-actions">
-          <button type="submit" className="dashboard-secondary" disabled={pending}>Save display name</button>
+          <button type="submit" className="dashboard-secondary" disabled={pending}>{t("saveDisplayName")}</button>
         </div>
       </form>
       <form className="account-form" onSubmit={revokeSessions}>
-        <h3 className="font-semibold">Active sessions</h3>
-        <p>Enter your password to sign out of this browser and all other devices.</p>
-        <label className="form-label">Current password<input className="form-control" name="currentPassword" type="password"
+        <h3 className="font-semibold">{t("activeSessions")}</h3>
+        <p>{t("sessionHelp")}</p>
+        <label className="form-label">{t("currentPassword")}<input className="form-control" name="currentPassword" type="password"
           autoComplete="current-password" maxLength={128} required disabled={pending} /></label>
         <div className="dashboard-actions">
-          <button type="submit" className="dashboard-secondary" disabled={pending}>Sign out all devices</button>
+          <button type="submit" className="dashboard-secondary" disabled={pending}>{t("signOutAll")}</button>
         </div>
       </form>
     </> : <>
-      <p>Sign in to sync your website theme, save private dashboards, and export PDF or HTML.</p>
+      <p>{t("signInSyncHelp")}</p>
       <form className="account-form" onSubmit={submitCredentials}>
-        <label className="form-label">Email<input className="form-control" name="email" type="email" autoComplete="email" required maxLength={254} disabled={pending} /></label>
-        <label className="form-label">Password<input className="form-control" name="password" type="password"
+        <label className="form-label">{t("email")}<input className="form-control" name="email" type="email" autoComplete="email" required maxLength={254} disabled={pending} /></label>
+        <label className="form-label">{t("password")}<input className="form-control" name="password" type="password"
           autoComplete={register ? "new-password" : "current-password"} minLength={12} maxLength={128} required disabled={pending} /></label>
         <div className="dashboard-actions">
-          <button type="submit" className="primary-action" disabled={pending}>{register ? "Create account" : "Sign in"}</button>
+          <button type="submit" className="primary-action" disabled={pending}>{register ? t("createAccount") : t("signIn")}</button>
           <button type="button" className="dashboard-secondary" disabled={pending}
-            onClick={() => { setRegister(!register); setError(""); setNotice(""); }}>{register ? "Use an existing account" : "Create an account"}</button>
+            onClick={() => { setRegister(!register); setError(""); setNotice(""); }}>{register ? t("useExistingAccount") : t("createAnAccount")}</button>
         </div>
       </form>
       {!register && <details className="account-form">
-        <summary className="cursor-pointer font-semibold">Forgot password?</summary>
+        <summary className="cursor-pointer font-semibold">{t("forgotPassword")}</summary>
         <form className="account-form mt-2" onSubmit={sendResetLink}>
-          <label className="form-label">Recovery email<input className="form-control" name="recoveryEmail" type="email"
+          <label className="form-label">{t("recoveryEmail")}<input className="form-control" name="recoveryEmail" type="email"
             autoComplete="email" maxLength={254} required disabled={pending} /></label>
           <div className="dashboard-actions">
-            <button type="submit" className="dashboard-secondary" disabled={pending}>Send reset link</button>
+            <button type="submit" className="dashboard-secondary" disabled={pending}>{t("sendResetLink")}</button>
           </div>
         </form>
       </details>}
     </>}
-    {pending && <p className="sr-only" role="status">Working on your account request.</p>}
+    {pending && <p className="sr-only" role="status">{t("workingAccount")}</p>}
     {notice && <p role="status" className="feedback">{notice}</p>}
     {error && <p role="alert" className="feedback" data-tone="error">{error}</p>}
   </section>;
