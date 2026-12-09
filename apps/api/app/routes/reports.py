@@ -1,0 +1,229 @@
+import json
+from datetime import UTC, datetime, timedelta
+from email.message import EmailMessage
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+import os
+import smtplib
+
+from fastapi import APIRouter, Depends, Request, Response
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from sqlalchemy import delete, insert, select, update
+
+from app.db.reports import report_schedules, reports
+from app.db.session import get_engine
+from app.errors import ApiError
+from app.reporting import ReportType, build_report, render_report
+from app.request_body import read_bounded_body
+from app.routes.account import AccountId, require_browser_write
+from app.routes.workspaces import EDITORS, workspace_role
+
+router = APIRouter(prefix="/reports", tags=["reports"])
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Evidence(Contract):
+    id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
+    label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    detail: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1600)]
+
+
+class Observation(Contract):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=450)]
+    evidenceIds: list[str] = Field(min_length=1, max_length=5)
+
+
+class Commentary(Contract):
+    insights: list[Observation] = Field(default_factory=list, max_length=5)
+    recommendations: list[Observation] = Field(default_factory=list, max_length=5)
+
+
+class ReportRequest(Contract):
+    type: ReportType
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)] | None = None
+    workspaceId: UUID | None = None
+    evidence: list[Evidence] = Field(min_length=1, max_length=24)
+    limitations: list[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(default_factory=list, max_length=12)
+    sectionIds: list[str] | None = Field(default=None, max_length=24)
+    commentary: Commentary | None = None
+
+    def validate_evidence(self) -> None:
+        ids = {item.id for item in self.evidence}
+        if len(ids) != len(self.evidence) or (self.sectionIds is not None and set(self.sectionIds) - ids):
+            raise ApiError(422, "invalid_evidence", "Report sections must refer to unique supplied evidence IDs.")
+        if self.commentary:
+            for item in [*self.commentary.insights, *self.commentary.recommendations]:
+                if set(item.evidenceIds) - ids:
+                    raise ApiError(422, "invalid_evidence", "AI report text must reference supplied evidence.")
+
+
+class ScheduleRequest(ReportRequest):
+    recipients: list[Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]] = Field(min_length=1, max_length=10)
+    frequency: Literal["daily", "weekly", "monthly"]
+
+
+def require_editor(connection, account_id: UUID, workspace_id: UUID | None) -> None:
+    if workspace_id is not None:
+        role = workspace_role(connection, workspace_id, account_id, allowed_roles=EDITORS)
+        if role not in EDITORS:
+            raise ApiError(404, "workspace_not_found", "Workspace not found.")
+
+
+async def read_payload(request: Request, model):
+    raw = await read_bounded_body(request, 96 * 1024, "application/json")
+    try:
+        value = model.model_validate_json(raw)
+    except ValidationError:
+        raise ApiError(422, "validation_error", "The report request could not be validated.") from None
+    value.validate_evidence()
+    return value
+
+
+async def read_report_request(request: Request) -> ReportRequest:
+    return await read_payload(request, ReportRequest)
+
+
+async def read_schedule_request(request: Request) -> ScheduleRequest:
+    return await read_payload(request, ScheduleRequest)
+
+
+def serialized(row) -> dict:
+    return {"id": str(row["id"]), "title": row["title"], "reportType": row["report_type"], "status": row["status"],
+            "createdAt": row["created_at"].isoformat(), "completedAt": row["completed_at"].isoformat() if row["completed_at"] else None,
+            "result": row["result"], "failure": row["failure"]}
+
+
+@router.post("/preview", dependencies=[Depends(require_browser_write)])
+async def preview(value: Annotated[ReportRequest, Depends(read_report_request)]):
+    return build_report(value.model_dump(mode="json", exclude={"type", "workspaceId", "commentary"}), value.type,
+                        value.commentary.model_dump() if value.commentary else None)
+
+
+@router.post("", status_code=201, dependencies=[Depends(require_browser_write)])
+async def create(value: Annotated[ReportRequest, Depends(read_report_request)], account_id: AccountId, response: Response):
+    report_id, now = uuid4(), datetime.now(UTC)
+    request_data = value.model_dump(mode="json", exclude={"type", "workspaceId"})
+    with get_engine().begin() as connection:
+        require_editor(connection, account_id, value.workspaceId)
+        connection.execute(insert(reports).values(id=report_id, account_id=account_id, workspace_id=value.workspaceId,
+            title=value.title or f"{value.type.title()} report", report_type=value.type, status="running", created_at=now, request=request_data))
+    result = build_report(request_data, value.type, value.commentary.model_dump() if value.commentary else None)
+    with get_engine().begin() as connection:
+        connection.execute(update(reports).where(reports.c.id == report_id, reports.c.account_id == account_id)
+            .values(status="completed", completed_at=datetime.now(UTC), result=result))
+    response.headers["Cache-Control"] = "no-store"
+    return {"id": str(report_id), "status": "completed", "report": result}
+
+
+@router.get("")
+def history(account_id: AccountId, response: Response, workspace_id: UUID | None = None):
+    query = select(reports).where(reports.c.account_id == account_id)
+    if workspace_id is not None:
+        query = query.where(reports.c.workspace_id == workspace_id)
+    with get_engine().connect() as connection:
+        values = connection.execute(query.order_by(reports.c.created_at.desc()).limit(100)).mappings().all()
+    response.headers["Cache-Control"] = "no-store"
+    return {"reports": [serialized(item) for item in values]}
+
+
+@router.get("/{report_id}")
+def get_report(report_id: UUID, account_id: AccountId, response: Response):
+    with get_engine().connect() as connection:
+        row = connection.execute(select(reports).where(reports.c.id == report_id, reports.c.account_id == account_id)).mappings().one_or_none()
+    if row is None:
+        raise ApiError(404, "report_not_found", "Report not found.")
+    response.headers["Cache-Control"] = "no-store"
+    return serialized(row)
+
+
+@router.get("/{report_id}/export/{export_format}")
+def export_report(report_id: UUID, export_format: Literal["pdf", "html"], account_id: AccountId):
+    with get_engine().connect() as connection:
+        row = connection.execute(select(reports.c.result, reports.c.title, reports.c.status)
+            .where(reports.c.id == report_id, reports.c.account_id == account_id)).mappings().one_or_none()
+    if row is None or row["status"] != "completed":
+        raise ApiError(404, "report_not_found", "Completed report not found.")
+    payload, media = render_report(row["result"], export_format)
+    return Response(payload, media_type=media, headers={"Content-Disposition": f'attachment; filename="report-{report_id}.{export_format}"', "Cache-Control": "no-store"})
+
+
+@router.post("/schedules", status_code=201, dependencies=[Depends(require_browser_write)])
+async def add_schedule(value: Annotated[ScheduleRequest, Depends(read_schedule_request)], account_id: AccountId, response: Response):
+    schedule_id, now = uuid4(), datetime.now(UTC)
+    request_data = value.model_dump(mode="json", exclude={"type", "workspaceId", "recipients", "frequency"})
+    with get_engine().begin() as connection:
+        require_editor(connection, account_id, value.workspaceId)
+        connection.execute(insert(report_schedules).values(id=schedule_id, account_id=account_id, workspace_id=value.workspaceId,
+            title=value.title or f"{value.type.title()} report", report_type=value.type, recipients=value.recipients,
+            request=request_data, frequency=value.frequency, next_run_at=now + timedelta(minutes=1), enabled=True))
+    response.headers["Cache-Control"] = "no-store"
+    return {"id": str(schedule_id), "status": "scheduled", "nextRunAt": (now + timedelta(minutes=1)).isoformat()}
+
+
+@router.get("/schedules/list")
+def schedules(account_id: AccountId, response: Response):
+    with get_engine().connect() as connection:
+        rows = connection.execute(select(report_schedules).where(report_schedules.c.account_id == account_id).order_by(report_schedules.c.next_run_at)).mappings().all()
+    response.headers["Cache-Control"] = "no-store"
+    return {"schedules": [{"id": str(row["id"]), "title": row["title"], "reportType": row["report_type"], "recipients": row["recipients"],
+        "frequency": row["frequency"], "nextRunAt": row["next_run_at"].isoformat(), "enabled": row["enabled"], "lastStatus": row["last_status"],
+        "lastError": row["last_error"], "lastRunAt": row["last_run_at"].isoformat() if row["last_run_at"] else None} for row in rows]}
+
+
+@router.delete("/schedules/{schedule_id}", status_code=204, dependencies=[Depends(require_browser_write)])
+def remove_schedule(schedule_id: UUID, account_id: AccountId):
+    with get_engine().begin() as connection:
+        result = connection.execute(delete(report_schedules).where(report_schedules.c.id == schedule_id, report_schedules.c.account_id == account_id))
+    if result.rowcount == 0:
+        raise ApiError(404, "schedule_not_found", "Report schedule not found.")
+
+
+def deliver_scheduled(schedule_id: UUID) -> None:
+    now = datetime.now(UTC)
+    with get_engine().begin() as connection:
+        schedule = connection.execute(select(report_schedules).where(report_schedules.c.id == schedule_id, report_schedules.c.enabled.is_(True)).with_for_update()).mappings().one_or_none()
+        if schedule is None:
+            return
+        if schedule["next_run_at"] > now or (schedule["last_run_at"] is not None and schedule["last_run_at"] >= schedule["next_run_at"]):
+            return
+        report_id = uuid4()
+        report_request = {**schedule["request"], "title": schedule["title"]}
+        next_run = now + {"daily": timedelta(days=1), "weekly": timedelta(days=7), "monthly": timedelta(days=30)}[schedule["frequency"]]
+        connection.execute(insert(reports).values(id=report_id, account_id=schedule["account_id"], workspace_id=schedule["workspace_id"],
+            title=schedule["title"], report_type=schedule["report_type"], status="running", created_at=now, request=report_request))
+        connection.execute(update(report_schedules).where(report_schedules.c.id == schedule_id).values(next_run_at=next_run))
+    try:
+        result = build_report(report_request, schedule["report_type"])
+        message = EmailMessage()
+        message["Subject"] = schedule["title"]
+        message["From"] = os.getenv("SMTP_FROM", "reports@example.test")
+        message["To"] = ", ".join(schedule["recipients"])
+        message.set_content(f"Your scheduled report is attached: {schedule['title']}\n\n" + "\n".join(
+            f"{section['title']}\n" + "\n".join(section.get("items", [])) for section in result["sections"]))
+        message.add_attachment(json.dumps(result, ensure_ascii=False, indent=2).encode(), maintype="application", subtype="json", filename="report.json")
+        host, port = os.getenv("SMTP_HOST", "").strip(), int(os.getenv("SMTP_PORT", "25"))
+        if not host:
+            raise RuntimeError("SMTP_HOST is not configured")
+        with smtplib.SMTP(host, port, timeout=15) as server:
+            if os.getenv("SMTP_STARTTLS", "false").lower() == "true":
+                server.starttls()
+            username, password = os.getenv("SMTP_USERNAME", ""), os.getenv("SMTP_PASSWORD", "")
+            if bool(username) != bool(password):
+                raise RuntimeError("SMTP username and password must be configured together")
+            if username:
+                server.login(username, password)
+            server.send_message(message)
+        status, failure = "sent", None
+        with get_engine().begin() as connection:
+            connection.execute(update(reports).where(reports.c.id == report_id).values(status="completed", completed_at=datetime.now(UTC), result=result))
+            connection.execute(update(report_schedules).where(report_schedules.c.id == schedule_id).values(
+                last_status=status, last_error=failure, last_run_at=datetime.now(UTC), next_run_at=next_run))
+    except Exception as exc:
+        failure = type(exc).__name__
+        with get_engine().begin() as connection:
+            connection.execute(update(reports).where(reports.c.id == report_id).values(status="failed", completed_at=datetime.now(UTC), failure="Scheduled delivery failed"))
+            connection.execute(update(report_schedules).where(report_schedules.c.id == schedule_id).values(
+                last_status="failed", last_error=failure[:240], last_run_at=datetime.now(UTC), next_run_at=now + timedelta(hours=1)))

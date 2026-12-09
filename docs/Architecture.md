@@ -7,7 +7,7 @@ The [technology stack](../doc/TECH_STACK.md) governs implementation. The first b
 | `apps/web` | Next.js routes, application shell, appearance preference, and browser API client |
 | `apps/api/app` | FastAPI application, API modules, Pydantic response schemas, and database connectivity |
 | `apps/api/alembic` | Ordered PostgreSQL schema migrations |
-| `apps/worker` | Celery application and Redis broker configuration |
+| `apps/worker` | Celery application, scheduled tasks, and Redis broker configuration |
 | `packages/shared` | Browser-side TypeScript types and Zod schemas for API contracts |
 | `infrastructure` | Docker build files and the Caddy gateway configuration |
 | `tests` | Browser and PostgreSQL integration tests |

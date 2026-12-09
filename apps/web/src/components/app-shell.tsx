@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartNoAxesColumnIncreasing, Layers, LayoutGrid, Settings, Upload, UsersRound } from "lucide-react";
+import { ChartNoAxesColumnIncreasing, FileText, Layers, LayoutGrid, Settings, Upload, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -11,6 +11,7 @@ const destinations = [
   { href: "/workspace", label: "Workspace", Icon: Layers },
   { href: "/data-upload", label: "Data upload", Icon: Upload },
   { href: "/dashboard-library", label: "Dashboard library", Icon: LayoutGrid },
+  { href: "/reports", label: "Reports", Icon: FileText },
   { href: "/workspaces", label: "Workspaces", Icon: UsersRound },
   { href: "/settings", label: "Settings", Icon: Settings },
 ] as const;

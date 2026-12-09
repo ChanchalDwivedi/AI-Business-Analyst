@@ -12,6 +12,12 @@ docker compose up --build
 
 Open [the workspace](http://localhost:3000/workspace). The gateway uses `APP_PORT` from `.env` if you change the default. [API documentation](http://localhost:3000/api/docs) is available on the same origin. Compose applies migrations before starting the API and retains PostgreSQL data in a named volume.
 
+### Analytical reports
+
+Open [Reports](http://localhost:3000/reports) to preview and save executive, performance, KPI, trend, anomaly, forecast, or custom reports. Reports require a signed-in account. Provide calculated findings as evidence; optional AI commentary must cite those evidence IDs. Saved reports can be downloaded as PDF or standalone HTML, and appear in account-owned report history.
+
+Schedules deliver the evidence-backed report by email through SMTP. Docker Compose defaults to the local Mailpit inbox at [http://localhost:8025](http://localhost:8025). For real delivery, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_STARTTLS`, `SMTP_USERNAME`, and `SMTP_PASSWORD` in `.env`; configure a complete username/password pair when authentication is required. The worker runs Celery Beat to check schedules each minute. Daily, weekly, and monthly recurrence are supported.
+
 ## Project status
 
 The [dashboard theme workflow](docs/Dashboard-Themes.md) supports CSV dashboards and eight visual presets. Guests can edit their temporary dashboards, use the local chart assistant, and download PNG images. Sign in to transfer the dashboard to your account or download PDF or HTML snapshots. [Guest dashboards and local AI setup](docs/Guest-Dashboards.md)
