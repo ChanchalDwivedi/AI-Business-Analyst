@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import ValidationError
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import RowMapping
 from starlette.concurrency import run_in_threadpool
@@ -16,13 +16,43 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from app.account_schemas import Draft, SavedDashboard
 from app.dashboard_export import render_dashboard_export, render_dashboard_pages
-from app.db.accounts import accounts, dashboards
+from app.db.accounts import accounts, dashboards, dashboard_versions
 from app.db.session import get_engine
 from app.errors import ApiError
 from app.request_body import read_bounded_body
 from app.routes.account import AccountId, current_account, require_browser_write
 
 router = APIRouter(prefix="/dashboards", tags=["dashboards"])
+
+@router.get("/{dashboard_id}/versions")
+def list_versions(dashboard_id: UUID, account_id: AccountId, response: Response):
+    with get_engine().connect() as connection:
+        items = connection.execute(select(dashboard_versions.c.version, dashboard_versions.c.created_at)
+            .where(dashboard_versions.c.account_id == account_id, dashboard_versions.c.dashboard_id == dashboard_id)
+            .order_by(dashboard_versions.c.version.desc()).limit(50)).all()
+    response.headers["Cache-Control"] = "no-store"
+    return [{"version": item.version, "createdAt": item.created_at.isoformat()} for item in items]
+
+@router.post("/{dashboard_id}/versions/{version}/restore", dependencies=[Depends(require_browser_write)])
+def restore_version(dashboard_id: UUID, version: int, account_id: AccountId, response: Response):
+    with get_engine().begin() as connection:
+        old = connection.execute(select(dashboard_versions.c.draft).where(
+            dashboard_versions.c.account_id == account_id, dashboard_versions.c.dashboard_id == dashboard_id,
+            dashboard_versions.c.version == version)).scalar_one_or_none()
+        if old is None:
+            raise ApiError(404, "version_not_found", "Dashboard version not found.")
+        current = connection.execute(select(dashboards.c.draft).where(
+            dashboards.c.account_id == account_id, dashboards.c.id == dashboard_id).with_for_update()).scalar_one_or_none()
+        if current is None:
+            raise ApiError(404, "not_found", "Dashboard not found.")
+        next_version = connection.scalar(select(func.coalesce(func.max(dashboard_versions.c.version), 0) + 1).where(
+            dashboard_versions.c.account_id == account_id, dashboard_versions.c.dashboard_id == dashboard_id))
+        now = datetime.now(UTC)
+        connection.execute(insert(dashboard_versions).values(account_id=account_id, dashboard_id=dashboard_id, version=next_version, draft=current, created_at=now))
+        connection.execute(update(dashboards).where(dashboards.c.account_id == account_id, dashboards.c.id == dashboard_id)
+            .values(draft=old, updated_at=now))
+    response.headers["Cache-Control"] = "no-store"
+    return Draft.model_validate(old)
 MAX_DRAFT_BYTES = 3 * 1024 * 1024
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_EXPORT_BYTES = 32 * 1024 * 1024
@@ -71,6 +101,16 @@ def upsert_dashboard(account_id: UUID, draft: Draft) -> None:
         statement = insert(dashboards).values(
             id=draft.id, account_id=account_id, draft=draft.model_dump(mode="json", exclude_unset=True), updated_at=datetime.now(UTC),
         )
+        previous = connection.execute(select(dashboards.c.draft).where(
+            dashboards.c.account_id == account_id, dashboards.c.id == draft.id).with_for_update()).scalar_one_or_none()
+        if previous is not None:
+            version = connection.scalar(select(func.coalesce(func.max(dashboard_versions.c.version), 0) + 1).where(
+                dashboard_versions.c.account_id == account_id, dashboard_versions.c.dashboard_id == draft.id))
+            connection.execute(insert(dashboard_versions).values(account_id=account_id, dashboard_id=draft.id,
+                version=version, draft=previous, created_at=datetime.now(UTC)))
+            connection.execute(delete(dashboard_versions).where(
+                dashboard_versions.c.account_id == account_id, dashboard_versions.c.dashboard_id == draft.id,
+                dashboard_versions.c.version <= version - 50))
         connection.execute(statement.on_conflict_do_update(
             index_elements=[dashboards.c.account_id, dashboards.c.id],
             set_={"draft": statement.excluded.draft, "updated_at": statement.excluded.updated_at},

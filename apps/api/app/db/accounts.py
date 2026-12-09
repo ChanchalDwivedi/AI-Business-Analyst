@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Index, String, Table, Uuid
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, String, Table, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
 
 from app.db.base import Base
@@ -37,4 +37,15 @@ dashboards = Table(
     Column("draft", JSONB, nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     Index("ix_account_dashboards_recency", "account_id", "updated_at"),
+)
+
+dashboard_versions = Table(
+    "account_dashboard_versions", Base.metadata,
+    Column("account_id", Uuid, primary_key=True),
+    Column("dashboard_id", Uuid, primary_key=True),
+    Column("version", Integer, primary_key=True),
+    Column("draft", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(["account_id", "dashboard_id"], ["account_dashboards.account_id", "account_dashboards.id"], ondelete="CASCADE"),
+    Index("ix_account_dashboard_versions", "account_id", "dashboard_id", "version"),
 )
