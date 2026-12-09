@@ -49,3 +49,33 @@ dashboard_versions = Table(
     ForeignKeyConstraint(["account_id", "dashboard_id"], ["account_dashboards.account_id", "account_dashboards.id"], ondelete="CASCADE"),
     Index("ix_account_dashboard_versions", "account_id", "dashboard_id", "version"),
 )
+
+dashboard_shares = Table(
+    "account_dashboard_shares", Base.metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("account_id", Uuid, nullable=False),
+    Column("dashboard_id", Uuid, nullable=False),
+    Column("token_hash", String(64), nullable=False, unique=True),
+    Column("visibility", String(8), nullable=False),
+    Column("access_mode", String(12), nullable=False, server_default="link"),
+    Column("invite_email", String(254)),
+    Column("permission", String(6), nullable=False),
+    Column("password_hash", String(255)),
+    Column("expires_at", DateTime(timezone=True)),
+    Column("revoked_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(["account_id", "dashboard_id"], ["account_dashboards.account_id", "account_dashboards.id"], ondelete="CASCADE"),
+    CheckConstraint("visibility IN ('private', 'public')", name="ck_dashboard_shares_visibility"),
+    CheckConstraint("access_mode IN ('link', 'invite')", name="ck_dashboard_shares_access_mode"),
+    CheckConstraint("(access_mode = 'invite' AND invite_email IS NOT NULL) OR (access_mode = 'link' AND invite_email IS NULL)", name="ck_dashboard_shares_invitee"),
+    CheckConstraint("permission IN ('viewer', 'editor')", name="ck_dashboard_shares_permission"),
+)
+
+share_access_history = Table(
+    "account_dashboard_share_access", Base.metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("share_id", Uuid, ForeignKey("account_dashboard_shares.id", ondelete="CASCADE"), nullable=False),
+    Column("accessed_at", DateTime(timezone=True), nullable=False),
+    Column("outcome", String(16), nullable=False),
+    Index("ix_dashboard_share_access", "share_id", "accessed_at"),
+)

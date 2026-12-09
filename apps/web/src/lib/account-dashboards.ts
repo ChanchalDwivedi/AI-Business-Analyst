@@ -33,6 +33,22 @@ export function deleteAccountDashboard(id: string) {
   return requestJson(`${endpoint}/${id}`, z.undefined(), undefined, { method: "DELETE" });
 }
 
+export const dashboardVersionsSchema = z.array(z.object({ version: z.number().int(), createdAt: z.string() }));
+export function fetchDashboardVersions(id: string) {
+  return requestJson(`${endpoint}/${id}/versions`, dashboardVersionsSchema);
+}
+export function restoreDashboardVersion(id: string, version: number) {
+  return requestJson(`${endpoint}/${id}/versions/${version}/restore`, dashboardDraftSchema, undefined, { method: "POST" });
+}
+export function createDashboardShare(id: string, body: { visibility: "private" | "public"; accessMode?: "link" | "invite"; inviteEmail?: string; permission: "viewer" | "editor"; password?: string; expiresInHours?: number }) {
+  return requestJson(`${endpoint}/${id}/shares`, z.object({ id: z.string(), token: z.string(), url: z.string(), visibility: z.string(), permission: z.string(), expiresAt: z.string().nullable() }), undefined, { method: "POST", body });
+}
+export const dashboardShareListSchema = z.array(z.object({ id: z.string(), visibility: z.string(), permission: z.string(), expires_at: z.string().nullable(), revoked_at: z.string().nullable(), created_at: z.string() }));
+export function listDashboardShares(id: string) { return requestJson(`${endpoint}/${id}/shares`, dashboardShareListSchema); }
+export function revokeDashboardShare(id: string) { return requestJson(`${endpoint}/shares/${id}`, z.undefined(), undefined, { method: "DELETE" }); }
+export const shareAccessHistorySchema = z.array(z.object({ accessedAt: z.string(), outcome: z.string() }));
+export function getShareAccessHistory(id: string) { return requestJson(`${endpoint}/shares/${id}/access-history`, shareAccessHistorySchema); }
+
 export async function exportAccountDashboard(pages: ExportPage[], format: "pdf" | "html") {
   let body: Blob | FormData = pages[0].image;
   const headers: Record<string, string> = { "X-Analyst-Write": "1" };

@@ -1,0 +1,36 @@
+services:
+  api:
+    environment:
+      PUBLIC_APP_URL: https://${DOMAIN:?Set DOMAIN in the production environment}
+      SESSION_COOKIE_SECURE: "true"
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST to a real mail provider}
+      SMTP_PORT: ${SMTP_PORT:?Set SMTP_PORT}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:?Set SMTP_STARTTLS to true or false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+
+  worker:
+    environment:
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST to a real mail provider}
+      SMTP_PORT: ${SMTP_PORT:?Set SMTP_PORT}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:?Set SMTP_STARTTLS to true or false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+
+  gateway:
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in the production environment}
+    volumes:
+      - ./infrastructure/caddy/Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

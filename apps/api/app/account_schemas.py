@@ -287,3 +287,4 @@ class SavedDashboard(Contract):
     name: str
     theme: Theme
     row_count: int
+    updated_at: datetime | None = None

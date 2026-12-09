@@ -185,4 +185,5 @@ export const savedDashboardSchema = z.strictObject({
   name: z.string(),
   theme: dashboardThemeSchema,
   row_count: z.number().int().positive(),
+  updated_at: z.string().datetime({ offset: true }).nullable().optional(),
 });
