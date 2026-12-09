@@ -11,6 +11,7 @@ import { DatasetPreview } from "./dataset-preview";
 import { DataQualityReview } from "./data-quality-review";
 import { DatasetIntegration } from "./dataset-integration";
 import { DatasetProfile } from "./dataset-profile";
+import { BusinessAssistant } from "./business-assistant";
 import { DashboardGenerationPreview, type DashboardPlan } from "./dashboard-generation-preview";
 import { numericColumns, readDashboardTheme, rememberActiveDraft, rememberDashboardTheme } from "@/lib/dashboards";
 import { useBrowserReady } from "@/lib/use-browser-ready";
@@ -42,6 +43,7 @@ export function DashboardUpload() {
   const theme = selection ?? (ready ? readDashboardTheme() : "minimal");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [selected, setSelected] = useState("");
+  const [questionSources, setQuestionSources] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const active = useRef(false);
   const [error, setError] = useState("");
@@ -256,6 +258,28 @@ export function DashboardUpload() {
           await queryClient.invalidateQueries({ queryKey: datasetKey });
           setNotice("Dataset profile saved.");
         })}>Save dataset profile</button>}
+      {analysisDataset && <section className="dashboard-upload-file">
+        <h2>Compare datasets with the assistant</h2>
+        <fieldset className="sql-columns"><legend>Additional datasets (up to 2)</legend>
+          {[...stagedInputs, ...[...integrationInputs.values()].filter(({ id }) => !stagedInputs.some((item) => item.id === id))]
+            .filter(({ id }) => id !== saveId).map(({ id, name }) => <label key={id}>
+              <input type="checkbox" checked={questionSources.includes(id)}
+                disabled={!questionSources.includes(id) && questionSources.length >= 2} onChange={(event) =>
+                  setQuestionSources(event.target.checked ? [...questionSources, id] : questionSources.filter((value) => value !== id))} /> {name}
+            </label>)}
+        </fieldset>
+        <BusinessAssistant key={`${email ?? "guest"}-${saveId}-${questionSources.join("-")}`}
+          sources={[{ dataset: analysisDataset }]} getSources={async () => {
+            const extra = await Promise.all(questionSources.filter((id) => id !== saveId).map(async (id) => {
+              const staged = stagedInputs.find((item) => item.id === id);
+              if (staged) return { dataset: staged.dataset };
+              if (email && integrationInputs.has(id)) return { dataset: await openDataset(id) };
+              throw new Error("One selected dataset is unavailable. Update the assistant source selection.");
+            }));
+            if (email !== queryClient.getQueryData<SessionState>(sessionKey)?.account?.email) throw new Error("The active account changed.");
+            return [{ dataset: analysisDataset }, ...extra];
+          }} />
+      </section>}
       <DashboardThemePicker value={theme} onChange={setTheme} />
       {dashboardDataset && <DashboardGenerationPreview dataset={dashboardDataset} theme={theme} onGenerate={generate} />}
       {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}

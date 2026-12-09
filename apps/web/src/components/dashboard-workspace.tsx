@@ -17,6 +17,7 @@ import type { Workspace } from "@ai-business-analyst/shared";
 import { AccountControls } from "./account-controls";
 import { DashboardAi } from "./dashboard-ai";
 import { DashboardChat } from "./dashboard-chat";
+import { BusinessAssistant } from "./business-assistant";
 import type { DashboardChatProposal } from "@ai-business-analyst/shared";
 import { MetricEditor, type MetricSettings } from "./metric-editor";
 import { AdvancedAnalytics } from "./advanced-analytics";
@@ -483,6 +484,11 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
             setRedo([]);
           }
         }} />}
+      <BusinessAssistant sources={[{ dataset, rows: dashboardRows, facts: [
+        { label: "Dashboard totals", detail: `Filtered rows: ${dashboardRows.length}. Total for ${dataset.columns[measure]}: ${summary.total}. Average: ${summary.average}.` },
+        ...metrics.kpis.map((metric, index) => ({ label: metric.name, detail: `Formula: ${metric.formula}. Result: ${metricValues[index] ?? "unavailable"}.${metric.period ? ` Calendar ${metric.period} ${metric.comparison}.` : ""}` })),
+        ...renderableCharts.map((chart) => ({ label: chart.title ?? `${chart.kind} chart`, detail: `Chart type: ${chart.kind}. Measure: ${dataset.columns[chart.measure]}.${chart.x != null ? ` X field: ${dataset.columns[chart.x]}.` : ""} Displayed points: ${chart.values.length}.${chart.aggregation ? ` Aggregation: ${chart.aggregation}.` : ""}` })),
+      ] }]} />
       <AdvancedAnalytics dataset={dataset} rows={dashboardRows} numeric={numeric} measure={measure} filter={filter}
         history={draft.analysisHistory ?? []} onSave={canEdit ? (analysisHistory) => update({ ...draft, analysisHistory }) : undefined} />
       <div className="live-dashboard" data-dashboard-theme={theme} data-rail-collapsed={collapsed}>

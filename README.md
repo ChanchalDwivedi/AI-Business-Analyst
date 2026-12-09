@@ -40,6 +40,8 @@ The [accounts and workspaces guide](docs/Accounts-and-Workspaces.md) covers prof
 
 [Dashboard chatbot](docs/Dashboard-Chat.md) supports natural-language editing with review and confirmation.
 
+[Business analyst assistant](docs/Business-Assistant.md) answers questions with evidence and optional voice interaction.
+
 The workspace, data upload, dashboard library, and settings pages share a responsive [light and dark design system](docs/Design-System.md). Guests start with their device theme and can save a different choice in the browser. Additional data sources and AI-assisted dashboard generation are planned.
 
 ## Development checks
