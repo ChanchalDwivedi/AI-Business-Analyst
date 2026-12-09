@@ -17,6 +17,7 @@ import type { Workspace } from "@ai-business-analyst/shared";
 import { AccountControls } from "./account-controls";
 import { DashboardAi } from "./dashboard-ai";
 import { MetricEditor, type MetricSettings } from "./metric-editor";
+import { AdvancedAnalytics } from "./advanced-analytics";
 import { calculateMetric, materializeColumns } from "@/lib/metrics";
 
 const Chart = dynamic(() => import("./dashboard-charts").then((module) => module.DashboardChart), { ssr: false });
@@ -285,6 +286,8 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
       {canEdit && <DashboardAi columns={dataset.columns} numeric={numeric}
         charts={chartSpecs} onApply={(charts) => updateView({ charts })} />}
       {canEdit && <MetricEditor original={original} dataset={dataset} settings={metrics} onChange={updateMetrics} />}
+      <AdvancedAnalytics dataset={dataset} rows={rows} numeric={numeric} measure={measure} filter={filter}
+        history={draft.analysisHistory ?? []} onSave={canEdit ? (analysisHistory) => update({ ...draft, analysisHistory }) : undefined} />
       <div className="live-dashboard" data-dashboard-theme={theme} data-rail-collapsed={collapsed}>
         <aside className="live-dashboard-rail">
           <button type="button" className="live-rail-toggle" aria-expanded={!collapsed}

@@ -30,6 +30,8 @@ The [accounts and workspaces guide](docs/Accounts-and-Workspaces.md) covers prof
 
 [Dashboard metrics](docs/Dashboard-Metrics.md) supports KPI suggestions, calculated columns, formulas, and period comparisons.
 
+[Advanced analytics](docs/Advanced-Analytics.md) covers trends, anomalies, forecasts, evidence-based insights, and report history.
+
 The workspace, data upload, dashboard library, and settings pages share a responsive [light and dark design system](docs/Design-System.md). Guests start with their device theme and can save a different choice in the browser. Additional data sources and AI-assisted dashboard generation are planned.
 
 ## Development checks

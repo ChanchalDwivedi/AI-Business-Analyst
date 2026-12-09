@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -92,6 +93,38 @@ class Dataset(Contract):
 
 
 ColumnIndex = Annotated[int, Field(strict=True, ge=0, le=29)]
+AnalysisTimestamp = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$")]
+
+
+class AnalysisSettings(Contract):
+    measure: ColumnIndex
+    date: ColumnIndex | None = None
+    compare: ColumnIndex | None = None
+    group: ColumnIndex | None = None
+    horizon: int = Field(strict=True, ge=1, le=12)
+
+
+class AnalysisEvidence(Contract):
+    id: str = Field(min_length=1, max_length=80)
+    label: str = Field(min_length=1, max_length=160)
+    detail: str = Field(min_length=1, max_length=600)
+
+
+class AnalysisRun(Contract):
+    id: UUID
+    createdAt: AnalysisTimestamp
+    measure: str = Field(min_length=1, max_length=120)
+    filter: str = Field(max_length=200)
+    settings: AnalysisSettings
+    evidence: list[AnalysisEvidence] = Field(max_length=24)
+    limitations: list[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(max_length=12)
+
+    @model_validator(mode="after")
+    def check_timestamp(self):
+        datetime.fromisoformat(self.createdAt)
+        return self
+
+
 MetricName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80, pattern=r"^[^\p{Cc}]+$")]
 MetricFormula = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300, pattern=r"^[^\p{Cc}]+$")]
 
@@ -149,6 +182,7 @@ class Draft(Contract):
     measure: int = Field(strict=True, ge=0)
     view: DashboardView | None = None
     metrics: DashboardMetrics | None = None
+    analysisHistory: list[AnalysisRun] | None = Field(default=None, max_length=10)
 
     @model_validator(mode="after")
     def check_measure(self):

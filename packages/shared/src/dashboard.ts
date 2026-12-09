@@ -28,6 +28,27 @@ export const datasetSchema = z.strictObject({
     && semantic.fields.every((field, index) => field.name === columns[index])), "Semantic fields must match dataset columns.");
 
 const columnIndex = z.number().int().min(0).max(29);
+export const analysisRunSchema = z.strictObject({
+  id: z.uuid(),
+  createdAt: z.iso.datetime(),
+  measure: z.string().min(1).max(120),
+  filter: z.string().max(200),
+  settings: z.strictObject({
+    measure: columnIndex,
+    date: columnIndex.nullish(),
+    compare: columnIndex.nullish(),
+    group: columnIndex.nullish(),
+    horizon: z.number().int().min(1).max(12),
+  }),
+  evidence: z.array(z.strictObject({
+    id: z.string().min(1).max(80),
+    label: z.string().min(1).max(160),
+    detail: z.string().min(1).max(600),
+  })).max(24),
+  limitations: z.array(z.string().min(1).max(500)).max(12),
+});
+export type AnalysisRun = z.infer<typeof analysisRunSchema>;
+
 const metricName = z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]+$/u);
 const formula = z.string().trim().min(1).max(300).regex(/^[^\p{Cc}]+$/u);
 export const calculatedColumnSchema = z.strictObject({ name: metricName, formula });
@@ -81,6 +102,7 @@ export const dashboardDraftSchema = z.strictObject({
   measure: z.number().int().nonnegative(),
   view: dashboardViewSchema.nullable().optional(),
   metrics: dashboardMetricsSchema.nullish(),
+  analysisHistory: z.array(analysisRunSchema).max(10).nullish(),
 }).refine(({ measure, dataset, view, metrics }) => {
   const columns = [...dataset.columns, ...(metrics?.columns.map(({ name }) => name) ?? [])];
   const count = columns.length;
