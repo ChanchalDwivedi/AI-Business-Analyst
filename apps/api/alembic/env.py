@@ -4,7 +4,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.pool import NullPool
 
 from app.db.base import Base
-from app.db import accounts, datasets, workspaces  # Register tables in Alembic metadata.
+from app.db import accounts, datasets, external_connections, workspaces  # Register tables in Alembic metadata.
 from app.db.session import CONNECT_TIMEOUT_SECONDS, get_database_url
 
 

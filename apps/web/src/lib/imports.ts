@@ -86,9 +86,18 @@ export async function importFile(file: File, report: (value: number) => void, sh
 
 export const listDatasets = (signal?: AbortSignal) => requestJson(datasets, savedListSchema, signal);
 export const openDataset = (id: string) => requestJson(`${datasets}/${id}`, datasetSchema);
-export const saveDataset = (id: string, dataset: Dataset, email: string) =>
+export const saveDataset = (id: string, dataset: Dataset, email: string, label?: string) =>
   requestJson(`${datasets}/${id}`, summarySchema, undefined, {
-    method: "PUT", body: dataset, headers: { "X-Analyst-Account": encodeURIComponent(email) },
+    method: "PUT", body: dataset, headers: {
+      "X-Analyst-Account": encodeURIComponent(email),
+      ...(label ? { "X-Analyst-Version-Label": encodeURIComponent(label) } : {}),
+    },
   });
+export const listDatasetVersions = (id: string, signal?: AbortSignal) =>
+  requestJson(`${datasets}/${id}/versions`, z.array(z.object({
+    id: z.uuid(), created_at: z.string(), label: z.string(),
+  })), signal);
+export const openDatasetVersion = (id: string, versionId: string) =>
+  requestJson(`${datasets}/${id}/versions/${versionId}`, datasetSchema);
 export const removeDataset = (id: string) =>
   requestJson(`${datasets}/${id}`, z.undefined(), undefined, { method: "DELETE" });

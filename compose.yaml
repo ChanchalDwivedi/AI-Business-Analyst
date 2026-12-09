@@ -63,6 +63,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      EXTERNAL_SQL_ALLOWED_TARGETS: ${EXTERNAL_SQL_ALLOWED_TARGETS:-}
+      EXTERNAL_SQL_SECRET_KEY: ${EXTERNAL_SQL_SECRET_KEY:-}
+      EXTERNAL_SQL_ALLOW_PLAINTEXT: ${EXTERNAL_SQL_ALLOW_PLAINTEXT:-}
+      EXTERNAL_SQL_CA_FILE: ${EXTERNAL_SQL_CA_FILE:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

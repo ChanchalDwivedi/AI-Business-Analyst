@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 export * from "./dashboard";
+export * from "./external-sql";
 
 export const API_PREFIX = "/api/v1";
 

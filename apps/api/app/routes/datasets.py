@@ -1,18 +1,18 @@
-from datetime import UTC, datetime
 from typing import Annotated
 from urllib.parse import unquote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import Field, ValidationError
-from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.postgresql import insert
+from pydantic import ValidationError
+from sqlalchemy import delete, select
 from sqlalchemy.engine import RowMapping
 from starlette.concurrency import run_in_threadpool
 
-from app.account_schemas import Contract, Dataset
-from app.db.accounts import accounts
-from app.db.datasets import datasets
+from app.account_schemas import Dataset
+from app.db.datasets import (
+    DatasetVersion, SavedDataset, dataset_versions, datasets, lock_account_for_writes,
+    upsert_dataset_in_transaction, version_scope,
+)
 from app.db.session import get_engine
 from app.errors import ApiError
 from app.request_body import read_bounded_body
@@ -20,13 +20,6 @@ from app.routes.account import AccountId, current_account, require_browser_write
 
 router = APIRouter(prefix="/datasets", tags=["datasets"])
 MAX_DATASET_BYTES = 3 * 1024 * 1024
-MAX_SAVED_DATASETS = 20
-
-
-class SavedDataset(Contract):
-    id: UUID
-    name: str
-    row_count: int = Field(ge=1)
 
 
 @router.get("")
@@ -54,29 +47,33 @@ def get_dataset(dataset_id: UUID, account_id: AccountId, response: Response) -> 
     return Dataset.model_validate(record)
 
 
-def upsert_dataset(account_id: UUID, dataset_id: UUID, dataset: Dataset) -> SavedDataset:
-    with get_engine().begin() as connection:
-        # Serialize saves per account so concurrent new datasets cannot exceed the quota.
-        account_exists = connection.scalar(select(accounts.c.id).where(accounts.c.id == account_id).with_for_update())
-        if account_exists is None:
-            raise ApiError(401, "authentication_required", "Sign in to continue.")
-        owned = datasets.c.account_id == account_id
-        exists = connection.scalar(select(datasets.c.id).where(owned, datasets.c.id == dataset_id)) is not None
-        if not exists and connection.scalar(select(func.count()).select_from(datasets).where(owned)) >= MAX_SAVED_DATASETS:
-            raise ApiError(409, "dataset_limit", f"Delete a saved dataset before adding another. The account limit is {MAX_SAVED_DATASETS}.")
+@router.get("/{dataset_id}/versions")
+def list_versions(dataset_id: UUID, account_id: AccountId, response: Response) -> list[DatasetVersion]:
+    with get_engine().connect() as connection:
+        versions = connection.execute(select(dataset_versions.c.id, dataset_versions.c.created_at, dataset_versions.c.label)
+            .where(*version_scope(account_id, dataset_id))
+            .order_by(dataset_versions.c.created_at.desc(), dataset_versions.c.id.desc())).mappings().all()
+    if not versions:
+        raise ApiError(404, "not_found", "Dataset not found.")
+    response.headers["Cache-Control"] = "no-store"
+    return [DatasetVersion.model_validate(version) for version in versions]
 
-        statement = insert(datasets).values(
-            account_id=account_id, id=dataset_id, name=dataset.name,
-            column_names=dataset.columns, rows=dataset.rows, updated_at=datetime.now(UTC),
-        )
-        record = connection.execute(statement.on_conflict_do_update(
-            index_elements=[datasets.c.account_id, datasets.c.id],
-            set_={
-                "name": statement.excluded.name, "column_names": statement.excluded.column_names,
-                "rows": statement.excluded.rows, "updated_at": statement.excluded.updated_at,
-            },
-        ).returning(datasets.c.id, datasets.c.name, datasets.c.row_count)).mappings().one()
-    return SavedDataset(**record)
+
+@router.get("/{dataset_id}/versions/{version_id}")
+def get_version(dataset_id: UUID, version_id: UUID, account_id: AccountId, response: Response) -> Dataset:
+    with get_engine().connect() as connection:
+        snapshot = connection.scalar(select(dataset_versions.c.snapshot)
+            .where(*version_scope(account_id, dataset_id), dataset_versions.c.id == version_id))
+    if snapshot is None:
+        raise ApiError(404, "not_found", "Dataset version not found.")
+    response.headers["Cache-Control"] = "no-store"
+    return Dataset.model_validate(snapshot)
+
+
+def upsert_dataset(account_id: UUID, dataset_id: UUID, dataset: Dataset, label: str | None = None) -> SavedDataset:
+    with get_engine().begin() as connection:
+        lock_account_for_writes(connection, account_id)
+        return upsert_dataset_in_transaction(connection, account_id, dataset_id, dataset, label)
 
 
 @router.put("/{dataset_id}", dependencies=[Depends(require_browser_write)])
@@ -96,7 +93,10 @@ async def save_dataset(
         "\0" in value for row in dataset.rows for value in row
     ):
         raise ApiError(422, "validation_error", "Remove NUL characters from the dataset and try again.")
-    result = await run_in_threadpool(upsert_dataset, account_id, dataset_id, dataset)
+    label = unquote(request.headers.get("X-Analyst-Version-Label", "")).strip() or None
+    if label is not None and (len(label) > 200 or any(not character.isprintable() for character in label)):
+        raise ApiError(422, "validation_error", "Use a version label of up to 200 printable characters.")
+    result = await run_in_threadpool(upsert_dataset, account_id, dataset_id, dataset, label)
     response.headers["Cache-Control"] = "no-store"
     return result
 

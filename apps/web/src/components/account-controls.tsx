@@ -68,6 +68,8 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
     await queryClient.cancelQueries({ queryKey: sessionKey });
     queryClient.removeQueries({ queryKey: accountDashboardKey });
     queryClient.removeQueries({ queryKey: ["account", "datasets"] });
+    queryClient.removeQueries({ queryKey: ["account", "external-connections"] });
+    queryClient.removeQueries({ queryKey: ["account", "external-sources"] });
     queryClient.removeQueries({ queryKey: ["workspaces"] });
     queryClient.setQueryData(sessionKey, nextSession);
     if (!preserveGuest || !readGuestDraft()) clearActiveDraft();

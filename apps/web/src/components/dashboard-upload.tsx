@@ -7,6 +7,8 @@ import { FileUp } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DashboardTheme, Dataset } from "@ai-business-analyst/shared";
 import { DashboardThemePicker } from "./dashboard-theme-picker";
+import { DatasetPreview } from "./dataset-preview";
+import { DataQualityReview } from "./data-quality-review";
 import { numericColumns, readDashboardTheme, rememberActiveDraft, rememberDashboardTheme } from "@/lib/dashboards";
 import { useBrowserReady } from "@/lib/use-browser-ready";
 import { sessionKey, useAccount } from "@/lib/account";
@@ -24,28 +26,6 @@ type Entry = {
   progress?: number;
   error?: string;
 };
-
-function DatasetPreview({ dataset }: { dataset: Dataset }) {
-  const numeric = new Set(numericColumns(dataset));
-  const types = dataset.columns.map((_, index) => {
-    if (numeric.has(index)) return "Number";
-    const values = dataset.rows.map((row) => row[index].trim()).filter(Boolean);
-    if (!values.length) return "Empty";
-    if (values.every((value) => /^(true|false)$/i.test(value))) return "Boolean";
-    if (values.every((value) => /^\d{4}-\d{2}-\d{2}$/.test(value)
-      && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value)) return "Date";
-    return "Text";
-  });
-  return <div className="table-scroll" role="region" aria-label="Dataset preview" tabIndex={0}>
-    <table>
-      <caption>First {Math.min(10, dataset.rows.length)} of {dataset.rows.length} rows · {dataset.columns.length} columns</caption>
-      <thead><tr>{dataset.columns.map((column, index) =>
-        <th scope="col" key={column}>{column}<small>{types[index]}</small></th>)}</tr></thead>
-      <tbody>{dataset.rows.slice(0, 10).map((row, index) =>
-        <tr key={index}>{row.map((cell, column) => <td key={column}>{cell || "—"}</td>)}</tr>)}</tbody>
-    </table>
-  </div>;
-}
 
 export function DashboardUpload() {
   const router = useRouter();
@@ -65,6 +45,11 @@ export function DashboardUpload() {
   const [notice, setNotice] = useState("");
   const current = entries.find(({ id, owner }) => id === selected && (!owner || owner === email));
   const dataset = current?.result?.dataset;
+  const [approved, setApproved] = useState<{ original: Dataset; selected: Dataset }>();
+  const seeded = useRef(new Set<string>());
+  const saveId = current?.sheet ? current.datasetIds?.get(current.sheet) ?? current.id : current?.id;
+  const savedId = current?.owner || saved.data?.some(({ id }) => id === saveId) ? saveId : undefined;
+  const dashboardDataset = approved && approved.original === dataset ? approved.selected : dataset;
   const pending = busy || entries.some(({ progress }) => progress !== undefined);
 
   function update(id: string, changes: Partial<Entry>) {
@@ -125,27 +110,25 @@ export function DashboardUpload() {
 
   function openSaved(id: string) {
     void run(async () => {
-      if (entries.some((entry) => entry.id === id && (!entry.owner || entry.owner === email))) {
-        setSelected(id);
-        return;
+      if (entries.length >= 5 && !entries.some((entry) => entry.id === id)) {
+        throw new Error("Remove a file before opening another dataset.");
       }
-      if (entries.length >= 5) throw new Error("Remove a file before opening another dataset.");
       const data = await openDataset(id);
       if (queryClient.getQueryData<SessionState>(sessionKey)?.account?.email !== email) return;
       const result = { dataset: data, sheets: [], details: "Saved to your account" };
-      setEntries((items) => [...items, { id, name: data.name, result, owner: email }]);
+      setEntries((items) => [...items.filter((item) => item.id !== id), { id, name: data.name, result, owner: email }]);
       setSelected(id);
     });
   }
 
   function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!dataset || pending) return;
+    if (!dashboardDataset || pending) return;
     try {
       rememberDashboardTheme(theme);
       rememberActiveDraft({
-        version: 1, id: crypto.randomUUID(), dataset, theme,
-        measure: numericColumns(dataset)[0] ?? 0,
+        version: 1, id: crypto.randomUUID(), dataset: dashboardDataset, theme,
+        measure: numericColumns(dashboardDataset)[0] ?? 0,
       }, email);
       router.push("/workspace");
     } catch {
@@ -171,7 +154,7 @@ export function DashboardUpload() {
           {entries.filter(({ owner }) => !owner || owner === email).map((entry) => <li key={entry.id}>
             <div>
               <button type="button" className="dashboard-secondary" aria-pressed={selected === entry.id}
-                onClick={() => setSelected(entry.id)} disabled={pending}>{entry.name}</button>
+                onClick={() => { if (entry.id !== selected) setApproved(undefined); setSelected(entry.id); }} disabled={pending}>{entry.name}</button>
               {entry.progress !== undefined && <label>{entry.progress < 100 ? "Reading or uploading" : "Processing"}
                 <progress max={100} value={entry.progress < 100 ? entry.progress : undefined} /></label>}
               {entry.error && <p role="alert">{entry.error}</p>}
@@ -196,8 +179,20 @@ export function DashboardUpload() {
         {dataset && <>
           <p>{current.result.details}</p>
           <DatasetPreview dataset={dataset} />
+          <DataQualityReview key={`${email ?? "guest"}-${saveId}-${current.sheet ?? ""}`} original={dataset} savedId={savedId} email={email}
+            onSelect={(selected) => setApproved({ original: dataset, selected })}
+            onSave={email && saveId ? async (cleaned, label) => {
+              const key = `${email}:${saveId}`;
+              if (!savedId && !seeded.current.has(key)) {
+                await saveDataset(saveId, dataset, email, "Original");
+                seeded.current.add(key);
+              }
+              await saveDataset(saveId, cleaned, email, label);
+              await queryClient.invalidateQueries({ queryKey: datasetKey });
+            } : undefined} />
+          {approved?.original === dataset && <p role="status">Dashboard generation will use the approved version.</p>}
           <div className="dashboard-actions">
-            {email ? <button type="button" className="dashboard-secondary" disabled={pending} onClick={() => void run(async () => {
+            {email ? approved?.original !== dataset && <button type="button" className="dashboard-secondary" disabled={pending} onClick={() => void run(async () => {
               const id = current.sheet ? current.datasetIds?.get(current.sheet) ?? current.id : current.id;
               await saveDataset(id, dataset, email);
               await queryClient.invalidateQueries({ queryKey: datasetKey });

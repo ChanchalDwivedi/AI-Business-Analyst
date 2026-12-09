@@ -132,6 +132,17 @@ async def suggest_charts(request: ChartRequest) -> ChartSuggestion:
             {"role": "user", "content": request.model_dump_json()},
         ],
     }
+    content = await request_ollama(url, payload)
+    try:
+        plan = ChartPlan.model_validate_json(content)
+    except ValidationError:
+        raise invalid_provider_response() from None
+    if any(chart.measure not in indexes for chart in plan.charts):
+        raise invalid_provider_response()
+    return ChartSuggestion(charts=plan.charts, message=suggestion_message(plan.charts, request.charts))
+
+
+async def request_ollama(url: str, payload: dict) -> str:
     try:
         async with asyncio.timeout(PROVIDER_TIMEOUT):
             async with AsyncClient(timeout=PROVIDER_TIMEOUT, trust_env=False) as client:
@@ -152,10 +163,6 @@ async def suggest_charts(request: ChartRequest) -> ChartSuggestion:
         raise ApiError(503, "ai_unavailable", "The local AI provider is unavailable.") from None
 
     try:
-        reply = OllamaReply.model_validate_json(body)
-        plan = ChartPlan.model_validate_json(reply.message.content)
+        return OllamaReply.model_validate_json(body).message.content
     except ValidationError:
-        raise invalid_provider_response() from None
-    if any(chart.measure not in indexes for chart in plan.charts):
-        raise invalid_provider_response()
-    return ChartSuggestion(charts=plan.charts, message=suggestion_message(plan.charts, request.charts))
+        raise ApiError(502, "ai_invalid_response", "The local AI provider returned an invalid response.") from None
