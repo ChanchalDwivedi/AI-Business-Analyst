@@ -31,11 +31,11 @@ function AccountConnections({ email }: { email: string }) {
   const sourceKey = ["account", "external-sources", email] as const;
   const connections = useQuery({ queryKey: connectionKey, queryFn: ({ signal }) => listConnections(signal), retry: false });
   const sources = useQuery({ queryKey: sourceKey, queryFn: ({ signal }) => listSources(signal), retry: false });
+  const [connectionId, setConnectionId] = useState("");
   const queryKey = ["account", "sql-query-history", email, connectionId] as const;
   const queryHistory = useQuery({ queryKey, queryFn: ({ signal }) => fetchQueryHistory(email, connectionId, signal), enabled: Boolean(connectionId), retry: false });
   const [editing, setEditing] = useState<SqlConnection>();
   const [engine, setEngine] = useState<SqlConnection["engine"]>("postgresql");
-  const [connectionId, setConnectionId] = useState("");
   const [catalog, setCatalog] = useState<SqlTable[]>();
   const [tableIndex, setTableIndex] = useState(-1);
   const [columns, setColumns] = useState<string[]>([]);
