@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { init, registerMap, use as registerCharts, type EChartsCoreOption } from "echarts/core";
 import { BarChart, CustomChart, FunnelChart, LineChart, PieChart, ScatterChart, type CustomSeriesOption } from "echarts/charts";
 import { GeoComponent, GridComponent, TooltipComponent } from "echarts/components";
@@ -17,6 +17,7 @@ type ChartProps = {
   colors: string[];
   ink: string;
   rule: string;
+  onPoint?: (index: number) => void;
 };
 
 const landMap = "natural-earth-land";
@@ -40,6 +41,15 @@ function loadMap() {
   return mapReady;
 }
 
+function geographicPoints(type: ChartType, labels: string[], values: number[], xValues?: number[]) {
+  return values.flatMap((value, index) => {
+    const x = xValues?.[index];
+    if (x === undefined || !Number.isFinite(x) || !Number.isFinite(value)) return [];
+    if (type === "map" && (Math.abs(x) > 180 || Math.abs(value) > 90)) return [];
+    return [{ name: labels[index], value: [x, value], sourceIndex: index }];
+  });
+}
+
 function chartOptions({ type, labels, values, xValues, colors, ink, rule }: ChartProps): EChartsCoreOption {
   const base = { animation: false, color: colors, tooltip: { trigger: "item", renderMode: "richText", confine: true } };
   const named = values.map((value, index) => ({ name: labels[index], value }));
@@ -54,15 +64,10 @@ function chartOptions({ type, labels, values, xValues, colors, ink, rule }: Char
       label: { show: false } }],
   };
 
-  const points = values.flatMap((value, index) => {
-    const x = xValues?.[index];
-    if (x === undefined || !Number.isFinite(x) || !Number.isFinite(value)) return [];
-    if (type === "map" && (Math.abs(x) > 180 || Math.abs(value) > 90)) return [];
-    return [{ name: labels[index], value: [x, value] }];
-  });
+  const points = type === "scatter" || type === "map" ? geographicPoints(type, labels, values, xValues) : [];
   if (type === "map") return {
     ...base,
-    geo: { map: landMap, silent: true, top: 9, bottom: 9, left: "center", right: "auto",
+    geo: { map: landMap, roam: true, scaleLimit: { min: 1, max: 10 }, top: 9, bottom: 9, left: "center", right: "auto",
       itemStyle: { areaColor: rule, borderColor: ink, borderWidth: 0.35 } },
     series: [{ type: "scatter", coordinateSystem: "geo", symbolSize: 9, data: points }],
   };
@@ -109,8 +114,15 @@ function chartOptions({ type, labels, values, xValues, colors, ink, rule }: Char
       showSymbol: true, areaStyle: type === "area" ? { opacity: 0.24 } : undefined }] };
 }
 
-export function DashboardChart({ type, labels, values, xValues, colors, ink, rule }: ChartProps) {
+export function DashboardChart({ type, labels, values, xValues, colors, ink, rule, onPoint }: ChartProps) {
   const element = useRef<HTMLDivElement>(null);
+  const pointHandler = useRef(onPoint);
+  const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = useState<{ type: ChartType; attempt: number; ready: boolean }>();
+  useEffect(() => {
+    pointHandler.current = onPoint;
+  }, [onPoint]);
+
   useEffect(() => {
     const node = element.current;
     if (!node) return;
@@ -121,20 +133,40 @@ export function DashboardChart({ type, labels, values, xValues, colors, ink, rul
       if (stopped || !node) return;
       chart = init(node);
       chart.setOption(chartOptions({ type, labels, values, xValues, colors, ink, rule }));
-      observer.observe(node);
-    }
-    if (type === "map") {
-      void loadMap().then(draw).catch(() => {
-        if (!stopped) node.textContent = "Geographic basemap unavailable.";
+      chart.on("click", (event) => {
+        if (event.componentType !== "series" || !Number.isInteger(event.dataIndex)) return;
+        const point = event.data;
+        const index = point && typeof point === "object" && "sourceIndex" in point
+          && typeof point.sourceIndex === "number" ? point.sourceIndex : event.dataIndex;
+        if (index >= 0 && index < values.length) pointHandler.current?.(index);
       });
-    } else draw();
+      observer.observe(node);
+      setStatus({ type, attempt, ready: true });
+    }
+    const prepare = type === "map" ? loadMap() : Promise.resolve();
+    void prepare.then(draw).catch(() => {
+      if (stopped) return;
+      observer.disconnect();
+      chart?.dispose();
+      chart = undefined;
+      setStatus({ type, attempt, ready: false });
+    });
     return () => {
       stopped = true;
       observer.disconnect();
       chart?.dispose();
       node.textContent = "";
     };
-  }, [type, labels, values, xValues, colors, ink, rule]);
+  }, [type, labels, values, xValues, colors, ink, rule, attempt]);
 
-  return <div ref={element} className="dashboard-chart" role="img" aria-label={type === "map" ? "Geographic coordinate map" : `${type} chart`} />;
+  const current = status?.type === type && status.attempt === attempt ? status : undefined;
+  return <>
+    <div ref={element} className="dashboard-chart" role="img"
+      aria-label={type === "map" ? "Geographic coordinate map" : `${type} chart`} />
+    {!current && <p role="status">{type === "map" ? "Loading geographic map…" : "Loading chart…"}</p>}
+    {current?.ready === false && <>
+      <p role="alert">{type === "map" ? "The geographic map could not be displayed." : "The chart could not be displayed."}</p>
+      <button type="button" className="dashboard-secondary" onClick={() => setAttempt((previous) => previous + 1)}>Retry chart</button>
+    </>}
+  </>;
 }

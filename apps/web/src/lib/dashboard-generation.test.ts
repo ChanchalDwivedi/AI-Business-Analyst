@@ -14,10 +14,10 @@ describe("dashboard generation", () => {
     expect(plan.charts.map(({ kind }) => kind)).toEqual(expect.arrayContaining(["line", "area", "bar", "pie", "histogram", "scatter", "map"]));
     expect(new Set(plan.charts.map(({ page }) => page)).size).toBe(4);
     expect(chartData(plan.charts.find(({ kind }) => kind === "line")!, dataset, dataset.rows)).toEqual({
-      labels: ["2026-01-01", "2026-02-01"], values: [15, 30],
+      labels: ["2026-01-01", "2026-02-01"], values: [15, 30], pointRows: [[1, 2], [0]],
     });
     expect(chartData(plan.charts.find(({ kind }) => kind === "map")!, dataset, dataset.rows)).toEqual({
-      labels: ["24", "34"], values: [11, 22], xValues: [24, 34],
+      labels: ["24", "34"], values: [11, 22], xValues: [24, 34], pointRows: [[0], [1]],
     });
     expect(dashboardDraftSchema.safeParse({
       version: 1, id: "f1f3734e-3ccf-45cb-97ec-e3f329c3721c", dataset, theme: plan.theme, measure: 2,
@@ -28,7 +28,7 @@ describe("dashboard generation", () => {
 
   it("retains legacy line behavior and rejects invalid proportions", () => {
     expect(chartData({ kind: "line", measure: 2 }, dataset, dataset.rows)).toEqual({
-      labels: ["1", "2", "3"], values: [30, 10, 20],
+      labels: ["1", "2", "3"], values: [30, 10, 20], pointRows: [[0], [1], [2]],
     });
     expect(chartData({ kind: "pie", measure: 2, x: 1 }, dataset, [["2026-01-01", "East", "-10"]]).values).toEqual([]);
   });

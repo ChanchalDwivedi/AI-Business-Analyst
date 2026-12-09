@@ -93,12 +93,31 @@ export const dashboardAiProposalSchema = z.strictObject({
   message: z.string().min(1).max(600),
 });
 
+export const filterRuleSchema = z.strictObject({
+  column: columnIndex,
+  values: z.array(z.string().max(2000)).min(1).max(30).optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+}).refine(({ values, from, to }) => values
+  ? from === undefined && to === undefined
+  : Boolean(from || to) && (!from || !to || from <= to), "Choose one filter type and valid bounds.");
+
+const filterRules = z.array(filterRuleSchema).max(10);
+export const dashboardFiltersSchema = z.strictObject({
+  global: filterRules,
+  charts: z.record(z.string().regex(/^(?:[0-9]|1[01])$/), filterRules),
+  cross: filterRuleSchema.nullish(),
+});
+export type FilterRule = z.infer<typeof filterRuleSchema>;
+export type DashboardFilters = z.infer<typeof dashboardFiltersSchema>;
+
 const dashboardViewSchema = z.strictObject({
   filter: z.string().max(200),
   sort: z.enum(["source", "ascending", "descending"]),
   sortColumn: columnIndex,
   layout: z.enum(["grid", "stack"]),
   charts: z.array(generatedChartSchema).max(12).nullish(),
+  filters: dashboardFiltersSchema.nullish(),
 });
 
 export const dashboardDraftSchema = z.strictObject({
@@ -113,7 +132,10 @@ export const dashboardDraftSchema = z.strictObject({
 }).refine(({ measure, dataset, view, metrics }) => {
   const columns = [...dataset.columns, ...(metrics?.columns.map(({ name }) => name) ?? [])];
   const count = columns.length;
+  const filters = view?.filters;
+  const rules = filters ? [...filters.global, ...Object.values(filters.charts).flat(), ...(filters.cross ? [filters.cross] : [])] : [];
   return count <= 30 && new Set(columns).size === count
+    && rules.every(({ column }) => column < count)
     && (metrics?.kpis.every(({ dateColumn }) => dateColumn == null || dateColumn < count) ?? true)
     && measure < count && (!view || (view.sortColumn < count &&
       (view.charts?.every((chart) => chart.measure < count && (chart.x == null || chart.x < count)) ?? true)));

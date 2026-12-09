@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -170,12 +170,51 @@ class DashboardChart(Contract):
     page: str | None = Field(default=None, min_length=1, max_length=80)
 
 
+FilterValue = Annotated[str, Field(max_length=2000)]
+FilterDate = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+ChartFilterIndex = Annotated[str, Field(pattern=r"^(?:[0-9]|1[01])$")]
+
+
+class FilterRule(Contract):
+    model_config = ConfigDict(serialize_by_alias=True)
+    column: ColumnIndex
+    values: list[FilterValue] | None = Field(default=None, min_length=1, max_length=30)
+    from_date: FilterDate | None = Field(default=None, alias="from")
+    to: FilterDate | None = None
+
+    @model_validator(mode="after")
+    def validate_kind(self):
+        for key in ("values", "from_date", "to"):
+            if key in self.model_fields_set and getattr(self, key) is None:
+                raise ValueError("Omit unused filter fields.")
+        if self.values is not None:
+            if self.from_date or self.to:
+                raise ValueError("Choose one filter type.")
+            return self
+        start = date.fromisoformat(self.from_date) if self.from_date else None
+        end = date.fromisoformat(self.to) if self.to else None
+        if (start is None and end is None) or (start and end and start > end):
+            raise ValueError("Choose valid date bounds.")
+        return self
+
+
+FilterRules = Annotated[list[FilterRule], Field(max_length=10)]
+
+
+class DashboardFilters(Contract):
+    model_config = ConfigDict(serialize_by_alias=True)
+    global_rules: FilterRules = Field(alias="global")
+    charts: dict[ChartFilterIndex, FilterRules] = Field(max_length=12)
+    cross: FilterRule | None = None
+
+
 class DashboardView(Contract):
     filter: str = Field(max_length=200)
     sort: Literal["source", "ascending", "descending"]
     sortColumn: ColumnIndex
     layout: Literal["grid", "stack"]
     charts: list[DashboardChart] | None = Field(default=None, max_length=12)
+    filters: DashboardFilters | None = None
 
 
 class Draft(Contract):
@@ -198,6 +237,13 @@ class Draft(Contract):
             raise ValueError("Dashboard columns must have unique names and fit within the 30-column limit.")
         if self.metrics and any(item.dateColumn is not None and item.dateColumn >= count for item in self.metrics.kpis):
             raise ValueError("Invalid KPI date column.")
+        filters = self.view.filters if self.view else None
+        if filters and (
+            any(rule.column >= count for rule in filters.global_rules)
+            or any(rule.column >= count for rules in filters.charts.values() for rule in rules)
+            or (filters.cross and filters.cross.column >= count)
+        ):
+            raise ValueError("Invalid filter column.")
         if self.measure >= count or (self.view and (
             self.view.sortColumn >= count
             or any(chart.measure >= count or (chart.x is not None and chart.x >= count) for chart in self.view.charts or [])

@@ -58,59 +58,65 @@ export function buildDashboardPlan(dataset: Dataset, theme: DashboardTheme) {
 }
 
 export function chartData(spec: DashboardChartSpec, dataset: Dataset, rows: string[][]): {
-  labels: string[]; values: number[]; xValues?: number[];
+  labels: string[]; values: number[]; xValues?: number[]; pointRows: number[][];
 } {
   if (spec.kind === "bar" && spec.x === spec.measure) {
-    const counts = new Map<string, number>();
-    for (const row of rows) {
+    const counts = new Map<string, number[]>();
+    for (const [index, row] of rows.entries()) {
       const category = row[spec.measure]?.trim();
-      if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
+      if (category) {
+        const members = counts.get(category) ?? [];
+        members.push(index);
+        counts.set(category, members);
+      }
     }
     const groups = [...counts].slice(0, 24);
-    return { labels: groups.map(([label]) => label), values: groups.map(([, value]) => value) };
+    return { labels: groups.map(([label]) => label), values: groups.map(([, members]) => members.length), pointRows: groups.map(([, members]) => members) };
   }
   const data = rows.flatMap((row, index) => {
     const value = numericValue(row[spec.measure] ?? "");
-    return value === undefined ? [] : [{ label: spec.x == null ? String(index + 1) : (row[spec.x] ?? "").trim(), value }];
+    return value === undefined ? [] : [{ label: spec.x == null ? String(index + 1) : (row[spec.x] ?? "").trim(), value, index }];
   });
   if (spec.kind === "scatter" || spec.kind === "map") {
-    const pairs = data.flatMap(({ label, value }) => {
+    const pairs = data.flatMap(({ label, value, index }) => {
       const x = numericValue(label);
-      return x === undefined || (spec.kind === "map" && (Math.abs(x) > 180 || Math.abs(value) > 90)) ? [] : [{ x, value }];
+      return x === undefined || (spec.kind === "map" && (Math.abs(x) > 180 || Math.abs(value) > 90)) ? [] : [{ x, value, index }];
     }).slice(0, 300);
-    return { labels: pairs.map(({ x }) => String(x)), values: pairs.map(({ value }) => value), xValues: pairs.map(({ x }) => x) };
+    return { labels: pairs.map(({ x }) => String(x)), values: pairs.map(({ value }) => value), xValues: pairs.map(({ x }) => x), pointRows: pairs.map(({ index }) => [index]) };
   }
   if (spec.kind === "histogram") {
-    if (!data.length) return { labels: [], values: [] };
+    if (!data.length) return { labels: [], values: [], pointRows: [] };
     const values = data.map(({ value }) => value);
     const lower = Math.min(...values);
     const upper = Math.max(...values);
-    if (lower === upper) return { labels: [String(lower)], values: [values.length] };
+    if (lower === upper) return { labels: [String(lower)], values: [values.length], pointRows: [data.map(({ index }) => index)] };
     const scale = Math.max(Math.abs(lower), Math.abs(upper));
     const start = lower / scale;
     const width = (upper / scale - start) / 6;
-    const bins = Array<number>(6).fill(0);
-    for (const value of values) bins[Math.min(5, Math.max(0, Math.floor((value / scale - start) / width)))]++;
-    return { labels: bins.map((_, index) => `${((start + width * index) * scale).toPrecision(5)} – ${((start + width * (index + 1)) * scale).toPrecision(5)}`), values: bins };
+    const bins = Array.from({ length: 6 }, () => [] as number[]);
+    for (const { value, index } of data) bins[Math.min(5, Math.max(0, Math.floor((value / scale - start) / width)))].push(index);
+    return { labels: bins.map((_, index) => `${((start + width * index) * scale).toPrecision(5)} – ${((start + width * (index + 1)) * scale).toPrecision(5)}`),
+      values: bins.map((bin) => bin.length), pointRows: bins };
   }
   if (spec.x == null) {
-    const values = data.slice(0, 24).map(({ value }) => value);
-    return { labels: values.map((_, index) => String(index + 1)), values };
+    const sample = data.slice(0, 24);
+    return { labels: sample.map((_, index) => String(index + 1)), values: sample.map(({ value }) => value), pointRows: sample.map(({ index }) => [index]) };
   }
   const temporal = (spec.kind === "line" || spec.kind === "area") && spec.x < dataset.columns.length;
   const proportions = spec.kind === "pie" || spec.kind === "donut" || spec.kind === "funnel";
-  if (proportions && data.some(({ value }) => value < 0)) return { labels: [], values: [] };
-  const groups = new Map<string, { sum: number; count: number }>();
-  for (const { label, value } of data) {
+  if (proportions && data.some(({ value }) => value < 0)) return { labels: [], values: [], pointRows: [] };
+  const groups = new Map<string, { sum: number; indexes: number[] }>();
+  for (const { label, value, index } of data) {
     if (!label) continue;
     const key = temporal && /^\d{4}-\d{2}-\d{2}/.test(label) ? label.slice(0, 10) : label;
-    const entry = groups.get(key) ?? { sum: 0, count: 0 };
-    entry.sum = temporal ? entry.sum * (entry.count / (entry.count + 1)) + value / (entry.count + 1) : entry.sum + value;
-    entry.count++;
+    const entry = groups.get(key) ?? { sum: 0, indexes: [] };
+    const count = entry.indexes.length;
+    entry.sum = temporal ? entry.sum * (count / (count + 1)) + value / (count + 1) : entry.sum + value;
+    entry.indexes.push(index);
     groups.set(key, entry);
   }
   const selected = [...groups].filter(([, { sum }]) => Number.isFinite(sum) && (!proportions || sum > 0));
   if (temporal) selected.sort(([a], [b]) => a.localeCompare(b));
   const bounded = temporal ? selected.slice(-24) : selected.slice(0, 24);
-  return { labels: bounded.map(([label]) => label), values: bounded.map(([, { sum }]) => sum) };
+  return { labels: bounded.map(([label]) => label), values: bounded.map(([, { sum }]) => sum), pointRows: bounded.map(([, { indexes }]) => indexes) };
 }
