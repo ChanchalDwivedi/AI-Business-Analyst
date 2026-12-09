@@ -23,6 +23,13 @@ export const sqlPreviewSchema = datasetSchema.safeExtend({
   rows: z.array(z.array(z.string().max(2000)).max(30)).max(10),
 });
 
+export const sqlQueryResultSchema = z.strictObject({
+  name: z.string(),
+  columns: z.array(z.string().min(1).max(120)).min(1).max(30),
+  rows: z.array(z.array(z.string().max(2000)).max(30)).max(3000),
+}).refine((value) => new Set(value.columns).size === value.columns.length
+  && value.rows.every((row) => row.length === value.columns.length));
+
 export const sqlSourceSchema = z.strictObject({
   id: z.uuid(), name: z.string(), connection_id: z.uuid(),
 });
@@ -31,3 +38,4 @@ export type SqlConnection = z.infer<typeof sqlConnectionSchema>;
 export type SqlConnectionInput = Omit<SqlConnection, "id"> & { password: string };
 export type SqlTable = z.infer<typeof sqlCatalogSchema>[number];
 export type SqlSelection = { schema_name: string; table: string; columns: string[]; limit: number };
+export type SqlQueryResult = z.infer<typeof sqlQueryResultSchema>;

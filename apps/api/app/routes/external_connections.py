@@ -1,15 +1,20 @@
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 from urllib.parse import unquote
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field, ValidationError
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import RowMapping
 from starlette.concurrency import run_in_threadpool
 
 from app import external_connection_store as store
 from app import external_sql as sql
 from app.account_schemas import Contract, Dataset
+from app.db.external_connections import query_history
+from app.db.session import get_engine
 from app.errors import ApiError
 from app.request_body import read_bounded_body
 from app.routes.account import AccountId, current_account, require_browser_write
@@ -51,6 +56,12 @@ class SqlRelation(Contract):
     name: str
     kind: Literal["table", "view"]
     columns: list[str]
+
+
+class QueryHistoryEntry(Contract):
+    id: UUID
+    query: str
+    createdAt: str
 
 
 async def parse_input[T: Contract](request: Request, model: type[T]) -> T:
@@ -122,6 +133,40 @@ async def preview(connection_id: UUID, request: Request, owner: WriteOwner, resp
     config = await run_in_threadpool(store.get_connection, owner, connection_id)
     no_store(response)
     return SqlPreview.model_validate(await run_in_threadpool(sql.preview_dataset, config, selection))
+
+
+@router.get("/{connection_id}/query-history")
+def get_query_history(connection_id: UUID, owner: AccountId, response: Response) -> list[QueryHistoryEntry]:
+    with get_engine().connect() as connection:
+        rows = connection.execute(select(query_history.c.id, query_history.c.query, query_history.c.created_at)
+            .where(query_history.c.account_id == owner, query_history.c.connection_id == connection_id)
+            .order_by(query_history.c.created_at.desc(), query_history.c.id.desc()).limit(50)).mappings().all()
+    no_store(response)
+    return [QueryHistoryEntry(id=row["id"], query=row["query"], createdAt=row["created_at"].isoformat()) for row in rows]
+
+
+def save_query_history(owner: UUID, connection_id: UUID, query: str) -> None:
+    with get_engine().begin() as connection:
+        connection.execute(insert(query_history).values(
+            account_id=owner, id=uuid4(), connection_id=connection_id, query=query, created_at=datetime.now(UTC),
+        ))
+        expired = select(query_history.c.id).where(
+            query_history.c.account_id == owner, query_history.c.connection_id == connection_id,
+        ).order_by(query_history.c.created_at.desc(), query_history.c.id.desc()).offset(100)
+        connection.execute(delete(query_history).where(
+            query_history.c.account_id == owner, query_history.c.connection_id == connection_id,
+            query_history.c.id.in_(expired),
+        ))
+
+
+@router.post("/{connection_id}/query", dependencies=write)
+async def run_saved_query(connection_id: UUID, request: Request, owner: WriteOwner, response: Response) -> sql.QueryResult:
+    query_request = await parse_input(request, sql.QueryInput)
+    config = await run_in_threadpool(store.get_connection, owner, connection_id)
+    dataset = await run_in_threadpool(sql.run_query, config, query_request)
+    await run_in_threadpool(save_query_history, owner, connection_id, query_request.query)
+    no_store(response)
+    return dataset
 
 
 @router.post("/{connection_id}/import", status_code=201, dependencies=write)
