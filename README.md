@@ -28,6 +28,8 @@ The [accounts and workspaces guide](docs/Accounts-and-Workspaces.md) covers prof
 
 [Dataset profiling](docs/Dataset-Profiling.md) infers field meanings and roles, supports corrections, and offers optional local AI explanations.
 
+[Dashboard metrics](docs/Dashboard-Metrics.md) supports KPI suggestions, calculated columns, formulas, and period comparisons.
+
 The workspace, data upload, dashboard library, and settings pages share a responsive [light and dark design system](docs/Design-System.md). Guests start with their device theme and can save a different choice in the browser. Additional data sources and AI-assisted dashboard generation are planned.
 
 ## Development checks

@@ -28,6 +28,32 @@ export const datasetSchema = z.strictObject({
     && semantic.fields.every((field, index) => field.name === columns[index])), "Semantic fields must match dataset columns.");
 
 const columnIndex = z.number().int().min(0).max(29);
+const metricName = z.string().trim().min(1).max(80).regex(/^[^\p{Cc}]+$/u);
+const formula = z.string().trim().min(1).max(300).regex(/^[^\p{Cc}]+$/u);
+export const calculatedColumnSchema = z.strictObject({ name: metricName, formula });
+export const metricDefinitionSchema = z.strictObject({
+  name: metricName,
+  description: z.string().max(240).regex(/^[^\p{Cc}]*$/u),
+  formula,
+  dateColumn: columnIndex.nullish(),
+  period: z.enum(["month", "quarter", "year"]).nullish(),
+  comparison: z.enum(["change", "growth"]).nullish(),
+}).refine(({ dateColumn, period, comparison }) =>
+  dateColumn == null ? period == null && comparison == null : period != null && comparison != null,
+  "A period comparison requires a date column, period, and comparison type.");
+
+export const dashboardMetricsSchema = z.strictObject({
+  columns: z.array(calculatedColumnSchema).max(8),
+  kpis: z.array(metricDefinitionSchema).max(8),
+}).refine(({ columns, kpis }) =>
+  new Set(columns.map(({ name }) => name)).size === columns.length
+  && new Set(kpis.map(({ name }) => name)).size === kpis.length,
+  "Calculated columns and KPIs each require unique names.");
+
+export type MetricDefinition = z.infer<typeof metricDefinitionSchema>;
+export type CalculatedColumn = z.infer<typeof calculatedColumnSchema>;
+export type DashboardMetrics = z.infer<typeof dashboardMetricsSchema>;
+
 const dashboardChartSchema = z.strictObject({
   kind: z.enum(["line", "bar"]),
   measure: columnIndex,
@@ -54,10 +80,14 @@ export const dashboardDraftSchema = z.strictObject({
   theme: dashboardThemeSchema,
   measure: z.number().int().nonnegative(),
   view: dashboardViewSchema.nullable().optional(),
-}).refine(({ measure, dataset, view }) => {
-  const count = dataset.columns.length;
-  return measure < count && (!view || (view.sortColumn < count &&
-    (view.charts?.every((chart) => chart.measure < count) ?? true)));
+  metrics: dashboardMetricsSchema.nullish(),
+}).refine(({ measure, dataset, view, metrics }) => {
+  const columns = [...dataset.columns, ...(metrics?.columns.map(({ name }) => name) ?? [])];
+  const count = columns.length;
+  return count <= 30 && new Set(columns).size === count
+    && (metrics?.kpis.every(({ dateColumn }) => dateColumn == null || dateColumn < count) ?? true)
+    && measure < count && (!view || (view.sortColumn < count &&
+      (view.charts?.every((chart) => chart.measure < count) ?? true)));
 });
 
 export type DashboardTheme = z.infer<typeof dashboardThemeSchema>;

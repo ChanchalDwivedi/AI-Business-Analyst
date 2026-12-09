@@ -92,6 +92,40 @@ class Dataset(Contract):
 
 
 ColumnIndex = Annotated[int, Field(strict=True, ge=0, le=29)]
+MetricName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80, pattern=r"^[^\p{Cc}]+$")]
+MetricFormula = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300, pattern=r"^[^\p{Cc}]+$")]
+
+
+class CalculatedColumn(Contract):
+    name: MetricName
+    formula: MetricFormula
+
+
+class MetricDefinition(CalculatedColumn):
+    description: Annotated[str, StringConstraints(max_length=240, pattern=r"^[^\p{Cc}]*$")]
+    dateColumn: ColumnIndex | None = None
+    period: Literal["month", "quarter", "year"] | None = None
+    comparison: Literal["change", "growth"] | None = None
+
+    @model_validator(mode="after")
+    def check_period(self):
+        provided = (self.dateColumn is not None, self.period is not None, self.comparison is not None)
+        if any(provided) and not all(provided):
+            raise ValueError("A period comparison requires a date column, period, and comparison type.")
+        return self
+
+
+class DashboardMetrics(Contract):
+    columns: list[CalculatedColumn] = Field(max_length=8)
+    kpis: list[MetricDefinition] = Field(max_length=8)
+
+    @model_validator(mode="after")
+    def check_names(self):
+        if len({item.name for item in self.kpis}) != len(self.kpis):
+            raise ValueError("KPI names must be unique.")
+        if len({item.name for item in self.columns}) != len(self.columns):
+            raise ValueError("Calculated column names must be unique.")
+        return self
 
 
 class DashboardChart(Contract):
@@ -114,10 +148,18 @@ class Draft(Contract):
     theme: Theme
     measure: int = Field(strict=True, ge=0)
     view: DashboardView | None = None
+    metrics: DashboardMetrics | None = None
 
     @model_validator(mode="after")
     def check_measure(self):
-        count = len(self.dataset.columns)
+        columns = list(self.dataset.columns)
+        if self.metrics:
+            columns.extend(item.name for item in self.metrics.columns)
+        count = len(columns)
+        if count > 30 or len(set(columns)) != count:
+            raise ValueError("Dashboard columns must have unique names and fit within the 30-column limit.")
+        if self.metrics and any(item.dateColumn is not None and item.dateColumn >= count for item in self.metrics.kpis):
+            raise ValueError("Invalid KPI date column.")
         if self.measure >= count or (self.view and (
             self.view.sortColumn >= count
             or any(chart.measure >= count for chart in self.view.charts or [])

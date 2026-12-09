@@ -16,11 +16,14 @@ import { openWorkspaceDashboard, saveWorkspaceDashboard, useWorkspaces, workspac
 import type { Workspace } from "@ai-business-analyst/shared";
 import { AccountControls } from "./account-controls";
 import { DashboardAi } from "./dashboard-ai";
+import { MetricEditor, type MetricSettings } from "./metric-editor";
+import { calculateMetric, materializeColumns } from "@/lib/metrics";
 
 const Chart = dynamic(() => import("./dashboard-charts").then((module) => module.DashboardChart), { ssr: false });
 const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const sections = ["Overview", "Charts", "Data"] as const;
 const defaultView: DashboardView = { filter: "", sort: "source", sortColumn: 0, layout: "grid" };
+const emptyMetrics: MetricSettings = { kpis: [], columns: [] };
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 type RestrictedAction = "save" | "pdf" | "html";
 
@@ -76,7 +79,12 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   const workspaces = useWorkspaces();
   const writeableSpaces = workspaces.data?.filter((item) => item.role !== "viewer") ?? [];
   const canEdit = !workspace || workspace.role !== "viewer";
-  const { dataset, measure, theme, view = defaultView } = draft;
+  const { dataset: original, measure, theme, view = defaultView } = draft;
+  const metrics = draft.metrics ?? emptyMetrics;
+  const dataset = useMemo(() => {
+    try { return materializeColumns(original, metrics.columns); }
+    catch { return original; }
+  }, [original, metrics.columns]);
   const { filter, sort, sortColumn, layout, charts: customCharts } = view ?? defaultView;
   const current = dashboardThemes[theme];
   const numeric = useMemo(() => numericColumns(dataset), [dataset]);
@@ -114,6 +122,10 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
       average: values.length && Number.isFinite(total) ? formatter.format(total / values.length) : "—",
     };
   }, [rows, measure, numeric]);
+  const metricValues = useMemo(() => metrics.kpis.map((metric) => {
+    try { return calculateMetric(dataset, rows, metric); }
+    catch { return null; }
+  }), [dataset, rows, metrics.kpis]);
 
   useEffect(() => {
     if (restrictedAction && !authDialog.current?.open) authDialog.current?.showModal();
@@ -147,6 +159,14 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
 
   function updateView(changes: Partial<DashboardView>) {
     update({ ...draft, view: { ...(view ?? defaultView), ...changes } });
+  }
+
+  function updateMetrics(next: MetricSettings) {
+    const count = original.columns.length + next.columns.length;
+    if (measure >= count || sortColumn >= count || customCharts?.some((chart) => chart.measure >= count)) {
+      throw new Error("Change any charts, the KPI measure, or sort column that uses this calculated column first.");
+    }
+    update({ ...draft, metrics: next });
   }
 
   async function save(target?: string) {
@@ -264,6 +284,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
       {message && <p className="feedback" data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>}
       {canEdit && <DashboardAi columns={dataset.columns} numeric={numeric}
         charts={chartSpecs} onApply={(charts) => updateView({ charts })} />}
+      {canEdit && <MetricEditor original={original} dataset={dataset} settings={metrics} onChange={updateMetrics} />}
       <div className="live-dashboard" data-dashboard-theme={theme} data-rail-collapsed={collapsed}>
         <aside className="live-dashboard-rail">
           <button type="button" className="live-rail-toggle" aria-expanded={!collapsed}
@@ -288,6 +309,15 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
               [numeric.includes(measure) ? `Average · ${dataset.columns[measure]}` : "Average", summary.average],
             ].map(([label, value]) => <div className="live-dashboard-panel" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
+          {metrics.kpis.length > 0 && <dl className="live-dashboard-kpis" aria-label="Custom KPIs">
+            {metrics.kpis.map((metric, index) => <div className="live-dashboard-panel metric-result" key={metric.name}>
+              <dt>{metric.name}</dt>
+              <dd>{metricValues[index] === null ? "—" : formatter.format(metricValues[index]) + (metric.comparison === "growth" ? "%" : "")}</dd>
+              {metric.description && <p>{metric.description}</p>}
+              <p><code>{metric.formula}</code></p>
+              {metric.period && <p>Latest {metric.period} versus the previous {metric.period} · {metric.comparison}</p>}
+            </div>)}
+          </dl>}
           <section id={componentId("Charts")} className="live-dashboard-charts">
             <div className="live-dashboard-section-title">
               <h3>Charts</h3>
