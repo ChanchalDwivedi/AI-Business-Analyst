@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "./theme.css";
 @import "./controls.css";
+@import "./dashboards.css";
+@import "./workspaces.css";
 
 :root {
   --font-body: "DM Sans Variable", system-ui, sans-serif;
@@ -278,7 +280,7 @@ body {
   .navigation {
     display: grid;
     gap: 0.24rem;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 0.2rem 0.65rem 0.65rem;
     border: 0;
     border-bottom: 1px solid var(--border);

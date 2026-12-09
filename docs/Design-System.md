@@ -25,4 +25,4 @@ Use the supplied secondary and muted shades as palette values. Use `--supporting
 
 The header and Settings both update the browser preference. Before an explicit choice, guests follow the operating system theme, with light as the default when no dark preference is reported. The document applies the resolved theme before React hydration. Explicit browser choices stay synchronized across tabs. The theme respects reduced-motion preferences.
 
-Server-side account preference storage depends on registered-user sessions. Once accounts exist, read the preference from the authenticated account and persist changes against that account. Browser storage serves guest preferences and can supply a default when an account has no saved choice.
+Sign in from Settings to sync the website theme. The authenticated account preference takes precedence over the browser choice after the session loads. Guest preferences remain in the browser and provide the fallback for accounts without a saved choice. Signing out restores the guest preference.

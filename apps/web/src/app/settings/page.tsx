@@ -1,5 +1,6 @@
 import { AppearanceControls } from "@/components/appearance-controls";
 import { ContentPanel, PageFrame } from "@/components/page-frame";
+import { AccountControls } from "@/components/account-controls";
 
 export const metadata = { title: "Settings" };
 
@@ -8,8 +9,8 @@ export default function SettingsPage() {
     <PageFrame title="Settings">
       <ContentPanel title="Appearance">
         <AppearanceControls />
-        <p className="panel-note">Your theme is saved in this browser.</p>
       </ContentPanel>
+      <AccountControls />
     </PageFrame>
   );
 }

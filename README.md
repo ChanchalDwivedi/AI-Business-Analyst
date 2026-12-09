@@ -14,7 +14,13 @@ Open [the workspace](http://localhost:3000/workspace). The gateway uses `APP_POR
 
 ## Project status
 
-The workspace, data upload, dashboard library, and settings pages share a responsive [light and dark design system](docs/Design-System.md). Guests start with their device theme and can save a different choice in the browser. Navigation and service readiness are live. File ingestion, dashboard generation and saving, and user accounts are planned.
+The [dashboard theme workflow](docs/Dashboard-Themes.md) supports CSV dashboards and eight visual presets. Guests can edit their temporary dashboards, use the local chart assistant, and download PNG images. Sign in to transfer the dashboard to your account or download PDF or HTML snapshots. [Guest dashboards and local AI setup](docs/Guest-Dashboards.md)
+
+The [accounts and workspaces guide](docs/Accounts-and-Workspaces.md) covers profile settings, password recovery, shared dashboards, and Admin, Editor, and Viewer access.
+
+[File imports](docs/File-Imports.md) support CSV, TSV, Excel and PDF, with per-file previews and private account dataset storage.
+
+The workspace, data upload, dashboard library, and settings pages share a responsive [light and dark design system](docs/Design-System.md). Guests start with their device theme and can save a different choice in the browser. Additional data sources and AI-assisted dashboard generation are planned.
 
 ## Development checks
 

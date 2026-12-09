@@ -1,6 +1,31 @@
 import * as z from "zod";
 
+export * from "./dashboard";
+
 export const API_PREFIX = "/api/v1";
+
+export const accountAppearanceSchema = z.enum(["light", "dark"]);
+export const sessionSchema = z.strictObject({
+  account: z.strictObject({
+    email: z.string(),
+    appearance: accountAppearanceSchema.nullable(),
+    display_name: z.string().nullable(),
+  }).nullable(),
+});
+export type SessionState = z.infer<typeof sessionSchema>;
+
+export const workspaceRoleSchema = z.enum(["admin", "editor", "viewer"]);
+export const workspaceSchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string(),
+  role: workspaceRoleSchema,
+});
+export const workspaceMemberSchema = z.strictObject({
+  email: z.string(),
+  role: workspaceRoleSchema,
+});
+export type Workspace = z.infer<typeof workspaceSchema>;
+export type WorkspaceRole = z.infer<typeof workspaceRoleSchema>;
 
 export const HEALTH_ENDPOINTS = {
   live: `${API_PREFIX}/health/live`,

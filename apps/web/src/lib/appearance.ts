@@ -17,18 +17,27 @@ function applyAppearance(appearance: Appearance, animate = false) {
 export const useAppearance = create<{
   appearance: Appearance;
   preference?: Appearance;
+  accountAppearance: Appearance | null;
+  setAccountAppearance: (value: Appearance | null, animate?: boolean) => void;
   synchronize: (preference: Appearance | undefined, system: Appearance) => void;
   setAppearance: (appearance: Appearance) => void;
-}>((set) => ({
+}>((set, get) => ({
   appearance: "light",
+  accountAppearance: null,
+  setAccountAppearance(value, animate = false) {
+    const appearance = value ?? get().preference ?? (matchMedia(darkAppearanceQuery).matches ? "dark" : "light");
+    applyAppearance(appearance, animate);
+    set({ accountAppearance: value, appearance });
+  },
   synchronize(preference, system) {
-    const appearance = preference ?? system;
+    const appearance = get().accountAppearance ?? preference ?? system;
     applyAppearance(appearance);
     set({ appearance, preference });
   },
   setAppearance(appearance) {
-    applyAppearance(appearance, true);
-    set({ appearance, preference: appearance });
+    const next = get().accountAppearance ?? appearance;
+    applyAppearance(next, true);
+    set({ appearance: next, preference: appearance });
     try {
       localStorage.setItem(appearanceStorageKey, appearance);
     } catch {

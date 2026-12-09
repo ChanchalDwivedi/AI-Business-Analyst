@@ -14,7 +14,7 @@ The [technology stack](../doc/TECH_STACK.md) governs implementation. The first b
 
 ## Request flow
 
-The browser connects to Caddy over the local loopback interface. Caddy forwards requests to Next.js, which forwards `/api/*` on the same origin to FastAPI. The API connects to PostgreSQL and the worker uses Redis. Only Caddy publishes a host port in Compose.
+The browser connects to Caddy over the local loopback interface. Caddy forwards requests to Next.js, which forwards `/api/*` on the same origin to FastAPI. The API connects to PostgreSQL and the worker uses Redis. Compose publishes the gateway and the local Mailpit inbox on loopback.
 
 Compose waits for PostgreSQL before running `alembic upgrade head`. The first migration establishes the revision history. Add application tables through further migrations when their ownership and access requirements are defined.
 
@@ -31,13 +31,25 @@ API errors use the envelope `{"error":{"code":"STRING","message":"STRING","reque
 
 The interactive Swagger page loads its viewer assets from a public CDN. The application and OpenAPI JSON are accessible locally.
 
+## Accounts, preferences, and exports
+
+- `/api/v1/account` returns the current session. The register, login, and logout operations issue and revoke server-managed sessions. PostgreSQL stores Argon2id password hashes and digests of expiring session tokens.
+- `PUT /api/v1/account/appearance` persists the authenticated account's website theme.
+- `PUT /api/v1/account/profile` updates the authenticated account's display name. Recovery, reset, and session revocation also use the account API. PostgreSQL stores only recovery-token digests, and successful resets revoke the account's sessions.
+- `/api/v1/workspaces` scopes workspace membership and shared dashboard operations to the authenticated account's role. Shared dashboards are stored separately from private account dashboards.
+- `/api/v1/dashboards` lists account dashboards. The dashboard ID routes open, save or delete only within the signed-in account. An account can save up to 20 dashboards.
+- `POST /api/v1/dashboards/export/{format}` validates a bounded PNG snapshot and returns an authenticated PDF or HTML download. The response embeds the snapshot so the chosen theme remains intact.
+- Guest dashboards use expiring browser session storage. Account registration and sign-in can transfer the active snapshot through the authenticated dashboard save route. The snapshot includes the theme, applied chart configuration, filter, sort order, and layout.
+- `POST /api/v1/dashboard-ai` accepts bounded chart requests with numeric column metadata. Ollama returns a structured chart proposal. The browser applies approved changes and computes values from the dataset.
+- Run the local Compose gateway on loopback. It defaults to HTTP for development. Set `SESSION_COOKIE_SECURE=true` under HTTPS for deployment. Keep the write routes same-origin.
+
 ## Batch handoff
 
 - Frontend owns the four page shells, navigation, theme preference, and the browser API client. The page shells use empty states until the corresponding backend operations exist.
 - Backend owns the versioned health routes, request IDs, and error format. It coordinates contract changes with Frontend and updates the shared package.
 - Database owns connection settings and schema revisions. Tests that use PostgreSQL require a dedicated database supplied through `TEST_DATABASE_URL`.
-- BA will add analytical data and AI workflows once ingestion and calculations are available.
-- Security reviews settings, API boundaries, and regression coverage. Account permissions and guest-session tests follow when those features are implemented.
+- BA owns chart proposals and analytical workflows. Dashboard charts use values calculated from the uploaded CSV.
+- Security reviews settings, API boundaries, account permissions, guest expiry and dashboard transfer.
 - The Main Agent reviews cross-module changes and integration checks before approving a batch. See the [shared handoff rules](Rules/Shared.md).
 
 ## Back up and restore PostgreSQL

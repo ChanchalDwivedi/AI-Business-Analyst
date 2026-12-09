@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useAppearance } from "@/lib/appearance";
+import { useAccount, useWebsiteTheme } from "@/lib/account";
 
 const options = [
   { value: "light", label: "Light", Icon: Sun },
@@ -9,11 +9,12 @@ const options = [
 ] as const;
 
 export function AppearanceControls() {
-  const appearance = useAppearance((store) => store.appearance);
-  const setAppearance = useAppearance((store) => store.setAppearance);
+  const { appearance, setAppearance, error, pending } = useWebsiteTheme();
+  const account = useAccount().data?.account;
 
   return (
-    <fieldset className="appearance-options">
+    <>
+    <fieldset className="appearance-options" disabled={pending}>
       <legend className="sr-only">Color theme</legend>
       {options.map(({ value, label, Icon }) => (
         <label key={value} className="appearance-choice">
@@ -29,5 +30,8 @@ export function AppearanceControls() {
         </label>
       ))}
     </fieldset>
+    <p className="panel-note">{account ? "Theme choices are saved to your account." : "Your theme is saved in this browser."}</p>
+    {error && <p className="feedback" data-tone="error" role="alert">{error.message}</p>}
+    </>
   );
 }

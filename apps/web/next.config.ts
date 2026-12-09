@@ -8,6 +8,7 @@ const config: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: root,
   turbopack: { root },
+  experimental: { proxyTimeout: 55_000 },
   transpilePackages: ["@ai-business-analyst/shared"],
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];

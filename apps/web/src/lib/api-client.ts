@@ -17,8 +17,9 @@ export async function requestJson<T>(
   path: `/api/${string}`,
   schema: ZodType<T>,
   signal?: AbortSignal,
+  options?: { method: "POST" | "PUT" | "DELETE"; body?: unknown; timeoutMs?: number; headers?: Record<string, string> },
 ): Promise<T> {
-  const timeout = AbortSignal.timeout(5_000);
+  const timeout = AbortSignal.timeout(options?.timeoutMs ?? 5_000);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let response: Response;
   let payload: unknown;
@@ -26,7 +27,13 @@ export async function requestJson<T>(
   try {
     response = await fetch(path, {
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      method: options?.method,
+      headers: options ? {
+        Accept: "application/json", "X-Analyst-Write": "1",
+        ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...options.headers,
+      } : { Accept: "application/json" },
+      body: options?.body === undefined ? undefined : JSON.stringify(options.body),
       signal: requestSignal,
     });
     if (response.headers.get("content-type")?.includes("application/json")) {

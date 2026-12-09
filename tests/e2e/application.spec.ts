@@ -4,11 +4,11 @@ test("opens all four pages and keeps the selected navigation in sync", async ({ 
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard workspace" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Workspace" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Workspace", exact: true })).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "Go to data upload" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Data upload" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Data upload" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("list", { name: "Planned file formats" })).toContainText("Excel");
+  await expect(page.getByLabel("Select files")).toBeVisible();
   await nav.getByRole("link", { name: "Dashboard library" }).click();
   await expect(page.getByRole("heading", { name: "No saved dashboards yet" })).toBeVisible();
   await page.getByRole("link", { name: "Open workspace" }).click();

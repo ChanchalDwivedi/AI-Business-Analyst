@@ -26,6 +26,7 @@ jobs:
       - run: npm run test:e2e
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+          PLAYWRIGHT_MAILPIT_URL: http://127.0.0.1:8025
       - if: failure()
         run: docker compose logs
         env:

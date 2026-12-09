@@ -1,0 +1,341 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { Download, PanelLeftClose, PanelLeftOpen, Save } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
+import type { DashboardChartSpec, DashboardDraft, DashboardTheme, DashboardView } from "@ai-business-analyst/shared";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ContentPanel } from "./page-frame";
+import { ActionLink } from "./ui/action-link";
+import { activeDraftExpiry, dashboardThemes, numericColumns, numericValue, readActiveDraft, readWorkspaceDashboard, rememberActiveDraft } from "@/lib/dashboards";
+import { useBrowserReady } from "@/lib/use-browser-ready";
+import { accountDashboardKey, useAccount } from "@/lib/account";
+import { exportAccountDashboard, saveAccountDashboard } from "@/lib/account-dashboards";
+import { openWorkspaceDashboard, saveWorkspaceDashboard, useWorkspaces, workspaceKey } from "@/lib/workspaces";
+import type { Workspace } from "@ai-business-analyst/shared";
+import { AccountControls } from "./account-controls";
+import { DashboardAi } from "./dashboard-ai";
+
+const Chart = dynamic(() => import("./dashboard-charts").then((module) => module.DashboardChart), { ssr: false });
+const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const sections = ["Overview", "Charts", "Data"] as const;
+const defaultView: DashboardView = { filter: "", sort: "source", sortColumn: 0, layout: "grid" };
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+type RestrictedAction = "save" | "pdf" | "html";
+
+export function DashboardWorkspace() {
+  const account = useAccount().data?.account;
+  const ready = useBrowserReady();
+  const [expiredDraft, expireDraft] = useState<string>();
+  const shared = ready ? readWorkspaceDashboard(account?.email) : null;
+  const draft = ready && !shared ? readActiveDraft(account?.email) : null;
+  if (shared) return <SharedDashboard key={shared.dashboardId} {...shared} />;
+  if (expiredDraft && (!draft || draft.id === expiredDraft)) {
+    return <ContentPanel title="Temporary dashboard expired"><ActionLink href="/data-upload">Upload a dataset</ActionLink></ContentPanel>;
+  }
+  if (!draft) {
+    return <ContentPanel title="Start with a dataset"><ActionLink href="/data-upload">Go to data upload</ActionLink></ContentPanel>;
+  }
+  return <ActiveDashboard key={draft.id} initialDraft={draft} onExpire={expireDraft} />;
+}
+
+function SharedDashboard({ workspaceId, dashboardId, email }: {workspaceId: string; dashboardId: string; email: string}) {
+  const workspaces = useWorkspaces();
+  const workspace = workspaces.data?.find((item) => item.id === workspaceId);
+  const snapshot = useQuery({
+    queryKey: [...workspaceKey, email, workspaceId, "dashboard", dashboardId],
+    queryFn: ({ signal }) => openWorkspaceDashboard(workspaceId, dashboardId, signal),
+    retry: false,
+    enabled: Boolean(workspace),
+  });
+  if (workspaces.isPending || (workspace && snapshot.isPending)) return <p role="status">Loading shared dashboard…</p>;
+  if (workspaces.isError || snapshot.isError || !workspace || !snapshot.data) return <ContentPanel title="Shared dashboard unavailable">
+    <ActionLink href="/workspaces">Open Workspaces</ActionLink>
+  </ContentPanel>;
+  return <ActiveDashboard key={snapshot.data.id} initialDraft={snapshot.data} workspace={workspace} />;
+}
+
+function ActiveDashboard({ initialDraft, workspace, onExpire }: {
+  initialDraft: DashboardDraft; workspace?: Workspace; onExpire?: (id: string) => void;
+}) {
+  const [draft, setDraft] = useState(initialDraft);
+  const [expiry, setExpiry] = useState(() => workspace ? null : activeDraftExpiry(initialDraft.id));
+  const [restrictedAction, setRestrictedAction] = useState<RestrictedAction | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [workspaceTarget, setWorkspaceTarget] = useState("");
+  const [message, setMessage] = useState<{tone: "success" | "error"; text: string}>();
+  const exportSurface = useRef<HTMLElement>(null);
+  const authDialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const queryClient = useQueryClient();
+  const account = useAccount().data?.account;
+  const workspaces = useWorkspaces();
+  const writeableSpaces = workspaces.data?.filter((item) => item.role !== "viewer") ?? [];
+  const canEdit = !workspace || workspace.role !== "viewer";
+  const { dataset, measure, theme, view = defaultView } = draft;
+  const { filter, sort, sortColumn, layout, charts: customCharts } = view ?? defaultView;
+  const current = dashboardThemes[theme];
+  const numeric = useMemo(() => numericColumns(dataset), [dataset]);
+  const rows = useMemo(() => {
+    const term = filter.trim().toLowerCase();
+    const matches = dataset.rows.filter((row) => row.some((value) => value.toLowerCase().includes(term)));
+    if (sort === "source") return matches;
+    const direction = sort === "ascending" ? 1 : -1;
+    return matches.sort((left, right) => {
+      const a = left[sortColumn];
+      const b = right[sortColumn];
+      if (numeric.includes(sortColumn)) {
+        const first = numericValue(a);
+        const second = numericValue(b);
+        if (first === undefined) return second === undefined ? 0 : 1;
+        if (second === undefined) return -1;
+        return direction * (first - second);
+      }
+      return direction * collator.compare(a, b);
+    });
+  }, [dataset, filter, numeric, sort, sortColumn]);
+  const chartSpecs = useMemo<DashboardChartSpec[]>(() => customCharts ?? (numeric.includes(measure) ? [
+    { kind: "line", measure }, { kind: "bar", measure },
+  ] : []), [customCharts, measure, numeric]);
+  const renderableCharts = useMemo(() => chartSpecs.flatMap((spec, index) => {
+    if (!numeric.includes(spec.measure)) return [];
+    const values = rows.flatMap((row) => numericValue(row[spec.measure]) ?? []).slice(0, 24);
+    return values.length ? [{ ...spec, index, values, labels: values.map((_, i) => String(i + 1)) }] : [];
+  }), [chartSpecs, numeric, rows]);
+  const summary = useMemo(() => {
+    const values = numeric.includes(measure) ? rows.flatMap((row) => numericValue(row[measure]) ?? []) : [];
+    const total = values.reduce((sum, value) => sum + value, 0);
+    return {
+      total: values.length && Number.isFinite(total) ? formatter.format(total) : "—",
+      average: values.length && Number.isFinite(total) ? formatter.format(total / values.length) : "—",
+    };
+  }, [rows, measure, numeric]);
+
+  useEffect(() => {
+    if (restrictedAction && !authDialog.current?.open) authDialog.current?.showModal();
+  }, [restrictedAction]);
+
+  useEffect(() => {
+    if (expiry === null) return;
+    function expireIfDue() {
+      if (expiry !== null && Date.now() >= expiry) {
+        readActiveDraft();
+        onExpire?.(initialDraft.id);
+      }
+    }
+    const timer = window.setTimeout(expireIfDue, Math.max(0, expiry - Date.now()));
+    document.addEventListener("visibilitychange", expireIfDue);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", expireIfDue);
+    };
+  }, [expiry, initialDraft.id, onExpire]);
+
+  function update(next: DashboardDraft) {
+    if (expiry !== null && Date.now() >= expiry) return;
+    setDraft(next);
+    if (!workspace) {
+      try { rememberActiveDraft(next, account?.email, expiry !== null); } catch {
+        setMessage({ tone: "error", text: "Browser storage is unavailable. Keep this page open to retain your changes." });
+      }
+    }
+  }
+
+  function updateView(changes: Partial<DashboardView>) {
+    update({ ...draft, view: { ...(view ?? defaultView), ...changes } });
+  }
+
+  async function save(target?: string) {
+    if (!account && !workspace) {
+      setRestrictedAction("save");
+      return;
+    }
+    setSaving(true);
+    try {
+      if (workspace || target) {
+        const destination = workspace?.id ?? target!;
+        await saveWorkspaceDashboard(destination, workspace ? draft : { ...draft, id: crypto.randomUUID() });
+        await queryClient.invalidateQueries({ queryKey: [...workspaceKey, account?.email, destination] });
+        setMessage({ tone: "success", text: workspace ? "Shared dashboard updated." : "Dashboard copy saved to the workspace." });
+      } else if (account) {
+        await saveAccountDashboard(draft, account.email);
+        setExpiry(null);
+        try { rememberActiveDraft(draft, account.email); } catch { /* The account copy is saved. */ }
+        await queryClient.invalidateQueries({ queryKey: accountDashboardKey });
+        setMessage({ tone: "success", text: "Dashboard saved to your account." });
+      }
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Could not save this dashboard." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function download(format: "png" | "pdf" | "html", authenticated = Boolean(account)) {
+    if (format !== "png" && !authenticated) {
+      setRestrictedAction(format);
+      return;
+    }
+    if (!exportSurface.current) return;
+    setExporting(true);
+    try {
+      if (exportSurface.current.querySelectorAll(".dashboard-chart canvas").length < renderableCharts.length) {
+        throw new Error("The charts are still loading. Try the export again in a moment.");
+      }
+      const { toBlob } = await import("html-to-image");
+      const image = await toBlob(exportSurface.current, {
+        pixelRatio: 1.5,
+        skipFonts: true,
+      });
+      if (!image) throw new Error("Image rendering failed.");
+      const file = format === "png" ? image : await exportAccountDashboard(image, format);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${dataset.name.replace(/\.csv$/i, "")}-${theme}.${format}`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage({ tone: "success", text: `Dashboard ${format.toUpperCase()} ready.` });
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "The dashboard could not be exported." });
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const paletteInk = theme === "dark" ? "#c8d1ec" : "#414d65";
+  const paletteRule = theme === "dark" ? "#334164" : "#b9c4d8";
+  const componentId = (section: string) => `${id}-${section}`;
+
+  return (
+    <div className="dashboard-workspace">
+      <div className="live-dashboard-toolbar">
+        <label className="form-label">
+          <span id={`${id}-theme-label`}>Dashboard theme</span>
+          <select aria-labelledby={`${id}-theme-label`} className="form-control" value={theme} disabled={!canEdit} onChange={(event) =>
+            update({ ...draft, theme: event.target.value as DashboardTheme })}>
+            {Object.entries(dashboardThemes).map(([value, item]) => <option key={value} value={value}>{item.name}</option>)}
+          </select>
+        </label>
+        <div className="dashboard-actions">
+          <Link href="/data-upload">New dataset</Link>
+          {canEdit && <button className="dashboard-secondary" type="button" onClick={() => void save()} disabled={saving}>
+            <Save size={17} aria-hidden="true" /> {workspace ? "Update shared dashboard" : "Save to account"}
+          </button>}
+          <button className="dashboard-secondary" type="button" onClick={() => void download("pdf")} disabled={exporting}>Download PDF</button>
+          <button className="dashboard-secondary" type="button" onClick={() => void download("html")} disabled={exporting}>Download HTML</button>
+          <button className="primary-action" type="button" onClick={() => void download("png")} disabled={exporting}>
+            <Download size={17} aria-hidden="true" /> Download PNG
+          </button>
+        </div>
+      </div>
+      {restrictedAction && <dialog className="dashboard-auth-dialog" ref={authDialog} aria-label="Sign in to continue"
+        onCancel={(event) => { if (authBusy) event.preventDefault(); }}
+        onClose={() => setRestrictedAction(null)}>
+        <p>{restrictedAction === "save" ? "Sign in to save this dashboard." : `Sign in to download ${restrictedAction.toUpperCase()}. This dashboard will also be saved to your account.`}</p>
+        <AccountControls onBusyChange={setAuthBusy} onAuthenticated={({ transferred, transferFailed }) => {
+          authDialog.current?.close();
+          if (transferred) {
+            setExpiry(null);
+            setMessage({ tone: "success", text: "Dashboard saved to your account." });
+          } else if (transferFailed) {
+            setMessage({ tone: "error", text: "You’re signed in. Use Save to account to retry transferring this dashboard." });
+          }
+          if (restrictedAction !== "save" && !transferFailed) void download(restrictedAction, true);
+        }} />
+        <button className="dashboard-secondary" type="button" disabled={authBusy}
+          onClick={() => authDialog.current?.close()}>Cancel</button>
+      </dialog>}
+      {!account && <p className="dashboard-guest-note">Temporary guest dashboard. It expires 24 hours after generation.</p>}
+      {workspace && <p>Shared in <Link className="underline" href="/workspaces">{workspace.name}</Link>{!canEdit && " · View only"}</p>}
+      {!workspace && writeableSpaces.length > 0 && <div className="workspace-save-panel">
+        <label className="form-label" htmlFor={`${id}-workspace-target`}>Share in a workspace</label>
+        <select id={`${id}-workspace-target`} className="form-control max-w-72" value={workspaceTarget} onChange={(event) => setWorkspaceTarget(event.target.value)}>
+          <option value="">Choose a workspace</option>
+          {writeableSpaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+        <button type="button" className="dashboard-secondary" disabled={saving || !workspaceTarget}
+          onClick={() => void save(workspaceTarget)}>Save shared copy</button>
+      </div>}
+      {message && <p className="feedback" data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>}
+      {canEdit && <DashboardAi columns={dataset.columns} numeric={numeric}
+        charts={chartSpecs} onApply={(charts) => updateView({ charts })} />}
+      <div className="live-dashboard" data-dashboard-theme={theme} data-rail-collapsed={collapsed}>
+        <aside className="live-dashboard-rail">
+          <button type="button" className="live-rail-toggle" aria-expanded={!collapsed}
+            aria-controls={componentId("Links")} onClick={() => setCollapsed(!collapsed)}>
+            {collapsed ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
+            <span className={collapsed ? "sr-only" : undefined}>{collapsed ? "Expand sections" : "Sections"}</span>
+          </button>
+          <nav id={componentId("Links")} aria-label="Dashboard sections" hidden={collapsed}>
+            {sections.map((section) => <a key={section} href={`#${componentId(section)}`}>{section}</a>)}
+          </nav>
+        </aside>
+        <article className="live-dashboard-content" ref={exportSurface} aria-label="Generated dashboard">
+          <header className="live-dashboard-header" id={componentId("Overview")}>
+            <div><p>{current.name}</p><h2>{dataset.name.replace(/\.csv$/i, "")}</h2></div>
+            <label>Filter records<input type="search" value={filter} maxLength={200}
+              onChange={(event) => updateView({ filter: event.target.value })} placeholder="Search dataset" /></label>
+          </header>
+          <dl className="live-dashboard-kpis">
+            {[
+              ["Rows", formatter.format(rows.length)], ["Columns", formatter.format(dataset.columns.length)],
+              [numeric.includes(measure) ? `Total · ${dataset.columns[measure]}` : "Total", summary.total],
+              [numeric.includes(measure) ? `Average · ${dataset.columns[measure]}` : "Average", summary.average],
+            ].map(([label, value]) => <div className="live-dashboard-panel" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
+          <section id={componentId("Charts")} className="live-dashboard-charts">
+            <div className="live-dashboard-section-title">
+              <h3>Charts</h3>
+              {numeric.length > 0 && <label><span id={`${id}-measure-label`}>Measure</span><select aria-labelledby={`${id}-measure-label`} value={measure} disabled={!canEdit} onChange={(event) =>
+                update({ ...draft, measure: Number(event.target.value) })}>
+                {numeric.map((index) => <option key={index} value={index}>{dataset.columns[index]}</option>)}
+              </select></label>}
+              {canEdit && <label>Chart layout<select value={layout}
+                onChange={(event) => updateView({ layout: event.target.value === "stack" ? "stack" : "grid" })}>
+                <option value="grid">Two columns</option><option value="stack">Stacked</option>
+              </select></label>}
+            </div>
+            {renderableCharts.length ? <>
+              <p className="live-dashboard-chart-note">Up to 24 numeric values per chart in the displayed row order.</p>
+              <div className="live-dashboard-chart-grid" data-chart-layout={layout}>
+                {renderableCharts.map(({ kind, measure: chartMeasure, index, values, labels }) => <section className="live-dashboard-panel" key={index}>
+                  <h4>{kind === "line" ? "Line" : "Bar"} · {dataset.columns[chartMeasure]}</h4>
+                  <Chart type={kind} values={values} labels={labels} colors={current.colors} ink={paletteInk} rule={paletteRule} />
+                </section>)}
+              </div>
+            </> : <p>{chartSpecs.length ? "No numeric values in the current records." : "No charts in this dashboard."}</p>}
+          </section>
+          <section id={componentId("Data")} className="live-dashboard-panel live-dashboard-data">
+            <div className="live-dashboard-section-title">
+              <h3>Data</h3>
+              <div className="dashboard-sort-controls">
+                <label>Sort column<select value={sortColumn}
+                  onChange={(event) => updateView({ sortColumn: Number(event.target.value), sort: sort === "source" ? "ascending" : sort })}>
+                  {dataset.columns.map((column, index) => <option value={index} key={column}>{column}</option>)}
+                </select></label>
+                <label>Sort order<select value={sort} onChange={(event) => {
+                  const value = event.target.value;
+                  updateView({ sort: value === "ascending" || value === "descending" ? value : "source" });
+                }}>
+                  <option value="source">Original order</option><option value="ascending">Ascending</option><option value="descending">Descending</option>
+                </select></label>
+              </div>
+            </div>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="Dataset rows">
+              <table>
+                <caption>Showing {Math.min(rows.length, 20)} of {rows.length} matching rows</caption>
+                <thead><tr>{dataset.columns.map((column) => <th scope="col" key={column}>{column}</th>)}</tr></thead>
+                <tbody>{rows.slice(0, 20).map((row, index) => <tr key={index}>{row.map((value, cell) => <td key={cell}>{value}</td>)}</tr>)}</tbody>
+              </table>
+            </div>
+          </section>
+        </article>
+      </div>
+    </div>
+  );
+}

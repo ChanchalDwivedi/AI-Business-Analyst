@@ -13,7 +13,7 @@ from app.errors import (
     handle_validation_error,
     request_id_for,
 )
-from app.routes import health
+from app.routes import account, dashboard_ai, dashboards, datasets, health, imports, workspaces
 from app.schemas import ApiErrorResponse
 
 API_PREFIX = "/api/v1"
@@ -44,6 +44,12 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(account.router, prefix=API_PREFIX)
+    app.include_router(dashboards.router, prefix=API_PREFIX)
+    app.include_router(dashboard_ai.router, prefix=API_PREFIX)
+    app.include_router(imports.router, prefix=API_PREFIX)
+    app.include_router(datasets.router, prefix=API_PREFIX)
+    app.include_router(workspaces.router, prefix=API_PREFIX)
     return app
 
 

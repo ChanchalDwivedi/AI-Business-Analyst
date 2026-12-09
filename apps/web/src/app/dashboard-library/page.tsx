@@ -1,14 +1,12 @@
-import { ContentPanel, PageFrame } from "@/components/page-frame";
-import { ActionLink } from "@/components/ui/action-link";
+import { PageFrame } from "@/components/page-frame";
+import { DashboardLibrary } from "@/components/dashboard-library";
 
 export const metadata = { title: "Dashboard library" };
 
 export default function DashboardLibraryPage() {
   return (
     <PageFrame title="Dashboard library">
-      <ContentPanel title="No saved dashboards yet">
-        <ActionLink href="/workspace">Open workspace</ActionLink>
-      </ContentPanel>
+      <DashboardLibrary />
     </PageFrame>
   );
 }
