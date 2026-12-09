@@ -1,4 +1,6 @@
 from datetime import UTC, datetime
+from asyncio import timeout
+from threading import BoundedSemaphore
 from typing import Annotated, Literal
 from urllib.parse import unquote
 from uuid import UUID
@@ -9,9 +11,11 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import RowMapping
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 from app.account_schemas import Draft, SavedDashboard
-from app.dashboard_export import render_dashboard_export
+from app.dashboard_export import render_dashboard_export, render_dashboard_pages
 from app.db.accounts import accounts, dashboards
 from app.db.session import get_engine
 from app.errors import ApiError
@@ -21,6 +25,9 @@ from app.routes.account import AccountId, current_account, require_browser_write
 router = APIRouter(prefix="/dashboards", tags=["dashboards"])
 MAX_DRAFT_BYTES = 3 * 1024 * 1024
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_EXPORT_BYTES = 32 * 1024 * 1024
+MAX_EXPORT_PAGES = 13
+export_capacity = BoundedSemaphore(2)
 
 
 @router.get("")
@@ -102,10 +109,52 @@ def remove_dashboard(dashboard_id: UUID, account_id: AccountId) -> Response:
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
+async def read_export_pages(request: Request) -> list[tuple[bytes, str]]:
+    raw = await read_bounded_body(request, MAX_EXPORT_BYTES, "multipart/form-data")
+
+    async def chunks():
+        for start in range(0, len(raw), 64 * 1024):
+            yield raw[start:start + 64 * 1024]
+
+    try:
+        form = await MultiPartParser(request.headers, chunks(), max_files=MAX_EXPORT_PAGES,
+                                     max_fields=MAX_EXPORT_PAGES, max_part_size=1024).parse()
+    except (MultiPartException, ValueError):
+        raise ApiError(422, "invalid_export_pages", "Send up to 13 PNG pages and optional page titles.") from None
+    try:
+        files = form.getlist("pages")
+        titles = form.getlist("titles")
+        if (not files or set(form) - {"pages", "titles"} or (titles and len(titles) != len(files))
+                or any(not isinstance(title, str) or not title.strip() or len(title) > 160 for title in titles)):
+            raise ApiError(422, "invalid_export_pages", "Send PNG pages and one nonempty title per page, or omit titles.")
+        pages = []
+        for index, item in enumerate(files):
+            if not isinstance(item, UploadFile) or item.content_type != "image/png":
+                raise ApiError(422, "invalid_export_pages", "Each export page must be a PNG upload.")
+            data = await item.read(MAX_IMAGE_BYTES + 1)
+            if len(data) > MAX_IMAGE_BYTES:
+                raise ApiError(413, "payload_too_large", "An export page exceeds 8 MiB.")
+            pages.append((data, titles[index] if titles else f"Dashboard page {index + 1}"))
+        return pages
+    finally:
+        await form.close()
+
+
 @router.post("/export/{export_format}", dependencies=[Depends(require_browser_write)])
 async def export_dashboard(export_format: Literal["pdf", "html"], request: Request, _: AccountId) -> Response:
-    png = await read_bounded_body(request, MAX_IMAGE_BYTES, "image/png")
-    payload, media_type = await run_in_threadpool(render_dashboard_export, png, export_format)
+    if not export_capacity.acquire(blocking=False):
+        raise ApiError(429, "export_busy", "Exports are busy. Try again shortly.")
+    try:
+        multipart = request.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "multipart/form-data"
+        try:
+            async with timeout(20):
+                upload = await read_export_pages(request) if multipart else await read_bounded_body(request, MAX_IMAGE_BYTES, "image/png")
+        except TimeoutError:
+            raise ApiError(408, "request_timeout", "The export upload timed out.") from None
+        renderer = render_dashboard_pages if multipart else render_dashboard_export
+        payload, media_type = await run_in_threadpool(renderer, upload, export_format)
+    finally:
+        export_capacity.release()
     return Response(payload, media_type=media_type, headers={
         "Content-Disposition": f'attachment; filename="dashboard.{export_format}"',
         "Cache-Control": "no-store",

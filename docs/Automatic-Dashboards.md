@@ -8,4 +8,4 @@ The planner selects charts from the available fields and observed values. It sup
 
 Maps use ECharts and an offline basemap so the point layer stays compatible with the dashboard's Canvas-based export. The basemap is Natural Earth 1:110m Land, v5.1.2, in the public domain. [Source data](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_land.geojson) · [Terms of use](https://www.naturalearthdata.com/about/terms-of-use/)
 
-Saving the dashboard preserves its chart specifications and grouped pages. PNG, PDF and HTML snapshots capture the currently selected page.
+Saving the dashboard preserves its chart specifications and grouped pages. PNG, PDF and HTML can capture the current page, selected pages or the entire dashboard. [Export guide](Dashboard-Export.md)

@@ -5,6 +5,7 @@ import { API_PREFIX, dashboardDraftSchema, savedDashboardSchema, type DashboardD
 import { z } from "zod";
 import { accountDashboardKey, useAccount } from "./account";
 import { requestJson } from "./api-client";
+import type { ExportPage } from "./dashboard-export";
 
 const endpoint = `${API_PREFIX}/dashboards` as const;
 
@@ -32,12 +33,22 @@ export function deleteAccountDashboard(id: string) {
   return requestJson(`${endpoint}/${id}`, z.undefined(), undefined, { method: "DELETE" });
 }
 
-export async function exportAccountDashboard(image: Blob, format: "pdf" | "html") {
+export async function exportAccountDashboard(pages: ExportPage[], format: "pdf" | "html") {
+  let body: Blob | FormData = pages[0].image;
+  const headers: Record<string, string> = { "X-Analyst-Write": "1" };
+  if (pages.length === 1) headers["Content-Type"] = "image/png";
+  else {
+    body = new FormData();
+    pages.forEach(({ image, title }, index) => {
+      (body as FormData).append("pages", image, `page-${index + 1}.png`);
+      (body as FormData).append("titles", title);
+    });
+  }
   const response = await fetch(`${endpoint}/export/${format}`, {
     method: "POST",
-    headers: { "Content-Type": "image/png", "X-Analyst-Write": "1" },
-    body: image,
-    signal: AbortSignal.timeout(30_000),
+    headers,
+    body,
+    signal: AbortSignal.timeout(50_000),
   });
   if (!response.ok) {
     if (response.status === 401) throw new Error("Sign in again to export this dashboard.");

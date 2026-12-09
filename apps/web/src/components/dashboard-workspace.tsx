@@ -17,6 +17,8 @@ import type { Workspace } from "@ai-business-analyst/shared";
 import { AccountControls } from "./account-controls";
 import { DashboardAi } from "./dashboard-ai";
 import { DashboardChat } from "./dashboard-chat";
+import { flushSync } from "react-dom";
+import { stackDashboardImages, type ExportPage } from "@/lib/dashboard-export";
 import { BusinessAssistant } from "./business-assistant";
 import type { DashboardChatProposal } from "@ai-business-analyst/shared";
 import { MetricEditor, type MetricSettings } from "./metric-editor";
@@ -92,6 +94,11 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   const [undo, setUndo] = useState<LayoutSnapshot[]>([]);
   const [redo, setRedo] = useState<LayoutSnapshot[]>([]);
   const [exporting, setExporting] = useState(false);
+  const [exportStatus, setExportStatus] = useState("");
+  const [exportScope, setExportScope] = useState<"current" | "selected" | "all">("current");
+  const [exportSelection, setExportSelection] = useState<string[]>([]);
+  const pendingExport = useRef<string[]>([]);
+  const exportBusy = useRef(false);
   const [saving, setSaving] = useState(false);
   const [workspaceTarget, setWorkspaceTarget] = useState("");
   const [message, setMessage] = useState<{tone: "success" | "error"; text: string}>();
@@ -357,35 +364,65 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
     }
   }
 
-  async function download(format: "png" | "pdf" | "html", authenticated = Boolean(account)) {
+  async function download(format: "png" | "pdf" | "html", authenticated = Boolean(account), requested?: string[]) {
+    const available = ["", ...pages];
+    const selected = requested ?? (exportScope === "all" ? available
+      : exportScope === "selected" ? available.filter((item) => exportSelection.includes(item)) : [page]);
+    if (exportBusy.current) return;
+    if (!selected.length) {
+      setMessage({ tone: "error", text: "Select at least one page to export." });
+      return;
+    }
     if (format !== "png" && !authenticated) {
+      pendingExport.current = selected;
       setRestrictedAction(format);
       return;
     }
     if (!exportSurface.current) return;
+    exportBusy.current = true;
     setExporting(true);
+    setMessage(undefined);
+    setExportStatus("Preparing export…");
     try {
-      if (exportSurface.current.querySelectorAll(".dashboard-chart canvas").length < renderableCharts.filter(({ values }) => values.length).length) {
-        throw new Error("The charts are still loading. Try the export again in a moment.");
-      }
       const { toBlob } = await import("html-to-image");
-      const image = await toBlob(exportSurface.current, {
-        pixelRatio: 1.5,
-        skipFonts: true,
-      });
-      if (!image) throw new Error("Image rendering failed.");
-      const file = format === "png" ? image : await exportAccountDashboard(image, format);
+      const captures: ExportPage[] = [];
+      for (const [index, item] of selected.entries()) {
+        const title = item || "Overview";
+        setExportStatus(`Capturing page ${index + 1} of ${selected.length} · ${title}…`);
+        flushSync(() => { selectPage(item); setExploration(undefined); });
+        const surface = exportSurface.current;
+        if (!surface) throw new Error("The dashboard closed before the export finished.");
+        const expected = Number(surface.dataset.exportCharts ?? 0);
+        const deadline = Date.now() + 6000;
+        while (surface.querySelectorAll(".dashboard-chart canvas").length < expected) {
+          if (Date.now() >= deadline || surface.querySelector(".dashboard-chart-shell [role=alert]")) {
+            throw new Error(`Charts on ${title} did not finish loading. Retry the chart or choose another page.`);
+          }
+          await new Promise<void>((resolve) => window.setTimeout(resolve, 75));
+        }
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const ratio = Math.min(selected.length > 1 ? 1 : 1.5, Math.sqrt(2_700_000 / Math.max(1, surface.scrollHeight * surface.scrollWidth)));
+        const image = await toBlob(surface, { pixelRatio: ratio, skipFonts: true, filter: (node) =>
+          !(node instanceof HTMLElement && node.hasAttribute("data-export-ignore")) });
+        if (!image) throw new Error(`Image rendering failed for ${title}.`);
+        captures.push({ title, image });
+      }
+      setExportStatus(`Creating ${format.toUpperCase()} download…`);
+      const file = format === "png" ? await stackDashboardImages(captures) : await exportAccountDashboard(captures, format);
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${dataset.name.replace(/\.csv$/i, "")}-${theme}.${format}`;
+      link.download = `${dataset.name.replace(/\.csv$/i, "")}-${theme}${selected.length > 1 ? "-pages" : ""}.${format}`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage({ tone: "success", text: `Dashboard ${format.toUpperCase()} ready.` });
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "The dashboard could not be exported." });
     } finally {
+      selectPage(page);
+      exportBusy.current = false;
       setExporting(false);
+      setExportStatus("");
     }
   }
 
@@ -415,6 +452,21 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
           </button>
         </div>
       </div>
+      {pages.length > 0 && <fieldset className="dashboard-upload-file" disabled={exporting}>
+        <legend>Export pages</legend>
+        <label className="form-label">Page scope<select aria-label="Export page scope" className="form-control" value={exportScope}
+          onChange={(event) => {
+            const value = event.target.value;
+            setExportScope(value === "all" || value === "selected" ? value : "current");
+          }}>
+          <option value="current">Current page</option><option value="selected">Selected pages</option><option value="all">All pages</option>
+        </select></label>
+        {exportScope === "selected" && <div className="sql-columns">{["", ...pages].map((item) => <label key={item}>
+          <input type="checkbox" checked={exportSelection.includes(item)} onChange={(event) => setExportSelection(event.target.checked
+            ? [...exportSelection, item] : exportSelection.filter((value) => value !== item))} /> {item || "Overview"}
+        </label>)}</div>}
+      </fieldset>}
+      {exportStatus && <p role="status">{exportStatus}</p>}
       {restrictedAction && <dialog className="dashboard-auth-dialog" ref={authDialog} aria-label="Sign in to continue"
         onCancel={(event) => { if (authBusy) event.preventDefault(); }}
         onClose={() => setRestrictedAction(null)}>
@@ -427,7 +479,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
           } else if (transferFailed) {
             setMessage({ tone: "error", text: "You’re signed in. Use Save to account to retry transferring this dashboard." });
           }
-          if (restrictedAction !== "save" && !transferFailed) void download(restrictedAction, true);
+          if (restrictedAction !== "save" && !transferFailed) void download(restrictedAction, true, pendingExport.current);
         }} />
         <button className="dashboard-secondary" type="button" disabled={authBusy}
           onClick={() => authDialog.current?.close()}>Cancel</button>
@@ -504,12 +556,14 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
               .map((section) => <a key={section} href={`#${componentId(section)}`}>{section}</a>)}
           </nav>
         </aside>
-        <article className="live-dashboard-content" ref={exportSurface} aria-label="Generated dashboard">
+        <article className="live-dashboard-content" ref={exportSurface} inert={exporting}
+          data-export-charts={renderableCharts.filter(({ values }) => values.length).length} aria-label="Generated dashboard">
           <header className="live-dashboard-header" id={componentId("Overview")}>
             <div><p>{current.name}</p><h2>{dataset.name.replace(/\.csv$/i, "")}</h2></div>
             <label>Filter records<input type="search" value={filter} maxLength={200}
               onChange={(event) => updateView({ filter: event.target.value })} placeholder="Search dataset" /></label>
           </header>
+          {pages.length > 0 && <h3>{page || "Overview"}</h3>}
           <DashboardFiltersEditor columns={dataset.columns} rows={dataset.rows} rules={filters.global} scope="Dashboard"
             onChange={(global) => updateView({ filters: { ...filters, global } })} />
           <div className="dashboard-actions">
@@ -519,7 +573,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
               <button type="button" className="dashboard-secondary"
                 onClick={() => { setUndo([]); setRedo([]); updateView({ filter: "", filters: null }); }}>Reset all filters</button>}
           </div>
-          {pages.length > 0 && <nav className="dashboard-actions live-dashboard-pages" aria-label="Dashboard pages">
+          {pages.length > 0 && <nav className="dashboard-actions live-dashboard-pages" aria-label="Dashboard pages" data-export-ignore>
             {["", ...pages].map((item) => <button type="button" key={item || "all"} className="dashboard-secondary"
               aria-pressed={item === page} onClick={() => { selectPage(item); setExploration(undefined); }}>{item || "Overview"}</button>)}
           </nav>}
@@ -554,7 +608,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
             </div>
             {renderableCharts.length ? <>
               <p className="live-dashboard-chart-note">{page ? `${page} · Calculated from the filtered records` : "Up to 24 numeric values per chart in the displayed row order."}</p>
-              <div className="live-dashboard-chart-grid" data-chart-layout={layout}>
+              <div className="live-dashboard-chart-grid" key={page} data-chart-layout={layout}>
                 {renderableCharts.map(({ kind, measure: chartMeasure, x, title, description, index, values, labels, xValues, pointRows, sourceRows, width, height, xLabel, yLabel, legend }) => {
                   const chartTitle = title ?? `${kind === "line" ? "Line" : "Bar"} · ${dataset.columns[chartMeasure]}`;
                   function explore(point: number) {
