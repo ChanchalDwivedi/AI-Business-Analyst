@@ -16,6 +16,8 @@ import { openWorkspaceDashboard, saveWorkspaceDashboard, useWorkspaces, workspac
 import type { Workspace } from "@ai-business-analyst/shared";
 import { AccountControls } from "./account-controls";
 import { DashboardAi } from "./dashboard-ai";
+import { DashboardChat } from "./dashboard-chat";
+import type { DashboardChatProposal } from "@ai-business-analyst/shared";
 import { MetricEditor, type MetricSettings } from "./metric-editor";
 import { AdvancedAnalytics } from "./advanced-analytics";
 import { chartData } from "@/lib/dashboard-generation";
@@ -38,6 +40,7 @@ const emptyMetrics: MetricSettings = { kpis: [], columns: [] };
 const emptyFilters: DashboardFilters = { global: [], charts: {} };
 type LayoutSnapshot = Pick<DashboardView, "charts" | "pages" | "kpiCards" | "layout"> & {
   chartFilters: DashboardFilters["charts"];
+  globalFilters?: FilterRule[];
 };
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 type RestrictedAction = "save" | "pdf" | "html";
@@ -78,6 +81,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   initialDraft: DashboardDraft; workspace?: Workspace; onExpire?: (id: string) => void;
 }) {
   const [draft, setDraft] = useState(initialDraft);
+  const latestDraft = useRef(initialDraft);
   const [expiry, setExpiry] = useState(() => workspace ? null : activeDraftExpiry(initialDraft.id));
   const [restrictedAction, setRestrictedAction] = useState<RestrictedAction | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
@@ -179,6 +183,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
 
   function update(next: DashboardDraft) {
     if (expiry !== null && hasExpired(expiry)) return;
+    latestDraft.current = next;
     setDraft(next);
     if (!workspace) {
       try { rememberActiveDraft(next, account?.email, expiry !== null); } catch {
@@ -189,6 +194,10 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
 
   function updateView(changes: Partial<DashboardView>) {
     if ("filter" in changes || "filters" in changes || "charts" in changes) setExploration(undefined);
+    if ("filters" in changes && changes.filters?.global !== filters.global) {
+      setUndo([]);
+      setRedo([]);
+    }
     update({ ...draft, view: { ...(view ?? defaultView), ...changes } });
   }
 
@@ -199,17 +208,18 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   }
 
   function snapshot(): LayoutSnapshot {
-    return { charts: customCharts, pages: view?.pages, kpiCards: view?.kpiCards, layout, chartFilters: filters.charts };
+    return { charts: customCharts, pages: view?.pages, kpiCards: view?.kpiCards, layout, chartFilters: filters.charts, globalFilters: filters.global };
   }
 
   function applyLayout(next: LayoutSnapshot) {
-    const { chartFilters, ...changes } = next;
-    const nextView = { ...(view ?? defaultView), ...changes, filters: { ...filters, charts: chartFilters } };
+    const { chartFilters, globalFilters, ...changes } = next;
+    const nextView = { ...(view ?? defaultView), ...changes, filters: { ...filters, charts: chartFilters, global: globalFilters ?? filters.global } };
     if (!dashboardDraftSchema.safeParse({ ...draft, view: nextView }).success) {
       setMessage({ tone: "error", text: "That layout no longer fits the available fields. Review the chart and filter settings." });
       return false;
     }
-    updateView(nextView);
+    setExploration(undefined);
+    update({ ...latestDraft.current, view: nextView });
     return true;
   }
 
@@ -222,6 +232,55 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
       return rules?.length ? [[String(index), rules]] : [];
     }));
     if (!applyLayout({ ...next, layout, chartFilters })) return;
+    setUndo([...undo.slice(-29), snapshot()]);
+    setRedo([]);
+  }
+
+  const kpiNames = [...new Set(["Rows", "Columns", "Total", "Average", ...metrics.kpis.map(({ name }) => name)])];
+
+  function applyChat(proposal: DashboardChatProposal) {
+    const items = chartSpecs.map((chart, index) => ({ chart, rules: filters.charts[String(index)] ?? [] }));
+    const cards = new Map((view?.kpiCards ?? []).map((card) => [card.name, card]));
+    const global = [...filters.global];
+    let nextLayout = layout;
+    for (const operation of proposal.operations) {
+      switch (operation.kind) {
+        case "add":
+        case "edit": {
+          const previous = operation.kind === "edit" ? items[operation.index] : undefined;
+          if (operation.kind === "edit" && !previous) throw new Error("The chart selected for editing is unavailable.");
+          const chart = { ...previous?.chart, ...operation.chart };
+          if (chart.page && !pages.includes(chart.page)) throw new Error("The requested page is unavailable.");
+          if (!dataset.columns[chart.measure] || (chart.x != null && !dataset.columns[chart.x])) throw new Error("The chart uses an unavailable field.");
+          if (["map", "scatter"].includes(chart.kind) && (chart.x == null || !numeric.includes(chart.x) || !numeric.includes(chart.measure))) {
+            throw new Error("Scatter charts and maps require two numeric fields.");
+          }
+          if (previous) previous.chart = chart;
+          else items.push({ chart, rules: [] });
+          break;
+        }
+        case "remove":
+          if (!items[operation.index]) throw new Error("The chart selected for removal is unavailable.");
+          items.splice(operation.index, 1);
+          break;
+        case "kpi":
+          if (!kpiNames.includes(operation.name)) throw new Error("The requested KPI card is unavailable.");
+          cards.set(operation.name, { ...cards.get(operation.name), name: operation.name,
+            ...(operation.label !== undefined ? { label: operation.label } : {}),
+            ...(operation.hidden !== undefined ? { hidden: operation.hidden } : {}) });
+          break;
+        case "filter": {
+          const values = new Set(dataset.rows.map((row) => row[operation.column]));
+          if (!operation.values.every((value) => values.has(value))) throw new Error("A proposed filter value is absent from this field. Ask for a value that exists in the dataset.");
+          global.push({ column: operation.column, values: operation.values });
+          break;
+        }
+        case "layout": nextLayout = operation.layout; break;
+      }
+    }
+    const chartFilters = Object.fromEntries(items.flatMap(({ rules }, index) => rules.length ? [[String(index), rules]] : []));
+    if (!applyLayout({ charts: items.map(({ chart }) => chart), pages, kpiCards: [...cards.values()],
+      layout: nextLayout, chartFilters, globalFilters: global })) throw new Error("The proposal exceeds dashboard limits or contains invalid settings.");
     setUndo([...undo.slice(-29), snapshot()]);
     setRedo([]);
   }
@@ -401,8 +460,13 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
           setRedo([]);
         }} />}
       {canEdit && <MetricEditor original={original} dataset={dataset} settings={metrics} onChange={updateMetrics} />}
+      {canEdit && <DashboardChat context={{ columns: dataset.columns, numeric, charts: chartSpecs, kpis: kpiNames, pages, layout }}
+        revision={JSON.stringify([dataset.columns, chartSpecs, kpiNames, pages, layout, view?.kpiCards, filters])}
+        history={draft.chatHistory ?? []} onHistory={(chatHistory) => update({ ...latestDraft.current, chatHistory })}
+        onApply={applyChat} onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")}
+        canUndo={undo.length > 0} canRedo={redo.length > 0} />}
       {canEdit && <DashboardLayoutEditor charts={chartSpecs} columns={dataset.columns} pages={pages}
-        kpis={["Rows", "Columns", "Total", "Average", ...metrics.kpis.map(({ name }) => name)]}
+        kpis={kpiNames}
         kpiCards={view?.kpiCards ?? []} onChange={editLayout} onDuplicate={() => void duplicateLayout()}
         onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")} canUndo={undo.length > 0} canRedo={redo.length > 0}
         onReset={() => {

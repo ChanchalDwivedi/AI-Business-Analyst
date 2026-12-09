@@ -135,6 +135,22 @@ const dashboardViewSchema = z.strictObject({
   })).max(20).refine((cards) => new Set(cards.map(({ name }) => name)).size === cards.length).nullish(),
 });
 
+const chatMessageSchema = z.strictObject({ role: z.enum(["user", "assistant"]), text: z.string().min(1).max(1000) });
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+const chatChart = generatedChartSchema.pick({ kind: true, measure: true, x: true, title: true, page: true });
+export const dashboardChatProposalSchema = z.strictObject({
+  message: z.string().min(1).max(1000),
+  operations: z.array(z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("add"), chart: chatChart }),
+    z.strictObject({ kind: z.literal("edit"), index: z.number().int().min(0).max(11), chart: chatChart }),
+    z.strictObject({ kind: z.literal("remove"), index: z.number().int().min(0).max(11) }),
+    z.strictObject({ kind: z.literal("kpi"), name: z.string().min(1).max(160), label: z.string().trim().min(1).max(80).nullable().optional(), hidden: z.boolean().optional() }),
+    z.strictObject({ kind: z.literal("filter"), column: columnIndex, values: z.array(z.string().max(2000)).min(1).max(30) }),
+    z.strictObject({ kind: z.literal("layout"), layout: z.enum(["grid", "stack"]) }),
+  ])).max(5),
+});
+export type DashboardChatProposal = z.infer<typeof dashboardChatProposalSchema>;
+
 export const dashboardDraftSchema = z.strictObject({
   version: z.literal(1),
   id: z.uuid(),
@@ -144,6 +160,7 @@ export const dashboardDraftSchema = z.strictObject({
   view: dashboardViewSchema.nullable().optional(),
   metrics: dashboardMetricsSchema.nullish(),
   analysisHistory: z.array(analysisRunSchema).max(10).nullish(),
+  chatHistory: z.array(chatMessageSchema).max(30).nullish(),
 }).refine(({ measure, dataset, view, metrics }) => {
   const columns = [...dataset.columns, ...(metrics?.columns.map(({ name }) => name) ?? [])];
   const count = columns.length;

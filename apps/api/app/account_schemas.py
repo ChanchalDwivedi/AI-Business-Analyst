@@ -241,6 +241,11 @@ class DashboardView(Contract):
         return self
 
 
+class ChatMessage(Contract):
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=1000)
+
+
 class Draft(Contract):
     version: Literal[1]
     id: UUID
@@ -250,6 +255,7 @@ class Draft(Contract):
     view: DashboardView | None = None
     metrics: DashboardMetrics | None = None
     analysisHistory: list[AnalysisRun] | None = Field(default=None, max_length=10)
+    chatHistory: list[ChatMessage] | None = Field(default=None, max_length=30)
 
     @model_validator(mode="after")
     def check_measure(self):
