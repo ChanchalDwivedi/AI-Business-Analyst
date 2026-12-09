@@ -36,3 +36,14 @@ test("saved charts support generated pages while assistant proposals retain the 
   expect(dashboardDraftSchema.safeParse({ ...draft, view: { ...view, charts: [{ ...chart, x: 1 }] } }).success).toBe(false);
   expect(dashboardAiProposalSchema.safeParse({ charts: [{ kind: "scatter", measure: 0 }], message: "Proposal" }).success).toBe(false);
 });
+
+test("editor layout round-trips filters and rejects invalid pages and sizes", () => {
+  const chart = { kind: "bar", measure: 0, width: 2, height: 400, aggregation: "sum", xLabel: null, yLabel: "Total", legend: true };
+  const view = { filter: "12", sort: "source", sortColumn: 0, layout: "grid",
+    charts: [chart], pages: ["Details"], kpiCards: [{ name: "Rows", label: "Orders", hidden: false }],
+    filters: { global: [{ column: 0, values: ["12"] }], charts: {} },
+  };
+  expect(dashboardDraftSchema.parse({ ...draft, view }).view).toEqual(view);
+  expect(dashboardDraftSchema.safeParse({ ...draft, view: { ...view, pages: ["Details", "details"] } }).success).toBe(false);
+  expect(dashboardDraftSchema.safeParse({ ...draft, view: { ...view, charts: [{ ...chart, height: 601 }] } }).success).toBe(false);
+});

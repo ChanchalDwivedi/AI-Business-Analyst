@@ -168,6 +168,12 @@ class DashboardChart(Contract):
     title: str | None = Field(default=None, max_length=160)
     description: str | None = Field(default=None, max_length=400)
     page: str | None = Field(default=None, min_length=1, max_length=80)
+    width: int | None = Field(default=None, strict=True, ge=1, le=2)
+    height: int | None = Field(default=None, strict=True, ge=180, le=600)
+    aggregation: Literal["sum", "avg", "count", "distinct", "min", "max"] | None = None
+    xLabel: str | None = Field(default=None, max_length=80)
+    yLabel: str | None = Field(default=None, max_length=80)
+    legend: bool | None = Field(default=None, strict=True)
 
 
 FilterValue = Annotated[str, Field(max_length=2000)]
@@ -208,6 +214,12 @@ class DashboardFilters(Contract):
     cross: FilterRule | None = None
 
 
+class KpiCardStyle(Contract):
+    name: str = Field(min_length=1, max_length=160)
+    label: str | None = Field(default=None, min_length=1, max_length=80)
+    hidden: bool | None = Field(default=None, strict=True)
+
+
 class DashboardView(Contract):
     filter: str = Field(max_length=200)
     sort: Literal["source", "ascending", "descending"]
@@ -215,6 +227,18 @@ class DashboardView(Contract):
     layout: Literal["grid", "stack"]
     charts: list[DashboardChart] | None = Field(default=None, max_length=12)
     filters: DashboardFilters | None = None
+    pages: list[Annotated[str, Field(min_length=1, max_length=80)]] | None = Field(default=None, max_length=12)
+    kpiCards: list[KpiCardStyle] | None = Field(default=None, max_length=20)
+
+    @model_validator(mode="after")
+    def check_editor_names(self):
+        names = [name.strip().lower() for name in self.pages or []]
+        if any(name in ("", "overview") for name in names) or len(set(names)) != len(names):
+            raise ValueError("Dashboard page names must be unique and cannot be Overview.")
+        cards = [card.name for card in self.kpiCards or []]
+        if len(set(cards)) != len(cards):
+            raise ValueError("KPI card names must be unique.")
+        return self
 
 
 class Draft(Contract):

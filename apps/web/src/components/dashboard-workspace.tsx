@@ -22,6 +22,8 @@ import { chartData } from "@/lib/dashboard-generation";
 import { filterRows } from "@/lib/dashboard-filters";
 import { DashboardFiltersEditor } from "./dashboard-filters";
 import { ChartExploration, type ChartSelection } from "./chart-exploration";
+import { DashboardLayoutEditor } from "./dashboard-layout-editor";
+import { dashboardDraftSchema } from "@ai-business-analyst/shared";
 import type { DashboardFilters, FilterRule } from "@ai-business-analyst/shared";
 import { calculateMetric, materializeColumns } from "@/lib/metrics";
 
@@ -29,9 +31,14 @@ const Chart = dynamic(() => import("./dashboard-charts").then((module) => module
 const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const sections = ["Overview", "Charts", "Data"] as const;
 const hasExpired = (expiry: number) => Date.now() >= expiry;
+const assistantCompatible = (chart: DashboardChartSpec) =>
+  (chart.kind === "line" || chart.kind === "bar") && Object.keys(chart).every((key) => key === "kind" || key === "measure");
 const defaultView: DashboardView = { filter: "", sort: "source", sortColumn: 0, layout: "grid" };
 const emptyMetrics: MetricSettings = { kpis: [], columns: [] };
 const emptyFilters: DashboardFilters = { global: [], charts: {} };
+type LayoutSnapshot = Pick<DashboardView, "charts" | "pages" | "kpiCards" | "layout"> & {
+  chartFilters: DashboardFilters["charts"];
+};
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 type RestrictedAction = "save" | "pdf" | "html";
 
@@ -77,6 +84,8 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   const [collapsed, setCollapsed] = useState(false);
   const [selectedPage, selectPage] = useState("");
   const [exploration, setExploration] = useState<{ id: string; selection: ChartSelection }>();
+  const [undo, setUndo] = useState<LayoutSnapshot[]>([]);
+  const [redo, setRedo] = useState<LayoutSnapshot[]>([]);
   const [exporting, setExporting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [workspaceTarget, setWorkspaceTarget] = useState("");
@@ -98,6 +107,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   const { filter, sort, sortColumn, layout, charts: customCharts } = view ?? defaultView;
   const filters = view?.filters ?? emptyFilters;
   const current = dashboardThemes[theme];
+  const kpiCard = (name: string) => view?.kpiCards?.find((card) => card.name === name);
   const numeric = useMemo(() => numericColumns(dataset), [dataset]);
   const rows = useMemo(() => {
     const term = filter.trim().toLowerCase();
@@ -121,16 +131,18 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   const chartSpecs = useMemo<DashboardChartSpec[]>(() => customCharts ?? (numeric.includes(measure) ? [
     { kind: "line", measure }, { kind: "bar", measure },
   ] : []), [customCharts, measure, numeric]);
-  const pages = useMemo(() => [...new Set(chartSpecs.map(({ page }) => page).filter((page): page is string => Boolean(page)))], [chartSpecs]);
+  const pages = useMemo(() => view?.pages ?? [...new Set(chartSpecs.map(({ page }) => page)
+    .filter((page): page is string => Boolean(page) && page?.toLowerCase() !== "overview"))], [chartSpecs, view?.pages]);
   const page = pages.includes(selectedPage) ? selectedPage : "";
   const renderableCharts = useMemo(() => chartSpecs.flatMap((spec, index) => {
-    if (pages.length && (page ? spec.page !== page : Boolean(spec.page))) return [];
+    const chartPage = spec.page && pages.includes(spec.page) ? spec.page : "";
+    if (chartPage !== page) return [];
     const sourceRows = filterRows(dashboardRows, filters.charts[String(index)] ?? []);
     const data = chartData(spec, dataset, sourceRows);
     return [{ ...spec, index, ...data, sourceRows }];
   }), [chartSpecs, dashboardRows, dataset, filters.charts, page, pages]);
   const assistantCharts = useMemo(() => chartSpecs
-    .filter((chart) => (chart.kind === "line" || chart.kind === "bar") && !chart.page && chart.x == null)
+    .filter(assistantCompatible)
     .slice(0, 6).map(({ kind, measure }) => ({ kind, measure })), [chartSpecs]);
   const summary = useMemo(() => {
     const values = numeric.includes(measure) ? dashboardRows.flatMap((row) => numericValue(row[measure]) ?? []) : [];
@@ -181,7 +193,73 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   }
 
   function updateChartFilters(index: number, rules: FilterRule[]) {
+    setUndo([]);
+    setRedo([]);
     updateView({ filters: { ...filters, charts: { ...filters.charts, [index]: rules } } });
+  }
+
+  function snapshot(): LayoutSnapshot {
+    return { charts: customCharts, pages: view?.pages, kpiCards: view?.kpiCards, layout, chartFilters: filters.charts };
+  }
+
+  function applyLayout(next: LayoutSnapshot) {
+    const { chartFilters, ...changes } = next;
+    const nextView = { ...(view ?? defaultView), ...changes, filters: { ...filters, charts: chartFilters } };
+    if (!dashboardDraftSchema.safeParse({ ...draft, view: nextView }).success) {
+      setMessage({ tone: "error", text: "That layout no longer fits the available fields. Review the chart and filter settings." });
+      return false;
+    }
+    updateView(nextView);
+    return true;
+  }
+
+  function editLayout(change: {
+    charts: DashboardChartSpec[]; pages: string[]; kpiCards: NonNullable<DashboardView["kpiCards"]>; origins: number[];
+  }) {
+    const { origins, ...next } = change;
+    const chartFilters = Object.fromEntries(origins.flatMap((origin, index) => {
+      const rules = filters.charts[String(origin)];
+      return rules?.length ? [[String(index), rules]] : [];
+    }));
+    if (!applyLayout({ ...next, layout, chartFilters })) return;
+    setUndo([...undo.slice(-29), snapshot()]);
+    setRedo([]);
+  }
+
+  function moveHistory(direction: "undo" | "redo") {
+    const stack = direction === "undo" ? undo : redo;
+    const next = stack.at(-1);
+    if (!next || !applyLayout(next)) return;
+    if (direction === "undo") {
+      setRedo([...redo, snapshot()]);
+      setUndo(undo.slice(0, -1));
+    } else {
+      setUndo([...undo, snapshot()]);
+      setRedo(redo.slice(0, -1));
+    }
+  }
+
+  async function duplicateLayout() {
+    if (saving) return;
+    const copy = { ...draft, id: crypto.randomUUID() };
+    setSaving(true);
+    try {
+      if (workspace) {
+        await saveWorkspaceDashboard(workspace.id, copy);
+        await queryClient.invalidateQueries({ queryKey: [...workspaceKey, account?.email, workspace.id] });
+      } else if (account) {
+        await saveAccountDashboard(copy, account.email);
+        await queryClient.invalidateQueries({ queryKey: accountDashboardKey });
+      } else {
+        setMessage({ tone: "error", text: "Sign in to keep a separate dashboard layout copy." });
+        return;
+      }
+      setMessage({ tone: "success", text: "Dashboard layout duplicated as a separate dashboard." });
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "The layout could not be duplicated." });
+    } finally {
+      setSaving(false);
+    }
   }
 
   function updateMetrics(next: MetricSettings) {
@@ -308,7 +386,8 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
       {message && <p className="feedback" data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>}
       {canEdit && <DashboardAi columns={dataset.columns} numeric={numeric}
         charts={assistantCharts} onApply={(charts) => {
-          const preserved = chartSpecs.filter((chart) => chart.page || chart.x != null || (chart.kind !== "line" && chart.kind !== "bar"));
+          const editable = chartSpecs.filter(assistantCompatible).slice(0, 6);
+          const preserved = chartSpecs.filter((chart) => !editable.includes(chart));
           if (preserved.length + charts.length > 12) {
             setMessage({ tone: "error", text: "The dashboard can hold up to 12 charts." });
             return;
@@ -318,8 +397,28 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
             return rules?.length ? [[String(index), rules]] : [];
           }));
           updateView({ charts: [...preserved, ...charts], filters: { ...filters, charts: chartFilters } });
+          setUndo([]);
+          setRedo([]);
         }} />}
       {canEdit && <MetricEditor original={original} dataset={dataset} settings={metrics} onChange={updateMetrics} />}
+      {canEdit && <DashboardLayoutEditor charts={chartSpecs} columns={dataset.columns} pages={pages}
+        kpis={["Rows", "Columns", "Total", "Average", ...metrics.kpis.map(({ name }) => name)]}
+        kpiCards={view?.kpiCards ?? []} onChange={editLayout} onDuplicate={() => void duplicateLayout()}
+        onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")} canUndo={undo.length > 0} canRedo={redo.length > 0}
+        onReset={() => {
+          const reset = { charts: initialDraft.view?.charts, pages: initialDraft.view?.pages,
+            kpiCards: initialDraft.view?.kpiCards, layout: initialDraft.view?.layout ?? "grid" };
+          const baseCharts = reset.charts ?? [];
+          const chartFilters = Object.fromEntries(baseCharts.flatMap((item, index) => {
+            const match = chartSpecs.findIndex((chart) => JSON.stringify(chart) === JSON.stringify(item));
+            const rules = filters.charts[String(match)];
+            return rules?.length ? [[String(index), rules]] : [];
+          }));
+          if (applyLayout({ ...reset, chartFilters })) {
+            setUndo([...undo.slice(-29), snapshot()]);
+            setRedo([]);
+          }
+        }} />}
       <AdvancedAnalytics dataset={dataset} rows={dashboardRows} numeric={numeric} measure={measure} filter={filter}
         history={draft.analysisHistory ?? []} onSave={canEdit ? (analysisHistory) => update({ ...draft, analysisHistory }) : undefined} />
       <div className="live-dashboard" data-dashboard-theme={theme} data-rail-collapsed={collapsed}>
@@ -348,7 +447,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
               onClick={() => updateView({ filters: { ...filters, cross: null } })}>Clear cross-filter · {dataset.columns[filters.cross.column]}</button>}
             {(filter || filters.cross || filters.global.length > 0 || Object.values(filters.charts).some((rules) => rules.length)) &&
               <button type="button" className="dashboard-secondary"
-                onClick={() => updateView({ filter: "", filters: null })}>Reset all filters</button>}
+                onClick={() => { setUndo([]); setRedo([]); updateView({ filter: "", filters: null }); }}>Reset all filters</button>}
           </div>
           {pages.length > 0 && <nav className="dashboard-actions live-dashboard-pages" aria-label="Dashboard pages">
             {["", ...pages].map((item) => <button type="button" key={item || "all"} className="dashboard-secondary"
@@ -356,14 +455,15 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
           </nav>}
           <dl className="live-dashboard-kpis">
             {[
-              ["Rows", formatter.format(dashboardRows.length)], ["Columns", formatter.format(dataset.columns.length)],
-              [numeric.includes(measure) ? `Total · ${dataset.columns[measure]}` : "Total", summary.total],
-              [numeric.includes(measure) ? `Average · ${dataset.columns[measure]}` : "Average", summary.average],
-            ].map(([label, value]) => <div className="live-dashboard-panel" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+              ["Rows", "Rows", formatter.format(dashboardRows.length)], ["Columns", "Columns", formatter.format(dataset.columns.length)],
+              ["Total", numeric.includes(measure) ? `Total · ${dataset.columns[measure]}` : "Total", summary.total],
+              ["Average", numeric.includes(measure) ? `Average · ${dataset.columns[measure]}` : "Average", summary.average],
+            ].filter(([key]) => !kpiCard(key)?.hidden).map(([key, label, value]) =>
+              <div className="live-dashboard-panel" key={key}><dt>{kpiCard(key)?.label ?? label}</dt><dd>{value}</dd></div>)}
           </dl>
           {metrics.kpis.length > 0 && <dl className="live-dashboard-kpis" aria-label="Custom KPIs">
-            {metrics.kpis.map((metric, index) => <div className="live-dashboard-panel metric-result" key={metric.name}>
-              <dt>{metric.name}</dt>
+            {metrics.kpis.map((metric, index) => !kpiCard(metric.name)?.hidden && <div className="live-dashboard-panel metric-result" key={metric.name}>
+              <dt>{kpiCard(metric.name)?.label ?? metric.name}</dt>
               <dd>{metricValues[index] === null ? "—" : formatter.format(metricValues[index]) + (metric.comparison === "growth" ? "%" : "")}</dd>
               {metric.description && <p>{metric.description}</p>}
               <p><code>{metric.formula}</code></p>
@@ -385,7 +485,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
             {renderableCharts.length ? <>
               <p className="live-dashboard-chart-note">{page ? `${page} · Calculated from the filtered records` : "Up to 24 numeric values per chart in the displayed row order."}</p>
               <div className="live-dashboard-chart-grid" data-chart-layout={layout}>
-                {renderableCharts.map(({ kind, measure: chartMeasure, x, title, description, index, values, labels, xValues, pointRows, sourceRows }) => {
+                {renderableCharts.map(({ kind, measure: chartMeasure, x, title, description, index, values, labels, xValues, pointRows, sourceRows, width, height, xLabel, yLabel, legend }) => {
                   const chartTitle = title ?? `${kind === "line" ? "Line" : "Bar"} · ${dataset.columns[chartMeasure]}`;
                   function explore(point: number) {
                     const members = pointRows[point];
@@ -394,13 +494,16 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
                       label: `${chartTitle} · ${labels[point]}`, rows: members.map((row) => sourceRows[row]), column: x ?? chartMeasure,
                     } });
                   }
-                  return <section className="live-dashboard-panel" key={index}>
+                  return <section className="live-dashboard-panel" key={index} data-chart-width={width ?? 1}>
                     <h4>{chartTitle}</h4>
                     {description && <p>{description}</p>}
                     <DashboardFiltersEditor columns={dataset.columns} rows={dashboardRows} rules={filters.charts[String(index)] ?? []}
                       scope={chartTitle} onChange={(rules) => updateChartFilters(index, rules)} />
                     {values.length ? <>
-                      <Chart type={kind} values={values} labels={labels} xValues={xValues} colors={current.colors} ink={paletteInk} rule={paletteRule} onPoint={explore} />
+                      <div className="dashboard-chart-size" style={height ? { height } : undefined}>
+                        <Chart type={kind} values={values} labels={labels} xValues={xValues} colors={current.colors} ink={paletteInk} rule={paletteRule}
+                          xLabel={xLabel ?? undefined} yLabel={yLabel ?? undefined} legend={legend ?? undefined} onPoint={explore} />
+                      </div>
                       <label className="form-label">Explore data point<select aria-label={`Explore data point for ${chartTitle}`}
                         value="" onChange={(event) => { if (event.target.value !== "") explore(Number(event.target.value)); }}>
                         <option value="">Choose a point</option>
@@ -410,7 +513,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
                   </section>;
                 })}
               </div>
-            </> : <p>{chartSpecs.length ? "No numeric values in the current records." : "No charts in this dashboard."}</p>}
+            </> : <p>No charts on this page.</p>}
           </section>}
           {exploration && <ChartExploration key={exploration.id} dataset={dataset} selection={exploration.selection}
             onDismiss={() => setExploration(undefined)} onCrossFilter={(cross) => updateView({ filters: { ...filters, cross } })} />}

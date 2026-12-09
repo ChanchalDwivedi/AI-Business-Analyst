@@ -32,4 +32,13 @@ describe("dashboard generation", () => {
     });
     expect(chartData({ kind: "pie", measure: 2, x: 1 }, dataset, [["2026-01-01", "East", "-10"]]).values).toEqual([]);
   });
+
+  it("aggregates a selected grouping, preserving row membership for exploration", () => {
+    expect(chartData({ kind: "bar", measure: 2, x: 1, aggregation: "avg" }, dataset, dataset.rows)).toEqual({
+      labels: ["North", "South"], values: [25, 10], pointRows: [[0, 2], [1]],
+    });
+    expect(chartData({ kind: "bar", measure: 1, aggregation: "distinct" }, dataset, dataset.rows)).toEqual({
+      labels: ["All records"], values: [2], pointRows: [[0, 1, 2]],
+    });
+  });
 });

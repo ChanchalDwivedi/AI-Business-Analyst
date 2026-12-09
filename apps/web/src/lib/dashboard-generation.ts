@@ -60,6 +60,38 @@ export function buildDashboardPlan(dataset: Dataset, theme: DashboardTheme) {
 export function chartData(spec: DashboardChartSpec, dataset: Dataset, rows: string[][]): {
   labels: string[]; values: number[]; xValues?: number[]; pointRows: number[][];
 } {
+  if (spec.aggregation && !["map", "scatter", "histogram"].includes(spec.kind)) {
+    const groups = new Map<string, { cells: string[]; indexes: number[] }>();
+    for (const [index, row] of rows.entries()) {
+      const label = spec.x == null ? "All records" : (row[spec.x]?.trim() || "(blank)");
+      const key = (spec.kind === "line" || spec.kind === "area") && /^\d{4}-\d{2}-\d{2}/.test(label) ? label.slice(0, 10) : label;
+      const group = groups.get(key) ?? { cells: [], indexes: [] };
+      const cell = row[spec.measure]?.trim() ?? "";
+      if (cell) group.cells.push(cell);
+      group.indexes.push(index);
+      groups.set(key, group);
+    }
+    const points = [...groups].flatMap(([label, { cells, indexes }]) => {
+      const numbers = cells.flatMap((cell) => numericValue(cell) ?? []);
+      let value: number;
+      switch (spec.aggregation) {
+        case "count": value = indexes.length; break;
+        case "distinct": value = new Set(cells).size; break;
+        case "avg": value = numbers.reduce((sum, number) => sum + number / numbers.length, 0); break;
+        case "min": value = Math.min(...numbers); break;
+        case "max": value = Math.max(...numbers); break;
+        default: value = numbers.reduce((sum, number) => sum + number, 0);
+      }
+      const available = numbers.length > 0 || spec.aggregation === "count" || spec.aggregation === "distinct";
+      return available && Number.isFinite(value) ? [{ label, value, indexes }] : [];
+    });
+    if (["pie", "donut", "funnel"].includes(spec.kind) && points.some(({ value }) => value < 0)) {
+      return { labels: [], values: [], pointRows: [] };
+    }
+    if (spec.kind === "line" || spec.kind === "area") points.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+    const sample = points.slice(0, 24);
+    return { labels: sample.map(({ label }) => label), values: sample.map(({ value }) => value), pointRows: sample.map(({ indexes }) => indexes) };
+  }
   if (spec.kind === "bar" && spec.x === spec.measure) {
     const counts = new Map<string, number[]>();
     for (const [index, row] of rows.entries()) {

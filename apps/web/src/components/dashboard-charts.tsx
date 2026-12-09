@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { init, registerMap, use as registerCharts, type EChartsCoreOption } from "echarts/core";
 import { BarChart, CustomChart, FunnelChart, LineChart, PieChart, ScatterChart, type CustomSeriesOption } from "echarts/charts";
-import { GeoComponent, GridComponent, TooltipComponent } from "echarts/components";
+import { GeoComponent, GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 
-registerCharts([BarChart, CustomChart, FunnelChart, LineChart, PieChart, ScatterChart, GeoComponent, GridComponent, TooltipComponent, CanvasRenderer]);
+registerCharts([BarChart, CustomChart, FunnelChart, LineChart, PieChart, ScatterChart, GeoComponent, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 type ChartType = "line" | "bar" | "pie" | "donut" | "area" | "scatter" | "funnel" | "waterfall" | "map" | "histogram";
 type ChartProps = {
@@ -17,6 +17,9 @@ type ChartProps = {
   colors: string[];
   ink: string;
   rule: string;
+  xLabel?: string | null;
+  yLabel?: string | null;
+  legend?: boolean | null;
   onPoint?: (index: number) => void;
 };
 
@@ -50,37 +53,40 @@ function geographicPoints(type: ChartType, labels: string[], values: number[], x
   });
 }
 
-function chartOptions({ type, labels, values, xValues, colors, ink, rule }: ChartProps): EChartsCoreOption {
-  const base = { animation: false, color: colors, tooltip: { trigger: "item", renderMode: "richText", confine: true } };
+function chartOptions({ type, labels, values, xValues, colors, ink, rule, xLabel, yLabel, legend }: ChartProps): EChartsCoreOption {
+  const seriesName = yLabel || (type === "map" ? "Locations" : "Values");
+  const base = { animation: false, color: colors, tooltip: { trigger: "item", renderMode: "richText", confine: true },
+    legend: { show: Boolean(legend), type: "scroll", textStyle: { color: ink }, selectedMode: false } };
   const named = values.map((value, index) => ({ name: labels[index], value }));
   if (type === "pie" || type === "donut") return {
     ...base,
-    series: [{ type: "pie", radius: type === "donut" ? ["40%", "68%"] : "68%", data: named,
+    series: [{ type: "pie", center: ["50%", legend ? "57%" : "50%"], radius: type === "donut" ? ["40%", "68%"] : "68%", data: named,
       label: { color: ink, overflow: "truncate", width: 78 } }],
   };
   if (type === "funnel") return {
     ...base,
-    series: [{ type: "funnel", sort: "none", top: 14, bottom: 18, left: "12%", width: "76%", data: named,
+    series: [{ type: "funnel", sort: "none", name: seriesName, top: legend ? 36 : 14, bottom: 18, left: "12%", width: "76%", data: named,
       label: { show: false } }],
   };
 
   const points = type === "scatter" || type === "map" ? geographicPoints(type, labels, values, xValues) : [];
   if (type === "map") return {
     ...base,
-    geo: { map: landMap, roam: true, scaleLimit: { min: 1, max: 10 }, top: 9, bottom: 9, left: "center", right: "auto",
+    geo: { map: landMap, roam: true, scaleLimit: { min: 1, max: 10 }, top: legend ? 30 : 9, bottom: 9, left: "center", right: "auto",
       itemStyle: { areaColor: rule, borderColor: ink, borderWidth: 0.35 } },
-    series: [{ type: "scatter", coordinateSystem: "geo", symbolSize: 9, data: points }],
+    series: [{ name: seriesName, type: "scatter", coordinateSystem: "geo", symbolSize: 9, data: points }],
   };
 
   const axis = { axisLabel: { color: ink }, splitLine: { lineStyle: { color: rule } } };
   const cartesian = {
-    ...base, grid: { left: 58, right: 16, top: 14, bottom: 35 },
-    xAxis: { type: "category", data: labels, axisLabel: { color: ink, width: 76, overflow: "truncate" },
+    ...base, grid: { left: yLabel ? 76 : 58, right: 16, top: legend ? 36 : 14, bottom: xLabel ? 56 : 35 },
+    xAxis: { type: "category", name: xLabel, nameLocation: "middle", nameGap: 32, nameTextStyle: { color: ink }, data: labels, axisLabel: { color: ink, width: 76, overflow: "truncate" },
       axisLine: { lineStyle: { color: rule } } },
-    yAxis: { type: "value", ...axis },
+    yAxis: { type: "value", name: yLabel, nameLocation: "middle", nameGap: 52, nameTextStyle: { color: ink }, ...axis },
   };
   if (type === "scatter") return {
-    ...cartesian, xAxis: { type: "value", ...axis }, series: [{ type: "scatter", data: points, symbolSize: 9 }],
+    ...cartesian, xAxis: { ...cartesian.xAxis, type: "value", data: undefined, ...axis },
+    series: [{ name: seriesName, type: "scatter", data: points, symbolSize: 9 }],
   };
   if (type === "waterfall") {
     let cumulative = 0;
@@ -92,7 +98,7 @@ function chartOptions({ type, labels, values, xValues, colors, ink, rule }: Char
     const positive = colors[0];
     const negative = colors[1] ?? ink;
     const series: CustomSeriesOption = {
-      type: "custom", data, dimensions: ["Category", "From", "To", "Change"],
+      type: "custom", name: seriesName, data, dimensions: ["Category", "From", "To", "Change"],
       encode: { x: 0, y: [1, 2], tooltip: [3] },
       renderItem: (_parameters, api) => {
         const start = api.coord([api.value(0), api.value(1)]);
@@ -109,12 +115,12 @@ function chartOptions({ type, labels, values, xValues, colors, ink, rule }: Char
 
   const bars = type === "bar" || type === "histogram";
   return { ...cartesian, tooltip: { ...base.tooltip, trigger: "axis" },
-    series: [{ type: bars ? "bar" : "line", data: values, colorBy: type === "bar" ? "data" : "series",
+    series: [{ name: seriesName, type: bars ? "bar" : "line", data: values, colorBy: type === "bar" ? "data" : "series",
       barMaxWidth: type === "histogram" ? undefined : 44, barCategoryGap: type === "histogram" ? "5%" : undefined,
       showSymbol: true, areaStyle: type === "area" ? { opacity: 0.24 } : undefined }] };
 }
 
-export function DashboardChart({ type, labels, values, xValues, colors, ink, rule, onPoint }: ChartProps) {
+export function DashboardChart({ type, labels, values, xValues, colors, ink, rule, onPoint, xLabel, yLabel, legend }: ChartProps) {
   const element = useRef<HTMLDivElement>(null);
   const pointHandler = useRef(onPoint);
   const [attempt, setAttempt] = useState(0);
@@ -132,7 +138,7 @@ export function DashboardChart({ type, labels, values, xValues, colors, ink, rul
     function draw() {
       if (stopped || !node) return;
       chart = init(node);
-      chart.setOption(chartOptions({ type, labels, values, xValues, colors, ink, rule }));
+      chart.setOption(chartOptions({ type, labels, values, xValues, colors, ink, rule, xLabel, yLabel, legend }));
       chart.on("click", (event) => {
         if (event.componentType !== "series" || !Number.isInteger(event.dataIndex)) return;
         const point = event.data;
@@ -157,7 +163,7 @@ export function DashboardChart({ type, labels, values, xValues, colors, ink, rul
       chart?.dispose();
       node.textContent = "";
     };
-  }, [type, labels, values, xValues, colors, ink, rule, attempt]);
+  }, [type, labels, values, xValues, colors, ink, rule, attempt, xLabel, yLabel, legend]);
 
   const current = status?.type === type && status.attempt === attempt ? status : undefined;
   return <>

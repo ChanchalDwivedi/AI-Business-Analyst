@@ -191,6 +191,10 @@
 .dashboard-assistant form button { justify-self: start; }
 .dashboard-ai-reply ol { list-style: decimal inside; }
 .dashboard-chart { height: 14rem; width: 100%; }
+.dashboard-chart-size { height: 14rem; }
+.dashboard-chart-size .dashboard-chart { height: 100%; }
+.chart-drag-handle { cursor: grab; user-select: none; }
+.live-dashboard-chart-grid > [data-chart-width="2"] { grid-column: 1 / -1; }
 .live-dashboard table { width: 100%; font-size: 0.85rem; }
 .live-dashboard caption { text-align: start; padding: 0.5rem 0; color: var(--dash-muted); }
 .live-dashboard th, .live-dashboard td { padding: 0.55rem; border-bottom: 1px solid var(--dash-border); text-align: start; min-width: 6rem; max-width: 19rem; overflow-wrap: anywhere; }

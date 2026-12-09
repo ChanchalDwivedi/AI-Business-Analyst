@@ -85,6 +85,12 @@ const generatedChartSchema = dashboardChartSchema.extend({
   title: z.string().max(160).nullish(),
   description: z.string().max(400).nullish(),
   page: z.string().min(1).max(80).nullish(),
+  width: z.union([z.literal(1), z.literal(2)]).nullish(),
+  height: z.number().int().min(180).max(600).nullish(),
+  aggregation: z.enum(["sum", "avg", "count", "distinct", "min", "max"]).nullish(),
+  xLabel: z.string().max(80).nullish(),
+  yLabel: z.string().max(80).nullish(),
+  legend: z.boolean().nullish(),
 });
 
 export const dashboardChartListSchema = z.array(dashboardChartSchema).max(6);
@@ -118,6 +124,15 @@ const dashboardViewSchema = z.strictObject({
   layout: z.enum(["grid", "stack"]),
   charts: z.array(generatedChartSchema).max(12).nullish(),
   filters: dashboardFiltersSchema.nullish(),
+  pages: z.array(z.string().min(1).max(80)).max(12).refine((pages) => {
+    const names = pages.map((name) => name.trim().toLowerCase());
+    return names.every((name) => name && name !== "overview") && new Set(names).size === names.length;
+  }).nullish(),
+  kpiCards: z.array(z.strictObject({
+    name: z.string().min(1).max(160),
+    label: z.string().min(1).max(80).nullish(),
+    hidden: z.boolean().nullish(),
+  })).max(20).refine((cards) => new Set(cards.map(({ name }) => name)).size === cards.length).nullish(),
 });
 
 export const dashboardDraftSchema = z.strictObject({
