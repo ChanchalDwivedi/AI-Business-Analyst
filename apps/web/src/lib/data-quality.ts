@@ -183,7 +183,11 @@ export function cleanDataset(dataset: Dataset, rules: CleaningRule[]): Dataset {
       }
     }
   }
-  const result = { ...dataset, columns, rows };
+  const semantic = dataset.semantic && {
+    ...dataset.semantic,
+    fields: dataset.semantic.fields.map((field, index) => ({ ...field, name: columns[index] })),
+  };
+  const result = { ...dataset, columns, rows, ...(semantic ? { semantic } : {}) };
   if (!datasetSchema.safeParse(result).success) {
     throw new Error("Cleaning must leave at least one row and valid cells and unique column names.");
   }

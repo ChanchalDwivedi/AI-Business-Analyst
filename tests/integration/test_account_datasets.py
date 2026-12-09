@@ -281,6 +281,15 @@ def test_external_postgres_import_and_refresh(datasets_database, monkeypatch):
             imported = client.post(f"{path}/import", headers=WRITE, json=selection)
             assert imported.status_code == 201, imported.text
             dataset_id = imported.json()["id"]
+            snapshot_path = f"{ENDPOINT}/{dataset_id}"
+            semantic = {
+                "domain": "finance", "classification": "transactions",
+                "fields": [{"name": "amount", "kind": "number", "role": "measure", "semantic": "Order amount", "unit": "USD"}],
+            }
+            snapshot = client.get(snapshot_path).json()
+            assert client.put(snapshot_path, headers=WRITE, json={**snapshot, "semantic": semantic}).status_code == 200
+            history = client.get(f"{snapshot_path}/versions").json()
+            assert client.get(f"{snapshot_path}/versions/{history[0]['id']}").json()["semantic"] == semantic
             assert client.get(f"{base}/imports").json()[0]["id"] == dataset_id
             with engine.begin() as connection:
                 connection.exec_driver_sql("UPDATE sales SET amount = 9")
@@ -289,6 +298,7 @@ def test_external_postgres_import_and_refresh(datasets_database, monkeypatch):
             dataset = client.get(f"{ENDPOINT}/{dataset_id}").json()
             assert dataset["columns"] == ["amount"]
             assert dataset["rows"] == [["9"]]
+            assert dataset["semantic"] == semantic
             assert client.delete(path, headers=WRITE).status_code == 204
             assert client.post(refresh, headers=WRITE).status_code == 404
             assert client.get(f"{ENDPOINT}/{dataset_id}").json() == dataset

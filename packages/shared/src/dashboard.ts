@@ -4,12 +4,28 @@ export const dashboardThemeSchema = z.enum([
   "minimal", "dark", "glass", "neumorphic", "corporate", "gradient", "pastel", "brutalist",
 ]);
 
+export const semanticSchema = z.strictObject({
+  domain: z.string().min(1).max(120),
+  classification: z.string().min(1).max(120),
+  fields: z.array(z.strictObject({
+    name: z.string().min(1).max(120),
+    kind: z.string().min(1).max(120),
+    role: z.string().min(1).max(120),
+    semantic: z.string().max(120),
+    unit: z.string().max(120),
+  })).min(1).max(30),
+});
+export type DatasetSemantic = z.infer<typeof semanticSchema>;
+
 export const datasetSchema = z.strictObject({
   name: z.string().min(1).max(255),
   columns: z.array(z.string().min(1).max(120)).min(1).max(30),
   rows: z.array(z.array(z.string().max(2000)).max(30)).min(1).max(3000),
+  semantic: semanticSchema.nullable().optional(),
 }).refine(({ columns, rows }) => new Set(columns).size === columns.length
-  && rows.every((row) => row.length === columns.length), "CSV rows must match unique headers.");
+  && rows.every((row) => row.length === columns.length), "CSV rows must match unique headers.")
+  .refine(({ columns, semantic }) => !semantic || (semantic.fields.length === columns.length
+    && semantic.fields.every((field, index) => field.name === columns[index])), "Semantic fields must match dataset columns.");
 
 const columnIndex = z.number().int().min(0).max(29);
 const dashboardChartSchema = z.strictObject({

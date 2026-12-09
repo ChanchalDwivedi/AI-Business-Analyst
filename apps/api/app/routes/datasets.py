@@ -138,11 +138,11 @@ def list_datasets(account_id: AccountId, response: Response) -> list[SavedDatase
     return [SavedDataset(**record) for record in records]
 
 
-@router.get("/{dataset_id}")
+@router.get("/{dataset_id}", response_model_exclude_none=True)
 def get_dataset(dataset_id: UUID, account_id: AccountId, response: Response) -> Dataset:
     with get_engine().connect() as connection:
         record = connection.execute(
-            select(datasets.c.name, datasets.c.column_names.label("columns"), datasets.c.rows)
+            select(datasets.c.name, datasets.c.column_names.label("columns"), datasets.c.rows, datasets.c.semantic)
             .where(datasets.c.account_id == account_id, datasets.c.id == dataset_id)
         ).mappings().one_or_none()
     if record is None:
@@ -163,7 +163,7 @@ def list_versions(dataset_id: UUID, account_id: AccountId, response: Response) -
     return [DatasetVersion.model_validate(version) for version in versions]
 
 
-@router.get("/{dataset_id}/versions/{version_id}")
+@router.get("/{dataset_id}/versions/{version_id}", response_model_exclude_none=True)
 def get_version(dataset_id: UUID, version_id: UUID, account_id: AccountId, response: Response) -> Dataset:
     with get_engine().connect() as connection:
         snapshot = connection.scalar(select(dataset_versions.c.snapshot)

@@ -57,13 +57,34 @@ class Profile(Contract):
     display_name: DisplayName | None
 
 
+SemanticLabel = Annotated[str, StringConstraints(min_length=1, max_length=120, pattern=r"^[^\p{Cc}]+$")]
+SemanticText = Annotated[str, StringConstraints(max_length=120, pattern=r"^[^\p{Cc}]*$")]
+
+
+class SemanticField(Contract):
+    name: Annotated[str, StringConstraints(min_length=1, max_length=120)]
+    kind: SemanticLabel
+    role: SemanticLabel
+    semantic: SemanticText
+    unit: SemanticText
+
+
+class DatasetSemantic(Contract):
+    domain: SemanticLabel
+    classification: SemanticLabel
+    fields: list[SemanticField] = Field(min_length=1, max_length=30)
+
+
 class Dataset(Contract):
+    semantic: DatasetSemantic | None = None
     name: Annotated[str, StringConstraints(min_length=1, max_length=255)]
     columns: list[Annotated[str, StringConstraints(min_length=1, max_length=120)]] = Field(min_length=1, max_length=30)
     rows: list[Annotated[list[Annotated[str, StringConstraints(max_length=2000)]], Field(max_length=30)]] = Field(min_length=1, max_length=3000)
 
     @model_validator(mode="after")
     def check_table(self):
+        if self.semantic and [field.name for field in self.semantic.fields] != self.columns:
+            raise ValueError("Semantic fields must match dataset columns.")
         ncols = len(self.columns)
         if len(set(self.columns)) != ncols or any(len(row) != ncols for row in self.rows):
             raise ValueError("Rows must match unique headers.")

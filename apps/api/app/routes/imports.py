@@ -40,7 +40,7 @@ def run_parser(raw: bytes, filename: str, sheet: str | None) -> ImportResult:
         raise ApiError(422, "invalid_file", "The file could not be processed.") from None
 
 
-@router.post("", dependencies=[Depends(require_browser_write)])
+@router.post("", dependencies=[Depends(require_browser_write)], response_model_exclude_unset=True)
 async def import_file(
     request: Request,
     response: Response,

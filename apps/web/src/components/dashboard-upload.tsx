@@ -5,11 +5,12 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { FileUp } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DashboardTheme, Dataset } from "@ai-business-analyst/shared";
+import type { DashboardTheme, Dataset, DatasetSemantic } from "@ai-business-analyst/shared";
 import { DashboardThemePicker } from "./dashboard-theme-picker";
 import { DatasetPreview } from "./dataset-preview";
 import { DataQualityReview } from "./data-quality-review";
 import { DatasetIntegration } from "./dataset-integration";
+import { DatasetProfile } from "./dataset-profile";
 import { numericColumns, readDashboardTheme, rememberActiveDraft, rememberDashboardTheme } from "@/lib/dashboards";
 import { useBrowserReady } from "@/lib/use-browser-ready";
 import { sessionKey, useAccount } from "@/lib/account";
@@ -52,7 +53,10 @@ export function DashboardUpload() {
   const seeded = useRef(new Set<string>());
   const saveId = current?.sheet ? current.datasetIds?.get(current.sheet) ?? current.id : current?.id;
   const savedId = current?.owner || saved.data?.some(({ id }) => id === saveId) ? saveId : undefined;
-  const dashboardDataset = unified ?? (approved && approved.original === dataset ? approved.selected : dataset);
+  const analysisDataset = unified ?? (approved && approved.original === dataset ? approved.selected : dataset);
+  const [profile, setProfile] = useState<{ source: Dataset; semantic: DatasetSemantic; email?: string }>();
+  const dashboardDataset = profile && profile.source === analysisDataset && profile.email === email
+    ? { ...analysisDataset, semantic: profile.semantic } : analysisDataset;
   const integrationInputs = new Map((saved.data ?? []).map(({ id, name }) => [id, { id, name, saved: true }]));
   const stagedInputs = entries.flatMap((entry) => {
     const data = entry.result?.dataset;
@@ -138,7 +142,8 @@ export function DashboardUpload() {
       rememberDashboardTheme(theme);
       rememberActiveDraft({
         version: 1, id: crypto.randomUUID(), dataset: dashboardDataset, theme,
-        measure: numericColumns(dashboardDataset)[0] ?? 0,
+        measure: numericColumns(dashboardDataset).find((index) => dashboardDataset.semantic?.fields[index]?.role === "measure")
+          ?? numericColumns(dashboardDataset)[0] ?? 0,
       }, email);
       router.push("/workspace");
     } catch {
@@ -204,7 +209,7 @@ export function DashboardUpload() {
           <div className="dashboard-actions">
             {email ? approved?.original !== dataset && <button type="button" className="dashboard-secondary" disabled={pending} onClick={() => void run(async () => {
               const id = current.sheet ? current.datasetIds?.get(current.sheet) ?? current.id : current.id;
-              await saveDataset(id, dataset, email);
+              await saveDataset(id, profile?.source === dataset && profile.email === email ? { ...dataset, semantic: profile.semantic } : dataset, email);
               await queryClient.invalidateQueries({ queryKey: datasetKey });
               setNotice("Dataset saved to your account.");
             })}>Save dataset</button> : <Link href="/settings">Sign in to save datasets</Link>}
@@ -238,6 +243,15 @@ export function DashboardUpload() {
         <p role="status">Dashboard source: {unified.name} ({unified.rows.length} rows)</p>
         <button type="button" className="dashboard-secondary" onClick={() => setIntegrated(undefined)}>Use selected file instead</button>
       </div>}
+      {analysisDataset && <DatasetProfile key={`${email ?? "guest"}-${saveId}-${unified ? "unified" : approved?.selected === analysisDataset ? "cleaned" : "original"}`}
+        dataset={analysisDataset} onApply={(semantic) => setProfile({ source: analysisDataset, semantic, email })} />}
+      {email && saveId && dataset && analysisDataset && !unified && profile?.source === analysisDataset && profile.email === email &&
+        <button className="dashboard-secondary" type="button" disabled={pending} onClick={() => void run(async () => {
+          if (analysisDataset !== dataset && !savedId) await saveDataset(saveId, dataset, email, "Original");
+          await saveDataset(saveId, { ...analysisDataset, semantic: profile.semantic }, email, "Dataset profile updated");
+          await queryClient.invalidateQueries({ queryKey: datasetKey });
+          setNotice("Dataset profile saved.");
+        })}>Save dataset profile</button>}
       <DashboardThemePicker value={theme} onChange={setTheme} />
       {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
       {notice && <p className="feedback" data-tone="success" role="status">{notice}</p>}

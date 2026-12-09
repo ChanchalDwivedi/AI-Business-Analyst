@@ -274,7 +274,7 @@ def main() -> None:
     raw = sys.stdin.buffer.read(8 * MIB + 1)
     try:
         result = parse_import(raw, metadata["filename"], metadata["sheet"])
-        payload = result.model_dump_json()
+        payload = result.model_dump_json(exclude_unset=True)
     except ApiError as error:
         payload = json.dumps({"status": error.status_code, "code": error.code, "message": str(error)})
     except Exception:
