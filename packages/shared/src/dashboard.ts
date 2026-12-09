@@ -79,6 +79,13 @@ const dashboardChartSchema = z.strictObject({
   kind: z.enum(["line", "bar"]),
   measure: columnIndex,
 });
+const generatedChartSchema = dashboardChartSchema.extend({
+  kind: z.enum(["line", "bar", "pie", "donut", "area", "scatter", "funnel", "waterfall", "map", "histogram"]),
+  x: columnIndex.nullish(),
+  title: z.string().max(160).nullish(),
+  description: z.string().max(400).nullish(),
+  page: z.string().min(1).max(80).nullish(),
+});
 
 export const dashboardChartListSchema = z.array(dashboardChartSchema).max(6);
 export const dashboardAiProposalSchema = z.strictObject({
@@ -91,7 +98,7 @@ const dashboardViewSchema = z.strictObject({
   sort: z.enum(["source", "ascending", "descending"]),
   sortColumn: columnIndex,
   layout: z.enum(["grid", "stack"]),
-  charts: dashboardChartListSchema.nullable().optional(),
+  charts: z.array(generatedChartSchema).max(12).nullish(),
 });
 
 export const dashboardDraftSchema = z.strictObject({
@@ -109,14 +116,14 @@ export const dashboardDraftSchema = z.strictObject({
   return count <= 30 && new Set(columns).size === count
     && (metrics?.kpis.every(({ dateColumn }) => dateColumn == null || dateColumn < count) ?? true)
     && measure < count && (!view || (view.sortColumn < count &&
-      (view.charts?.every((chart) => chart.measure < count) ?? true)));
+      (view.charts?.every((chart) => chart.measure < count && (chart.x == null || chart.x < count)) ?? true)));
 });
 
 export type DashboardTheme = z.infer<typeof dashboardThemeSchema>;
 export type Dataset = z.infer<typeof datasetSchema>;
 export type DashboardDraft = z.infer<typeof dashboardDraftSchema>;
 export type DashboardView = z.infer<typeof dashboardViewSchema>;
-export type DashboardChartSpec = z.infer<typeof dashboardChartSchema>;
+export type DashboardChartSpec = z.infer<typeof generatedChartSchema>;
 export type DashboardAiProposal = z.infer<typeof dashboardAiProposalSchema>;
 
 export const savedDashboardSchema = z.strictObject({

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dashboardDraftSchema } from "./dashboard";
+import { dashboardAiProposalSchema, dashboardDraftSchema } from "./dashboard";
 
 const draft = {
   id: "dc605b60-757c-4567-81ee-fd1132c1531d",
@@ -27,4 +27,12 @@ test("rejects invalid date comparisons and duplicate calculated columns", () => 
       name: "Growth", formula: "SUM([Total])", description: "", dateColumn: 0,
     }] },
   }).success).toBe(false);
+});
+
+test("saved charts support generated pages while assistant proposals retain the legacy chart vocabulary", () => {
+  const chart = { kind: "scatter", measure: 0, x: 0, title: "Total", description: "Paired totals", page: "Details" };
+  const view = { filter: "", sort: "source", sortColumn: 0, layout: "grid" };
+  expect(dashboardDraftSchema.safeParse({ ...draft, view: { ...view, charts: [chart] } }).success).toBe(true);
+  expect(dashboardDraftSchema.safeParse({ ...draft, view: { ...view, charts: [{ ...chart, x: 1 }] } }).success).toBe(false);
+  expect(dashboardAiProposalSchema.safeParse({ charts: [{ kind: "scatter", measure: 0 }], message: "Proposal" }).success).toBe(false);
 });

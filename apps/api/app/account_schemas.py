@@ -162,8 +162,12 @@ class DashboardMetrics(Contract):
 
 
 class DashboardChart(Contract):
-    kind: Literal["line", "bar"]
+    kind: Literal["line", "bar", "pie", "donut", "area", "scatter", "funnel", "waterfall", "map", "histogram"]
     measure: ColumnIndex
+    x: ColumnIndex | None = None
+    title: str | None = Field(default=None, max_length=160)
+    description: str | None = Field(default=None, max_length=400)
+    page: str | None = Field(default=None, min_length=1, max_length=80)
 
 
 class DashboardView(Contract):
@@ -171,7 +175,7 @@ class DashboardView(Contract):
     sort: Literal["source", "ascending", "descending"]
     sortColumn: ColumnIndex
     layout: Literal["grid", "stack"]
-    charts: list[DashboardChart] | None = Field(default=None, max_length=6)
+    charts: list[DashboardChart] | None = Field(default=None, max_length=12)
 
 
 class Draft(Contract):
@@ -196,7 +200,7 @@ class Draft(Contract):
             raise ValueError("Invalid KPI date column.")
         if self.measure >= count or (self.view and (
             self.view.sortColumn >= count
-            or any(chart.measure >= count for chart in self.view.charts or [])
+            or any(chart.measure >= count or (chart.x is not None and chart.x >= count) for chart in self.view.charts or [])
         )):
             raise ValueError("Invalid dashboard column.")
         return self

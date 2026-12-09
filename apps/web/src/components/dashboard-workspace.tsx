@@ -18,6 +18,7 @@ import { AccountControls } from "./account-controls";
 import { DashboardAi } from "./dashboard-ai";
 import { MetricEditor, type MetricSettings } from "./metric-editor";
 import { AdvancedAnalytics } from "./advanced-analytics";
+import { chartData } from "@/lib/dashboard-generation";
 import { calculateMetric, materializeColumns } from "@/lib/metrics";
 
 const Chart = dynamic(() => import("./dashboard-charts").then((module) => module.DashboardChart), { ssr: false });
@@ -68,6 +69,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   const [restrictedAction, setRestrictedAction] = useState<RestrictedAction | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [selectedPage, selectPage] = useState("");
   const [exporting, setExporting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [workspaceTarget, setWorkspaceTarget] = useState("");
@@ -110,11 +112,16 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
   const chartSpecs = useMemo<DashboardChartSpec[]>(() => customCharts ?? (numeric.includes(measure) ? [
     { kind: "line", measure }, { kind: "bar", measure },
   ] : []), [customCharts, measure, numeric]);
+  const pages = useMemo(() => [...new Set(chartSpecs.map(({ page }) => page).filter((page): page is string => Boolean(page)))], [chartSpecs]);
+  const page = pages.includes(selectedPage) ? selectedPage : "";
   const renderableCharts = useMemo(() => chartSpecs.flatMap((spec, index) => {
-    if (!numeric.includes(spec.measure)) return [];
-    const values = rows.flatMap((row) => numericValue(row[spec.measure]) ?? []).slice(0, 24);
-    return values.length ? [{ ...spec, index, values, labels: values.map((_, i) => String(i + 1)) }] : [];
-  }), [chartSpecs, numeric, rows]);
+    if (pages.length && (page ? spec.page !== page : Boolean(spec.page))) return [];
+    const data = chartData(spec, dataset, rows);
+    return data.values.length ? [{ ...spec, index, ...data }] : [];
+  }), [chartSpecs, dataset, page, pages, rows]);
+  const assistantCharts = useMemo(() => chartSpecs
+    .filter((chart) => (chart.kind === "line" || chart.kind === "bar") && !chart.page && chart.x == null)
+    .slice(0, 6).map(({ kind, measure }) => ({ kind, measure })), [chartSpecs]);
   const summary = useMemo(() => {
     const values = numeric.includes(measure) ? rows.flatMap((row) => numericValue(row[measure]) ?? []) : [];
     const total = values.reduce((sum, value) => sum + value, 0);
@@ -164,7 +171,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
 
   function updateMetrics(next: MetricSettings) {
     const count = original.columns.length + next.columns.length;
-    if (measure >= count || sortColumn >= count || customCharts?.some((chart) => chart.measure >= count)) {
+    if (measure >= count || sortColumn >= count || customCharts?.some((chart) => chart.measure >= count || (chart.x != null && chart.x >= count))) {
       throw new Error("Change any charts, the KPI measure, or sort column that uses this calculated column first.");
     }
     update({ ...draft, metrics: next });
@@ -284,7 +291,14 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
       </div>}
       {message && <p className="feedback" data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>}
       {canEdit && <DashboardAi columns={dataset.columns} numeric={numeric}
-        charts={chartSpecs} onApply={(charts) => updateView({ charts })} />}
+        charts={assistantCharts} onApply={(charts) => {
+          const preserved = chartSpecs.filter((chart) => chart.page || chart.x != null || (chart.kind !== "line" && chart.kind !== "bar"));
+          if (preserved.length + charts.length > 12) {
+            setMessage({ tone: "error", text: "The dashboard can hold up to 12 charts." });
+            return;
+          }
+          updateView({ charts: [...preserved, ...charts] });
+        }} />}
       {canEdit && <MetricEditor original={original} dataset={dataset} settings={metrics} onChange={updateMetrics} />}
       <AdvancedAnalytics dataset={dataset} rows={rows} numeric={numeric} measure={measure} filter={filter}
         history={draft.analysisHistory ?? []} onSave={canEdit ? (analysisHistory) => update({ ...draft, analysisHistory }) : undefined} />
@@ -296,7 +310,9 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
             <span className={collapsed ? "sr-only" : undefined}>{collapsed ? "Expand sections" : "Sections"}</span>
           </button>
           <nav id={componentId("Links")} aria-label="Dashboard sections" hidden={collapsed}>
-            {sections.map((section) => <a key={section} href={`#${componentId(section)}`}>{section}</a>)}
+            {sections.filter((section) => section === "Overview"
+              || (section === "Charts" ? !pages.length || page || renderableCharts.length > 0 : !page))
+              .map((section) => <a key={section} href={`#${componentId(section)}`}>{section}</a>)}
           </nav>
         </aside>
         <article className="live-dashboard-content" ref={exportSurface} aria-label="Generated dashboard">
@@ -305,6 +321,10 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
             <label>Filter records<input type="search" value={filter} maxLength={200}
               onChange={(event) => updateView({ filter: event.target.value })} placeholder="Search dataset" /></label>
           </header>
+          {pages.length > 0 && <nav className="dashboard-actions live-dashboard-pages" aria-label="Dashboard pages">
+            {["", ...pages].map((item) => <button type="button" key={item || "all"} className="dashboard-secondary"
+              aria-pressed={item === page} onClick={() => selectPage(item)}>{item || "Overview"}</button>)}
+          </nav>}
           <dl className="live-dashboard-kpis">
             {[
               ["Rows", formatter.format(rows.length)], ["Columns", formatter.format(dataset.columns.length)],
@@ -321,10 +341,10 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
               {metric.period && <p>Latest {metric.period} versus the previous {metric.period} · {metric.comparison}</p>}
             </div>)}
           </dl>}
-          <section id={componentId("Charts")} className="live-dashboard-charts">
+          {(!pages.length || page || renderableCharts.length > 0) && <section id={componentId("Charts")} className="live-dashboard-charts">
             <div className="live-dashboard-section-title">
               <h3>Charts</h3>
-              {numeric.length > 0 && <label><span id={`${id}-measure-label`}>Measure</span><select aria-labelledby={`${id}-measure-label`} value={measure} disabled={!canEdit} onChange={(event) =>
+              {numeric.length > 0 && !page && <label><span id={`${id}-measure-label`}>Measure</span><select aria-labelledby={`${id}-measure-label`} value={measure} disabled={!canEdit} onChange={(event) =>
                 update({ ...draft, measure: Number(event.target.value) })}>
                 {numeric.map((index) => <option key={index} value={index}>{dataset.columns[index]}</option>)}
               </select></label>}
@@ -334,16 +354,17 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
               </select></label>}
             </div>
             {renderableCharts.length ? <>
-              <p className="live-dashboard-chart-note">Up to 24 numeric values per chart in the displayed row order.</p>
+              <p className="live-dashboard-chart-note">{page ? `${page} · Calculated from the filtered records` : "Up to 24 numeric values per chart in the displayed row order."}</p>
               <div className="live-dashboard-chart-grid" data-chart-layout={layout}>
-                {renderableCharts.map(({ kind, measure: chartMeasure, index, values, labels }) => <section className="live-dashboard-panel" key={index}>
-                  <h4>{kind === "line" ? "Line" : "Bar"} · {dataset.columns[chartMeasure]}</h4>
-                  <Chart type={kind} values={values} labels={labels} colors={current.colors} ink={paletteInk} rule={paletteRule} />
+                {renderableCharts.map(({ kind, measure: chartMeasure, title, description, index, values, labels, xValues }) => <section className="live-dashboard-panel" key={index}>
+                  <h4>{title ?? `${kind === "line" ? "Line" : "Bar"} · ${dataset.columns[chartMeasure]}`}</h4>
+                  {description && <p>{description}</p>}
+                  <Chart type={kind} values={values} labels={labels} xValues={xValues} colors={current.colors} ink={paletteInk} rule={paletteRule} />
                 </section>)}
               </div>
             </> : <p>{chartSpecs.length ? "No numeric values in the current records." : "No charts in this dashboard."}</p>}
-          </section>
-          <section id={componentId("Data")} className="live-dashboard-panel live-dashboard-data">
+          </section>}
+          {!page && <section id={componentId("Data")} className="live-dashboard-panel live-dashboard-data">
             <div className="live-dashboard-section-title">
               <h3>Data</h3>
               <div className="dashboard-sort-controls">
@@ -366,7 +387,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
                 <tbody>{rows.slice(0, 20).map((row, index) => <tr key={index}>{row.map((value, cell) => <td key={cell}>{value}</td>)}</tr>)}</tbody>
               </table>
             </div>
-          </section>
+          </section>}
         </article>
       </div>
     </div>

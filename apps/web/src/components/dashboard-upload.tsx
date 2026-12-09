@@ -11,6 +11,7 @@ import { DatasetPreview } from "./dataset-preview";
 import { DataQualityReview } from "./data-quality-review";
 import { DatasetIntegration } from "./dataset-integration";
 import { DatasetProfile } from "./dataset-profile";
+import { DashboardGenerationPreview, type DashboardPlan } from "./dashboard-generation-preview";
 import { numericColumns, readDashboardTheme, rememberActiveDraft, rememberDashboardTheme } from "@/lib/dashboards";
 import { useBrowserReady } from "@/lib/use-browser-ready";
 import { sessionKey, useAccount } from "@/lib/account";
@@ -135,13 +136,16 @@ export function DashboardUpload() {
     });
   }
 
-  function generate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function generate(plan?: DashboardPlan) {
     if (!dashboardDataset || pending) return;
     try {
-      rememberDashboardTheme(theme);
+      rememberDashboardTheme(plan?.theme ?? theme);
       rememberActiveDraft({
-        version: 1, id: crypto.randomUUID(), dataset: dashboardDataset, theme,
+        version: 1, id: crypto.randomUUID(), dataset: dashboardDataset, theme: plan?.theme ?? theme,
+        ...(plan ? {
+          metrics: { kpis: plan.kpis, columns: [] },
+          view: { filter: "", sort: "source", sortColumn: 0, layout: "grid", charts: plan.charts },
+        } : {}),
         measure: numericColumns(dashboardDataset).find((index) => dashboardDataset.semantic?.fields[index]?.role === "measure")
           ?? numericColumns(dashboardDataset)[0] ?? 0,
       }, email);
@@ -152,7 +156,7 @@ export function DashboardUpload() {
   }
 
   return (
-    <form className="dashboard-upload" onSubmit={generate}>
+    <form className="dashboard-upload" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); generate(); }}>
       <section className="dashboard-upload-file" onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); addFiles(Array.from(event.dataTransfer.files)); }}>
         <FileUp size={22} aria-hidden="true" />
@@ -253,6 +257,7 @@ export function DashboardUpload() {
           setNotice("Dataset profile saved.");
         })}>Save dataset profile</button>}
       <DashboardThemePicker value={theme} onChange={setTheme} />
+      {dashboardDataset && <DashboardGenerationPreview dataset={dashboardDataset} theme={theme} onGenerate={generate} />}
       {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
       {notice && <p className="feedback" data-tone="success" role="status">{notice}</p>}
       <div className="dashboard-upload-actions">

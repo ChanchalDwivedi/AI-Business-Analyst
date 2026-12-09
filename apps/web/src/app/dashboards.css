@@ -18,6 +18,9 @@
 .dashboard-upload-file th small { display: block; color: var(--supporting-text); }
 .external-sql { gap: 1.25rem; }
 .metric-result { overflow-wrap: anywhere; min-width: 0; }
+.live-dashboard-pages { margin-block: 0.75rem; }
+.live-dashboard-pages [aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.live-dashboard-chart-grid > :only-child { grid-column: 1 / -1; }
 .external-sql h3 { font-weight: 650; }
 .sql-connection-form, .sql-catalog { display: grid; gap: 0.75rem; min-width: 0; }
 .sql-catalog { border-top: 1px solid var(--border); padding-top: 0.85rem; }
