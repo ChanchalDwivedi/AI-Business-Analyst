@@ -8,8 +8,8 @@ import { DatasetPreview } from "./dataset-preview";
 import { useAccount } from "@/lib/account";
 import styles from "./data-workflows.module.css";
 import {
-  deleteConnection, discoverTables, importTable, listConnections, listSources, previewTable, refreshSource,
-  saveConnection, testConnection,
+  deleteConnection, discoverTables, executeSqlQuery, fetchQueryHistory, importTable, listConnections, listSources,
+  previewTable, refreshSource, saveConnection, testConnection,
 } from "@/lib/external-sql";
 
 export function ExternalSqlConnections() {
@@ -31,6 +31,8 @@ function AccountConnections({ email }: { email: string }) {
   const sourceKey = ["account", "external-sources", email] as const;
   const connections = useQuery({ queryKey: connectionKey, queryFn: ({ signal }) => listConnections(signal), retry: false });
   const sources = useQuery({ queryKey: sourceKey, queryFn: ({ signal }) => listSources(signal), retry: false });
+  const queryKey = ["account", "sql-query-history", email, connectionId] as const;
+  const queryHistory = useQuery({ queryKey, queryFn: ({ signal }) => fetchQueryHistory(email, connectionId, signal), enabled: Boolean(connectionId), retry: false });
   const [editing, setEditing] = useState<SqlConnection>();
   const [engine, setEngine] = useState<SqlConnection["engine"]>("postgresql");
   const [connectionId, setConnectionId] = useState("");
@@ -39,6 +41,9 @@ function AccountConnections({ email }: { email: string }) {
   const [columns, setColumns] = useState<string[]>([]);
   const [limit, setLimit] = useState(1000);
   const [preview, setPreview] = useState<Dataset>();
+  const [queryText, setQueryText] = useState("");
+  const [queryLimit, setQueryLimit] = useState(1000);
+  const [queryResult, setQueryResult] = useState<Dataset>();
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const operation = useRef(false);
@@ -70,6 +75,7 @@ function AccountConnections({ email }: { email: string }) {
     setTableIndex(-1);
     setColumns([]);
     setPreview(undefined);
+    setQueryResult(undefined);
   }
 
   function chooseTable(index: number, tables = catalog) {
@@ -226,6 +232,32 @@ function AccountConnections({ email }: { email: string }) {
         </li>)}
       </ul>
     </section>}
+    <section className="sql-catalog" aria-label="SQL query editor">
+      <h3>SQL query editor</h3>
+      <p>Run one read-only SELECT query on the selected connection. Use a database login with read-only access.</p>
+      <label className="form-label">Query<textarea className="form-control" rows={8} maxLength={4000} spellCheck={false}
+        value={queryText} onChange={(event) => setQueryText(event.target.value)} placeholder="SELECT column_name FROM schema_name.table_name" /></label>
+      <label className="form-label">Maximum result rows<input className="form-control" type="number" min={1} max={3000}
+        value={queryLimit} onChange={(event) => setQueryLimit(Number(event.target.value))} /></label>
+      <button className="primary-action" type="button" disabled={Boolean(busy) || !connectionId || !queryText.trim() || queryLimit < 1 || queryLimit > 3000}
+        onClick={() => void run("Running query…", async () => {
+          const result = await executeSqlQuery(email, connectionId, queryText, queryLimit);
+          setQueryResult(result);
+          await client.invalidateQueries({ queryKey });
+          setMessage({ text: `Query returned ${result.rows.length} rows.` });
+        })}>Run query</button>
+      {queryResult && <DatasetPreview dataset={queryResult} />}
+      <details>
+        <summary>Query history{queryHistory.data ? ` (${queryHistory.data.length})` : ""}</summary>
+        {queryHistory.isPending && <p role="status">Loading query history…</p>}
+        {queryHistory.error && <p role="alert">{queryHistory.error.message}</p>}
+        {queryHistory.data?.length ? <ul className="import-file-list">{queryHistory.data.map((entry) => <li key={entry.id}>
+          <button className="dashboard-secondary" type="button" onClick={() => setQueryText(entry.query)}>
+            {new Date(entry.createdAt).toLocaleString()} · {entry.query.slice(0, 120)}
+          </button>
+        </li>)}</ul> : !queryHistory.isPending && <p>No successful queries yet.</p>}
+      </details>
+    </section>
     {busy && <p role="status">{busy}</p>}
     {(connections.error ?? sources.error) && <p role="alert">{(connections.error ?? sources.error)?.message}</p>}
     {message && <p className="feedback" data-tone={message.error ? "error" : "success"} role={message.error ? "alert" : "status"}>{message.text}</p>}

@@ -36,6 +36,57 @@ def test_column_choices_are_unique_and_bounded():
             external_sql.TableSelection(schema_name="public", table="orders", **params)
 
 
+@pytest.mark.parametrize("query", [
+    "DELETE FROM orders", "SELECT * FROM orders; DROP TABLE orders", "SELECT * FROM orders -- comment",
+    "SELECT * FROM orders /* comment */", "SELECT amount INTO report FROM orders",
+    "WITH changed AS (DELETE FROM orders RETURNING *) SELECT * FROM changed",
+    "SELECT pg_read_file('/etc/passwd')", "SELECT SLEEP(10)", "SELECT * FROM orders FOR UPDATE",
+])
+def test_query_editor_rejects_non_read_only_or_unsafe_queries(query):
+    with pytest.raises(ValidationError):
+        external_sql.QueryInput(query=query)
+
+
+def test_query_editor_accepts_bounded_select_and_cte():
+    assert external_sql.QueryInput(query="WITH recent AS (SELECT id FROM orders) SELECT id FROM recent", limit=3000).limit == 3000
+    for values in ({"query": "SELECT 1", "limit": 3001}, {"query": "SELECT 1" * 2001}):
+        with pytest.raises(ValidationError):
+            external_sql.QueryInput(**values)
+
+
+def test_query_results_enforce_unique_headers_and_row_shape():
+    with pytest.raises(ValidationError):
+        external_sql.QueryResult(columns=["total", "total"], rows=[["1", "2"]])
+    with pytest.raises(ValidationError):
+        external_sql.QueryResult(columns=["total"], rows=[["1", "2"]])
+    assert external_sql.QueryResult(columns=["total"], rows=[]).rows == []
+
+
+def test_run_query_applies_server_limit_and_normalizes_values(monkeypatch):
+    class Result:
+        def keys(self):
+            return ["total"]
+
+        def __iter__(self):
+            return iter([(42,), (None,)])
+
+    class Connection:
+        def execute(self, statement, params):
+            assert "SELECT * FROM (SELECT amount AS total FROM orders) AS analyst_query LIMIT" in str(statement)
+            assert params == {"row_limit": 2}
+            return Result()
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def read_only(_config):
+        yield Connection()
+
+    monkeypatch.setattr(external_sql, "readonly_connection", read_only)
+    result = external_sql.run_query(config(), external_sql.QueryInput(query="SELECT amount AS total FROM orders", limit=2))
+    assert result.model_dump() == {"name": "SQL query", "columns": ["total"], "rows": [["42"], [""]]}
+
+
 def test_mysql_requires_verified_tls_by_default(monkeypatch):
     import pymysql
 

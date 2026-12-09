@@ -1,5 +1,5 @@
 import {
-  API_PREFIX, sqlCatalogSchema, sqlConnectionSchema, sqlPreviewSchema, sqlSourceSchema,
+  API_PREFIX, sqlCatalogSchema, sqlConnectionSchema, sqlPreviewSchema, sqlQueryResultSchema, sqlSourceSchema,
   type SqlConnectionInput, type SqlSelection,
 } from "@ai-business-analyst/shared";
 import { z } from "zod";
@@ -27,3 +27,8 @@ export const importTable = (email: string, id: string, body: SqlSelection) =>
   requestJson(`${endpoint}/${id}/import`, saved, undefined, { ...requestOptions(email), body });
 export const refreshSource = (email: string, id: string) =>
   requestJson(`${endpoint}/imports/${id}/refresh`, saved, undefined, requestOptions(email));
+export const executeSqlQuery = (email: string, id: string, query: string, limit = 1000) =>
+  requestJson(`${endpoint}/${id}/query`, sqlQueryResultSchema, undefined, { ...requestOptions(email), body: { query, limit } });
+export const queryHistorySchema = z.array(z.object({ id: z.uuid(), query: z.string(), createdAt: z.string() }));
+export const fetchQueryHistory = (email: string, id: string, signal?: AbortSignal) =>
+  requestJson(`${endpoint}/${id}/query-history`, queryHistorySchema, signal, { headers: headers(email) });

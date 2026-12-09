@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from threading import BoundedSemaphore
 from typing import Annotated, Literal, TypedDict
 
-from pydantic import Field, SecretStr, StringConstraints, field_validator
+from pydantic import Field, SecretStr, StringConstraints, field_validator, model_validator
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Connection, Engine, URL
 from sqlalchemy.exc import SQLAlchemyError
@@ -24,6 +24,9 @@ MAX_CELL_CHARS = 2000
 MAX_SELECTED_COLUMNS = 30
 CONNECT_SECONDS = 3
 QUERY_MILLISECONDS = 5000
+MAX_QUERY_CHARS = 4000
+MAX_QUERY_ROWS = 3000
+MAX_QUERY_COLUMNS = 30
 _capacity = BoundedSemaphore(2)
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[^\p{Cc}]+$")]
@@ -78,6 +81,54 @@ class TableSelection(Contract):
         if len(set(value)) != len(value):
             raise ValueError("Select each column at most once.")
         return value
+
+
+class QueryInput(Contract):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUERY_CHARS)]
+    limit: int = Field(default=1000, strict=True, ge=1, le=MAX_QUERY_ROWS)
+
+    @field_validator("query")
+    @classmethod
+    def validate_query(cls, value: str) -> str:
+        # The server also opens a read-only transaction with a statement timeout. Keep the
+        # editor to one SELECT/CTE and reject comment/statement delimiters so this endpoint
+        # cannot become a multi-statement execution path.
+        if "\0" in value or ";" in value or "--" in value or "/*" in value or "*/" in value:
+            raise ValueError("Use one query without comments or statement separators.")
+        words = re.findall(r"[A-Za-z_][A-Za-z_0-9]*", value)
+        if not words or words[0].lower() not in {"select", "with"}:
+            raise ValueError("Only SELECT queries are supported.")
+        forbidden = {
+            "alter", "attach", "call", "copy", "create", "deallocate", "delete", "detach",
+            "do", "drop", "execute", "grant", "insert", "into", "load", "lock", "outfile",
+            "prepare", "pragma", "revoke", "set", "truncate", "unlock", "update", "use",
+            "vacuum",
+        }
+        if forbidden.intersection(word.lower() for word in words):
+            raise ValueError("The query contains an unsupported operation.")
+        unsafe_functions = {
+            "benchmark", "get_lock", "load_file", "pg_advisory_lock", "pg_advisory_xact_lock",
+            "pg_ls_dir", "pg_read_binary_file", "pg_read_file", "pg_stat_file", "pg_sleep",
+            "release_lock", "setval", "sleep",
+        }
+        functions = {name.lower() for name in re.findall(r"\b([A-Za-z_][A-Za-z_0-9]*)\s*\(", value)}
+        if unsafe_functions.intersection(functions):
+            raise ValueError("The query calls a function that is not available in the SQL editor.")
+        if re.search(r"\bFOR\s+(UPDATE|SHARE)\b", value, re.IGNORECASE):
+            raise ValueError("Locking reads are not supported.")
+        return value
+
+
+class QueryResult(Contract):
+    name: str = "SQL query"
+    columns: list[Annotated[str, StringConstraints(min_length=1, max_length=120)]] = Field(min_length=1, max_length=MAX_QUERY_COLUMNS)
+    rows: list[Annotated[list[Annotated[str, StringConstraints(max_length=MAX_CELL_CHARS)]], Field(max_length=MAX_QUERY_COLUMNS)]] = Field(max_length=MAX_QUERY_ROWS)
+
+    @model_validator(mode="after")
+    def validate_shape(self):
+        if len(set(self.columns)) != len(self.columns) or any(len(row) != len(self.columns) for row in self.rows):
+            raise ValueError("Query results must have unique columns and matching rows.")
+        return self
 
 
 class Relation(TypedDict):
@@ -277,3 +328,27 @@ def read_dataset(config: ConnectionInput, selection: TableSelection) -> Dataset:
     if not preview["rows"]:
         raise ApiError(422, "external_sql_empty", "The selected relation contains no rows.")
     return Dataset.model_validate(preview)
+
+
+def run_query(config: ConnectionInput, request: QueryInput) -> QueryResult:
+    from sqlalchemy import text
+
+    statement = f"SELECT * FROM ({request.query}) AS analyst_query LIMIT :row_limit"
+    with readonly_connection(config) as connection:
+        result = connection.execute(text(statement), {"row_limit": request.limit})
+        columns = list(result.keys())
+        if not columns or len(columns) > MAX_QUERY_COLUMNS:
+            raise ApiError(422, "external_sql_query_columns", "Return between 1 and 30 columns.")
+        dataset: Preview = {"name": "SQL query", "columns": columns, "rows": []}
+        total_bytes = len(json.dumps(dataset, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        for record in result:
+            row = ["" if cell is None else str(cell) for cell in record]
+            if any(len(cell) > MAX_CELL_CHARS for cell in row):
+                raise ApiError(422, "external_sql_cell_size", "The query returned a cell over 2,000 characters.")
+            if any("\0" in cell for cell in row):
+                raise ApiError(422, "external_sql_cell_format", "The query returned a value that cannot be stored as text.")
+            total_bytes += 1 + len(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+            if total_bytes > MAX_DATA_BYTES:
+                raise ApiError(422, "external_sql_data_size", "The query result exceeds 2 MiB. Return fewer columns or rows.")
+            dataset["rows"].append(row)
+    return QueryResult.model_validate(dataset)

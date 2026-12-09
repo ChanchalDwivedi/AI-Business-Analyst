@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, Column, ForeignKey, ForeignKeyConstraint, Index, Integer, LargeBinary, String, Table, Uuid
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, LargeBinary, String, Table, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
 
 from app.db.base import Base
@@ -33,4 +33,18 @@ dataset_sources = Table(
         ondelete="CASCADE",
     ),
     Index("ix_account_dataset_sources_connection", "account_id", "connection_id"),
+)
+
+query_history = Table(
+    "account_sql_query_history", Base.metadata,
+    Column("account_id", Uuid, ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True),
+    Column("id", Uuid, primary_key=True),
+    Column("connection_id", Uuid, nullable=False),
+    Column("query", String(4000), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(
+        ["account_id", "connection_id"], ["account_external_connections.account_id", "account_external_connections.id"],
+        ondelete="CASCADE",
+    ),
+    Index("ix_sql_query_history_recent", "account_id", "connection_id", "created_at", "id"),
 )

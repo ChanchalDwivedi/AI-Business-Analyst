@@ -34,6 +34,11 @@ test("tests a SQL connection, previews selected columns, imports and refreshes a
         return route.fulfill({ json: imported ? [{ id: datasetId, name: summary.name, connection_id: connectionId }] : [] });
       case "refresh":
         return route.fulfill({ json: summary });
+      case "query":
+        expect(route.request().postDataJSON()).toEqual({ query: "SELECT Amount FROM orders", limit: 2 });
+        return route.fulfill({ json: { name: "SQL query", columns: ["Amount"], rows: [["42"]] } });
+      case "query-history":
+        return route.fulfill({ json: [{ id: "6d95c776-6b1e-4ec3-b2f7-67e776e46015", query: "SELECT Amount FROM orders", createdAt: "2026-12-09T08:00:00Z" }] });
       default:
         return route.abort();
     }
@@ -59,4 +64,10 @@ test("tests a SQL connection, previews selected columns, imports and refreshes a
   await expect(section.getByText("Imported 2 rows. Open the snapshot under Saved datasets.")).toBeVisible();
   await section.getByRole("button", { name: "Refresh dataset" }).click();
   await expect(section.getByText("Refreshed reporting.orders with 2 rows.")).toBeVisible();
+  await section.getByRole("textbox", { name: "Query" }).fill("SELECT Amount FROM orders");
+  await section.getByLabel("Maximum result rows").fill("2");
+  await section.getByRole("button", { name: "Run query" }).click();
+  await expect(section.getByRole("cell", { name: "42" }).last()).toBeVisible();
+  await section.getByText("Query history (1)").click();
+  await expect(section.getByRole("button", { name: /SELECT Amount FROM orders/ })).toBeVisible();
 });
