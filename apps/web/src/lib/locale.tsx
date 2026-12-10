@@ -7,6 +7,9 @@ type MessageKey = keyof typeof messages.en;
 
 const messages = {
   en: {
+    showPassword: "Show password", hidePassword: "Hide password",
+    enterEmailInPopup: "Enter your account email in the Email field below.",
+    resetLinkSent: "If an account exists for that email, a reset link has been sent.", close: "Close",
     workspace: "Workspace", upload: "Data upload", library: "Dashboard library", reports: "Reports",
     analystTools: "Analyst tools", workspaces: "Workspaces", settings: "Settings", language: "Language",
     english: "English", hindi: "हिन्दी", skip: "Skip to content", mainNavigation: "Main navigation",
@@ -49,6 +52,9 @@ const messages = {
     errorGeneric: "The request could not be completed.", noDatasets: "Save a dataset from Data upload to run queries.",
   },
   hi: {
+    showPassword: "पासवर्ड दिखाएँ", hidePassword: "पासवर्ड छिपाएँ",
+    enterEmailInPopup: "नीचे ईमेल फ़ील्ड में अपने खाते का ईमेल दर्ज करें।",
+    resetLinkSent: "यदि उस ईमेल का खाता है, तो रीसेट लिंक भेज दिया गया है।", close: "बंद करें",
     workspace: "कार्यस्थल", upload: "डेटा अपलोड", library: "डैशबोर्ड लाइब्रेरी", reports: "रिपोर्ट",
     analystTools: "विश्लेषक टूल", workspaces: "कार्यस्थान", settings: "सेटिंग्स", language: "भाषा",
     english: "English", hindi: "हिन्दी", skip: "मुख्य सामग्री पर जाएँ", mainNavigation: "मुख्य नेविगेशन",

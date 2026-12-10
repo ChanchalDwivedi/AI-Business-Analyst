@@ -56,6 +56,51 @@
 .form-control[aria-invalid="true"] { border-color: var(--error-text); }
 .form-control:disabled { background: var(--card-secondary); color: var(--supporting-text); }
 
+.password-field { position: relative; display: flex; align-items: center; }
+.password-field .form-control { padding-inline-end: 3rem; }
+.password-visibility-button {
+  position: absolute;
+  inset-inline-end: 0.25rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--supporting-text);
+  cursor: pointer;
+}
+.password-visibility-button:hover:not(:disabled) { background: var(--accent); color: var(--primary-text); }
+.password-visibility-button:disabled { cursor: not-allowed; }
+.account-reset-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.reset-dialog { display: grid; gap: 1rem; }
+.reset-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.reset-dialog h2 { font-size: 1.2rem; font-weight: 750; }
+.reset-dialog-close {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--control-border);
+  border-radius: 0.55rem;
+  background: var(--card);
+  cursor: pointer;
+}
+.reset-dialog-close:hover { background: var(--accent); }
+.reset-dialog .account-form { width: 100%; }
+
 .table-scroll { min-width: 0; overflow-x: auto; }
 .data-table { width: 100%; text-align: start; background: var(--card); }
 .data-table th, .data-table td {

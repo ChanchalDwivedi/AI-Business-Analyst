@@ -3,7 +3,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0014_analyst_tools"
-down_revision = "0013_dashboard_rls"
+down_revision = ("0013_dashboard_rls", "0013_sql_query_history")
 branch_labels = None
 depends_on = None
 

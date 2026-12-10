@@ -42,23 +42,17 @@
 .settings-layout {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  max-width: 68rem;
+  max-width: 42rem;
 }
-.settings-layout > :is(.account-panel, .content-panel) {
+.settings-layout > .account-panel {
   min-width: 0;
   min-height: 0;
   margin: 0;
   padding: clamp(1rem, 2vw, 1.5rem);
 }
-.settings-layout .content-panel { place-items: start; text-align: start; }
-.settings-layout .panel-content { align-items: stretch; gap: 0.9rem; }
-.settings-layout .panel-content h2 { font-size: 1.15rem; letter-spacing: normal; font-weight: 750; }
-.settings-layout .panel-note { margin-top: 0; }
-.settings-layout .appearance-tile { font-size: 0.95rem; }
 .settings-layout .account-form + .account-form { padding-top: 0.6rem; }
-.settings-layout .account-form summary { padding-block: 0.65rem; }
 .settings-layout .account-panel > button { justify-self: start; }
 
 @media (max-width: 700px) {
