@@ -5,7 +5,7 @@ test("selects a preview, generates from CSV, resumes the guest theme, then expor
   await page.route("**/api/v1/health/ready", (route) => route.fulfill({ json: { status: "ok" } }));
   await page.route("**/api/v1/account", (route) => route.fulfill({ json: { account: null } }));
   await page.goto("/data-upload");
-  await page.getByText("Dashboard themes", { exact: true }).click();
+  await page.locator("summary").filter({ hasText: /^Dashboard themes$/ }).click();
   const themes = page.getByRole("group", { name: "Dashboard themes" });
   await expect(themes.getByRole("radio")).toHaveCount(8);
   await themes.getByText("Glassmorphism", { exact: true }).click();
@@ -34,7 +34,7 @@ test("selects a preview, generates from CSV, resumes the guest theme, then expor
   await page.getByRole("link", { name: "Resume guest dashboard" }).click();
   await expect(page.locator(".live-dashboard")).toHaveAttribute("data-dashboard-theme", "brutalist");
   await expect(page.locator(".dashboard-chart canvas")).toHaveCount(2);
-  await page.getByText("Export dashboard", { exact: true }).click();
+  await page.locator('summary[aria-label="Export dashboard"]').click();
   const pendingDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PNG" }).click();
   const download = await pendingDownload;

@@ -8,15 +8,17 @@ test("runs monthly analytics and restores a saved report after reload", async ({
     name: "Analytics.csv", mimeType: "text/csv", buffer: Buffer.from(`Month,Revenue\n${rows}`),
   });
   await page.getByRole("button", { name: "Generate dashboard" }).click();
-  await page.getByText("Advanced analytics", { exact: true }).click();
-  await page.getByLabel("Analysis date").selectOption({ label: "Month" });
-  await page.getByRole("button", { name: "Run analysis" }).click();
+  await page.getByRole("button", { name: "Dashboard chatbot", exact: true }).click();
+  await page.getByRole("button", { name: "Advanced analytics", exact: true }).click();
+  await page.getByLabel("Analysis message").fill("Forecast Revenue for 3 months");
+  await page.getByRole("button", { name: "Send analysis message" }).click();
   const results = page.getByRole("region", { name: "Analysis results" });
   await expect(results.getByText("Month-over-month performance", { exact: true })).toBeVisible();
   await expect(results.getByText("Linear forecast and approximate uncertainty", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Keep analysis in dashboard history" }).click();
   await page.reload();
-  await page.getByText("Advanced analytics", { exact: true }).click();
+  await page.getByRole("button", { name: "Dashboard chatbot", exact: true }).click();
+  await page.getByRole("button", { name: "Advanced analytics", exact: true }).click();
   await page.getByLabel("Analysis history").selectOption({ index: 1 });
   await expect(results.getByText("Month-over-month performance", { exact: true })).toBeVisible();
 });

@@ -1,14 +1,16 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { API_PREFIX, analysisRunSchema, type AnalysisRun, type Dataset } from "@ai-business-analyst/shared";
-import { analyzeDataset } from "@/lib/advanced-analytics";
+import { analyzeDataset, type AnalyticsOptions } from "@/lib/advanced-analytics";
+import { profileDataset } from "@/lib/dataset-profile";
 import { requestJson } from "@/lib/api-client";
+import { dashboardChatSummary, isPrivateChatText, isPrivateField, isRestrictedDashboardQuestion, privateChatReply, safeChatReply } from "@/lib/dashboard-chat-privacy";
 
-const citedText = z.object({ text: z.string(), evidenceIds: z.array(z.string()).min(1) });
-const insightSchema = z.object({ insights: z.array(citedText), recommendations: z.array(citedText) });
+const insightSchema = z.object({ answer: z.string().max(1000), evidenceIds: z.array(z.string()).max(12) });
 type Settings = AnalysisRun["settings"];
 
 export function AdvancedAnalytics({ dataset, rows, numeric, measure, filter, history, onSave }: {
@@ -16,6 +18,8 @@ export function AdvancedAnalytics({ dataset, rows, numeric, measure, filter, his
   history: AnalysisRun[]; onSave?: (next: AnalysisRun[]) => void;
 }) {
   const [selection, select] = useState<Partial<Settings>>({});
+  const [question, setQuestion] = useState("");
+  const [request, setRequest] = useState("");
   const [draft, setDraft] = useState<AnalysisRun>();
   const [selectedHistory, selectHistory] = useState("");
   const [error, setError] = useState("");
@@ -26,13 +30,16 @@ export function AdvancedAnalytics({ dataset, rows, numeric, measure, filter, his
   const ai = useMutation({
     mutationFn: async (run: AnalysisRun) => ({
       id: run.id,
-      result: await requestJson(`${API_PREFIX}/analytics/insights`, insightSchema, undefined, {
-        method: "POST", timeoutMs: 50_000, body: { evidence: run.evidence.filter(({ id }) => id !== "drivers") },
+      result: await requestJson(`${API_PREFIX}/business-assistant/dashboard`, insightSchema, undefined, {
+        method: "POST", timeoutMs: 50_000, body: {
+          question: `Give a summary with the total, average and count for ${run.measure}.`, history: [],
+          ...dashboardChatSummary(dataset, rows, [run.settings.measure], run.measure),
+        },
       }),
     }),
   });
 
-  function run() {
+  function run(overrides: Partial<AnalyticsOptions> = {}) {
     setError("");
     selectHistory("");
     setDraft(undefined);
@@ -42,15 +49,44 @@ export function AdvancedAnalytics({ dataset, rows, numeric, measure, filter, his
       const settings = {
         measure: currentMeasure, horizon: selection.horizon ?? 3,
         date: allowed(selection.date), compare: allowed(selection.compare), group: allowed(selection.group),
+        ...overrides,
       };
       const result = analyzeDataset(dataset, rows, settings);
       setDraft(analysisRunSchema.parse({
-        id: crypto.randomUUID(), createdAt: new Date().toISOString(), measure: dataset.columns[currentMeasure],
+        id: clientId(), createdAt: new Date().toISOString(), measure: dataset.columns[settings.measure],
         filter, settings, ...result,
       }));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The analysis could not be calculated.");
     }
+  }
+
+  function analyzeMessage() {
+    const input = question.trim();
+    if (!input) return;
+    if (isRestrictedDashboardQuestion(input, dataset.columns)) {
+      setError(privateChatReply);
+      return;
+    }
+    const text = input.toLowerCase();
+    const mentioned = numeric.filter((index) => !isPrivateField(dataset.columns[index]) && text.includes(dataset.columns[index].toLowerCase()));
+    if (mentioned.length === 0) {
+      setError("Include the name of a numeric field, for example “Forecast Revenue for 3 months.”");
+      return;
+    }
+    const wantsTrend = /\b(?:trend|forecast|monthly|month)\b/.test(text);
+    const date = wantsTrend ? profileDataset(dataset).fields.findIndex(({ kind }) => kind === "date" || kind === "datetime") : -1;
+    if (wantsTrend && date < 0) {
+      setError("Add a date field to run a trend or forecast.");
+      return;
+    }
+    const months = Number(text.match(/\b(1|3|6|12)\s+months?\b/)?.[1]);
+    const overrides = { measure: mentioned[0], compare: mentioned[1], date: date >= 0 ? date : undefined,
+      horizon: months || selection.horizon || 3 };
+    select((previous) => ({ ...previous, ...overrides }));
+    setRequest(input);
+    setQuestion("");
+    run(overrides);
   }
 
   function field(name: string, key: "date" | "compare" | "group", options: ReactNode) {
@@ -64,10 +100,15 @@ export function AdvancedAnalytics({ dataset, rows, numeric, measure, filter, his
   const columns = dataset.columns.map((name, index) => <option key={name} value={index}>{name}</option>);
   const commentary = ai.data?.id === report?.id ? ai.data?.result : undefined;
 
-  return <details className="dashboard-upload-file">
-    <summary>Advanced analytics</summary>
-    <p>Analyze the currently filtered rows. Select a date field for time-based analysis and a group field to investigate contributors.</p>
+  return <div className="dashboard-chat-tool">
+    <p className="dashboard-chat-bubble" data-role="assistant">Choose a measure to analyze. Add a date field for a trend and forecast, or select a group to investigate contributors.</p>
     {numeric.length > 0 ? <>
+      {request && <p className="dashboard-chat-bubble" data-role="user"><strong>You</strong>{request}</p>}
+      <form className="dashboard-chat-composer" onSubmit={(event) => { event.preventDefault(); analyzeMessage(); }}>
+        <label className="form-label">Analysis message<input className="form-control" value={question} maxLength={1000}
+          onChange={(event) => setQuestion(event.target.value)} placeholder="Forecast Revenue for 6 months" /></label>
+        <button type="submit" className="primary-action" disabled={!question.trim()}>Send analysis message</button>
+      </form>
       <fieldset className="sql-fields">
         <legend>Analysis settings</legend>
         <label className="form-label">Analysis measure<select aria-label="Analysis measure" className="form-control"
@@ -80,7 +121,7 @@ export function AdvancedAnalytics({ dataset, rows, numeric, measure, filter, his
           {[1, 3, 6, 12].map((months) => <option key={months}>{months}</option>)}
         </select></label>
       </fieldset>
-      <button type="button" className="primary-action" onClick={run}>Run analysis</button>
+      <button type="button" className="dashboard-secondary" onClick={() => { setRequest(""); run(); }}>Run analysis</button>
     </> : <p>Use a dataset with a numeric field to run an analysis.</p>}
     {history.length > 0 && <label className="form-label">Analysis history<select aria-label="Analysis history" className="form-control"
       value={selectedHistory} onChange={(event) => { selectHistory(event.target.value); ai.reset(); }}>
@@ -91,7 +132,7 @@ export function AdvancedAnalytics({ dataset, rows, numeric, measure, filter, his
     {report && <section className="sql-catalog" aria-label="Analysis results">
       <h3>Results for {report.measure}</h3>
       <p>{report.filter ? `Filter at run time: ${report.filter}` : "All dashboard rows"}</p>
-      <dl>{report.evidence.map(({ id, label, detail }) => <div key={id}>
+      <dl>{report.evidence.filter(({ label, detail }) => !isPrivateChatText(label) && !isPrivateChatText(detail)).map(({ id, label, detail }) => <div key={id}>
         <dt><strong>{label}</strong> <small>[{id}]</small></dt><dd>{detail}</dd>
       </div>)}</dl>
       {report.limitations.length > 0 && <>
@@ -101,15 +142,15 @@ export function AdvancedAnalytics({ dataset, rows, numeric, measure, filter, his
       <div className="dashboard-actions">
         {onSave && !history.some(({ id }) => id === report.id) && <button type="button" className="dashboard-secondary"
           onClick={() => onSave([report, ...history].slice(0, 10))}>Keep analysis in dashboard history</button>}
-        <button type="button" className="dashboard-secondary" disabled={ai.isPending || !report.evidence.length}
-          onClick={() => ai.mutate(report)}>{ai.isPending ? "Generating insights…" : "Ask local AI for insights"}</button>
+        {!selectedHistory && <button type="button" className="dashboard-secondary"
+          disabled={ai.isPending || isPrivateField(report.measure)}
+          onClick={() => ai.mutate(report)}>{ai.isPending ? "Generating insights…" : "Ask local AI for insights"}</button>}
       </div>
-      {ai.error && <p role="alert">{ai.error.message}</p>}
-      {commentary && (["insights", "recommendations"] as const).map((kind) => <section key={kind}>
-        <h3>{kind === "insights" ? "AI insights" : "AI recommendations to review"}</h3>
-        {commentary[kind].length ? <ul>{commentary[kind].map(({ text, evidenceIds }, index) =>
-          <li key={index}>{text} <small>[{evidenceIds.join(", ")}]</small></li>)}</ul> : <p>No evidence-backed suggestions were returned.</p>}
-      </section>)}
+      {ai.error && <p role="alert">{safeChatReply(ai.error.message)}</p>}
+      {commentary && <section aria-label="AI summary">
+        <h3>AI summary</h3>
+        <p>{safeChatReply(commentary.answer)}</p>
+      </section>}
     </section>}
-  </details>;
+  </div>;
 }

@@ -8,7 +8,8 @@ test("edits and reorders charts while retaining a dashboard filter", async ({ pa
   });
   await page.getByRole("button", { name: "Generate dashboard" }).click();
   await page.getByRole("searchbox", { name: "Filter records" }).fill("North");
-  await page.getByText("Dashboard layout editor", { exact: true }).click();
+  await page.getByRole("button", { name: "Dashboard layout editor", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Dashboard layout editor" })).toBeVisible();
   const charts = page.getByRole("region", { name: "Edit charts" });
   const first = charts.getByRole("listitem").first();
   await first.locator("summary").click();

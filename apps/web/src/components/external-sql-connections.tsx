@@ -1,5 +1,6 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import Link from "next/link";
 import { useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -109,7 +110,7 @@ function AccountConnections({ email }: { email: string }) {
         setMessage({ text: "Connection succeeded." });
         return;
       }
-      const saved = await saveConnection(email, editing?.id ?? crypto.randomUUID(), input);
+      const saved = await saveConnection(email, editing?.id ?? clientId(), input);
       chooseConnection(saved.id);
       edit();
       element.reset();

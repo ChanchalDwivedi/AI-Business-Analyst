@@ -85,6 +85,7 @@
   cursor: pointer;
 }
 .reset-dialog { display: grid; gap: 1rem; }
+.reset-dialog:not([open]) { display: none; }
 .reset-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .reset-dialog h2 { font-size: 1.2rem; font-weight: 750; }
 .reset-dialog-close {

@@ -17,6 +17,13 @@ docker compose --profile ai exec ollama ollama pull qwen2.5:1.5b
 
 To use an existing local Ollama server, set the API process's `OLLAMA_BASE_URL` and `OLLAMA_MODEL` to the server address and the downloaded model. The Compose service disables Ollama's cloud features and keeps its API on the internal network. [Ollama Docker documentation](https://github.com/ollama/ollama/blob/main/docs/docker.mdx)
 
+For a native PowerShell session on the same computer, set the following before starting Uvicorn. The model name must match one shown by `ollama list`.
+
+```powershell
+$env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
+$env:OLLAMA_MODEL = "qwen2.5:1.5b"
+```
+
 In the workspace, open **AI chart assistant** and enter a request such as “Add a bar chart for Amount.” Review and apply the suggested chart configuration. The model receives the prompt, numeric column names and chart settings. The dashboard reads values directly from the uploaded dataset and recalculates charts from filtered and sorted rows.
 
 CSV uploads are limited to 1 MiB, 3,000 rows and 30 columns. The chart assistant supports up to six line or bar charts per dashboard, 1,000-character prompts, and two concurrent requests per API process with a 45-second model timeout. CSV dashboard generation, editing and PNG downloads remain available while Ollama is offline.

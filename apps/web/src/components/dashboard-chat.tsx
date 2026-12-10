@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { API_PREFIX, dashboardChatProposalSchema, type ChatMessage, type DashboardChartSpec, type DashboardChatProposal } from "@ai-business-analyst/shared";
 import { requestJson } from "@/lib/api-client";
+import { isPrivateChatText, isPrivateField, isRestrictedDashboardQuestion, privateChatReply, safeChatReply } from "@/lib/dashboard-chat-privacy";
 
 type Context = {
   columns: string[]; numeric: number[]; charts: DashboardChartSpec[]; kpis: string[];
@@ -18,14 +19,55 @@ export function DashboardChat({ context, revision, history, onHistory, onApply, 
   const [prompt, setPrompt] = useState("");
   const [decision, setDecision] = useState("");
   const [error, setError] = useState("");
+  const safeHistory = history.filter(({ role, text }) => !isPrivateChatText(text) && (role === "user" || safeChatReply(text) === text));
   const assistant = useMutation({
-    mutationFn: async (text: string) => ({
-      revision, proposal: await requestJson(`${API_PREFIX}/dashboard-chat`, dashboardChatProposalSchema, undefined, {
-        method: "POST", timeoutMs: 50000, body: { ...context, prompt: text, history: history.slice(-8) },
-      }),
-    }),
+    mutationFn: async (text: string) => {
+      const privateIndexes = new Set(context.columns.flatMap((name, index) => isPrivateField(name) ? [index] : []));
+      const privateLabel = (name: string | null | undefined) => Boolean(name && (isPrivateField(name) || safeChatReply(name) !== name));
+      const proposal = await requestJson(`${API_PREFIX}/dashboard-chat`, dashboardChatProposalSchema, undefined, {
+        method: "POST", timeoutMs: 50000, body: {
+          ...context,
+          columns: context.columns.map((name, index) => privateIndexes.has(index) ? `Restricted field ${index + 1}` : name),
+          numeric: context.numeric.filter((index) => !privateIndexes.has(index)),
+          charts: context.charts.map((chart) => ({
+            ...chart, description: undefined,
+            title: privateLabel(chart.title) ? undefined : chart.title,
+            page: privateLabel(chart.page) ? undefined : chart.page,
+          })),
+          kpis: context.kpis.filter((name) => !privateLabel(name)),
+          pages: context.pages.filter((name) => !privateLabel(name)),
+          prompt: text, history: safeHistory.slice(-8),
+        },
+      });
+      const explicitlyRequested = (value: string | null | undefined) =>
+        value == null || text.toLowerCase().includes(value.toLowerCase());
+      const operations = proposal.operations.map((operation) => {
+        if ((operation.kind === "add" || operation.kind === "edit") && !explicitlyRequested(operation.chart.title)) {
+          return { ...operation, chart: { ...operation.chart, title: undefined } };
+        }
+        return operation;
+      });
+      const unsafe = operations.some((operation) => {
+        switch (operation.kind) {
+          case "add":
+          case "edit": {
+            const { chart } = operation;
+            return privateIndexes.has(chart.measure) || (chart.x != null && privateIndexes.has(chart.x))
+              || [chart.title, chart.page].some(privateLabel);
+          }
+          case "kpi": return [operation.name, operation.label].some(privateLabel) || !explicitlyRequested(operation.label);
+          case "filter": return privateIndexes.has(operation.column)
+            || operation.values.some((value) => isPrivateChatText(value) || !text.toLowerCase().includes(value.toLowerCase()));
+          default: return false;
+        }
+      });
+      const message = operations.length
+        ? "Here are the dashboard edits for you to review."
+        : "No dashboard edits were proposed. Try naming the chart or KPI and the change you want.";
+      return { revision, proposal: unsafe ? { message: privateChatReply, operations: [] } : { message, operations } };
+    },
     onSuccess: ({ proposal }, text) => {
-      onHistory([...history, { role: "user", text }, { role: "assistant", text: proposal.message }].slice(-30) as ChatMessage[]);
+      onHistory([...safeHistory, { role: "user", text }, { role: "assistant", text: proposal.message }].slice(-30) as ChatMessage[]);
       setPrompt("");
     },
   });
@@ -36,6 +78,11 @@ export function DashboardChat({ context, revision, history, onHistory, onApply, 
     if (!prompt.trim() || assistant.isPending) return;
     setDecision("");
     setError("");
+    if (isRestrictedDashboardQuestion(prompt, context.columns)) {
+      assistant.reset();
+      setError(privateChatReply);
+      return;
+    }
     assistant.mutate(prompt.trim());
   }
 
@@ -53,19 +100,18 @@ export function DashboardChat({ context, revision, history, onHistory, onApply, 
     }
   }
 
-  return <section className="workspace-save-panel dashboard-assistant" aria-label="Dashboard chatbot">
-    <details>
-      <summary>Dashboard chatbot</summary>
-      <p>Ask to edit charts, KPI labels or visibility, dashboard filters, or chart layout. The local model receives dashboard metadata and recent chat messages.</p>
-      {history.length > 0 && <ol aria-label="Chat history">{history.map(({ role, text }, index) =>
-        <li key={index}><strong>{role === "user" ? "You" : "Assistant"}</strong> {text}</li>)}</ol>}
+  return <div className="dashboard-assistant dashboard-chat-tool">
+      {safeHistory.length === 0 && <p className="dashboard-chat-bubble" data-role="assistant">What would you like to change? I can suggest chart, KPI, filter, or layout edits for you to review.</p>}
+      {safeHistory.length > 0 && <ol className="dashboard-chat-transcript" aria-label="Chat history" aria-live="polite">{safeHistory.map(({ role, text }, index) =>
+        <li className="dashboard-chat-bubble" data-role={role} key={index}><strong>{role === "user" ? "You" : "Assistant"}</strong> {text}</li>)}</ol>}
       <form onSubmit={submit}>
         <label className="form-label">Dashboard message<textarea className="form-control" rows={2} maxLength={1000}
-          value={prompt} disabled={assistant.isPending} onChange={(event) => setPrompt(event.target.value)} /></label>
+          value={prompt} placeholder="Rename the first chart to Monthly sales" disabled={assistant.isPending}
+          onChange={(event) => setPrompt(event.target.value)} /></label>
         <button type="submit" className="primary-action" disabled={assistant.isPending || !prompt.trim()}>
           {assistant.isPending ? "Preparing proposal…" : "Send dashboard message"}</button>
       </form>
-      {assistant.error && <p role="alert">{assistant.error.message}</p>}
+      {assistant.error && <p role="alert">{safeChatReply(assistant.error.message)}</p>}
       {error && <p role="alert">{error}</p>}
       {decision && <p role="status">{decision}</p>}
       {result && !decision && result.proposal.operations.length > 0 && <section aria-label="Proposed dashboard changes">
@@ -85,6 +131,5 @@ export function DashboardChat({ context, revision, history, onHistory, onApply, 
         <button type="button" className="dashboard-secondary" disabled={!canUndo} onClick={onUndo}>Undo dashboard edit</button>
         <button type="button" className="dashboard-secondary" disabled={!canRedo} onClick={onRedo}>Redo dashboard edit</button>
       </div>
-    </details>
-  </section>;
+  </div>;
 }

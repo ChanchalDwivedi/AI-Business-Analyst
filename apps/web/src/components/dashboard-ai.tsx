@@ -6,6 +6,7 @@ import {
   API_PREFIX, dashboardAiProposalSchema, type DashboardChartSpec,
 } from "@ai-business-analyst/shared";
 import { requestJson } from "@/lib/api-client";
+import { isRestrictedDashboardQuestion, privateChatReply, safeChatReply } from "@/lib/dashboard-chat-privacy";
 
 export function DashboardAi({ columns, numeric, charts, onApply }: {
   columns: string[];
@@ -15,6 +16,8 @@ export function DashboardAi({ columns, numeric, charts, onApply }: {
 }) {
   const [prompt, setPrompt] = useState("");
   const [applied, setApplied] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [applyError, setApplyError] = useState("");
   const chartSignature = JSON.stringify(charts);
   const assistant = useMutation({
     mutationFn: async (input: string) => {
@@ -25,7 +28,7 @@ export function DashboardAi({ columns, numeric, charts, onApply }: {
       if (proposal.charts.some(({ measure }) => !numeric.includes(measure))) {
         throw new Error("The chart assistant proposed a measure outside this dataset.");
       }
-      return { ...proposal, prompt: input, chartSignature };
+      return { ...proposal, message: safeChatReply(proposal.message), prompt: input, chartSignature };
     },
   });
   const proposal = assistant.data;
@@ -35,13 +38,18 @@ export function DashboardAi({ columns, numeric, charts, onApply }: {
     event.preventDefault();
     if (!prompt.trim() || assistant.isPending || !numeric.length) return;
     setApplied(false);
+    setApplyError("");
+    const restricted = isRestrictedDashboardQuestion(prompt, columns);
+    setBlocked(restricted);
+    if (restricted) {
+      assistant.reset();
+      return;
+    }
     assistant.mutate(prompt.trim(), { onSuccess: () => setPrompt("") });
   }
 
-  return <section className="workspace-save-panel dashboard-assistant" aria-label="AI chart assistant">
-    <details>
-      <summary>AI chart assistant</summary>
-      <p>Ask the local model to add, update, remove or reorder charts. It receives your message, numeric column names and current chart settings.</p>
+  return <div className="dashboard-assistant dashboard-chat-tool">
+      <p className="dashboard-chat-bubble" data-role="assistant">Which charts should I add, remove, or rearrange?</p>
       {!numeric.length && <p>Add a dataset with a numeric column to use the assistant.</p>}
       <form onSubmit={submit}>
         <label className="form-label">
@@ -54,23 +62,29 @@ export function DashboardAi({ columns, numeric, charts, onApply }: {
           {assistant.isPending ? "Generating suggestion…" : "Send message"}
         </button>
       </form>
-      {assistant.error && <p className="feedback" data-tone="error" role="alert">{assistant.error.message}</p>}
+      {blocked && <p role="alert">{privateChatReply}</p>}
+      {applyError && <p role="alert">{applyError}</p>}
+      {assistant.error && <p className="feedback" data-tone="error" role="alert">{safeChatReply(assistant.error.message)}</p>}
       {proposal && <div className="dashboard-ai-reply">
-        <p><strong>You</strong> {proposal.prompt}</p>
-        <p role="status"><strong>Assistant</strong> {proposal.message}</p>
-        {!applied && (stale ? <p>The charts changed. Send a new message to update the suggestion.</p> : <>
+        <p className="dashboard-chat-bubble" data-role="user"><strong>You</strong> {proposal.prompt}</p>
+        <p className="dashboard-chat-bubble" data-role="assistant" role="status"><strong>Assistant</strong> {proposal.message}</p>
+        {!applied && proposal.message !== privateChatReply && (stale ? <p>The charts changed. Send a new message to update the suggestion.</p> : <>
           {proposal.charts.length > 0 && <ol>{proposal.charts.map(({ kind, measure }, index) =>
             <li key={index}>{kind === "line" ? "Line" : "Bar"} · {columns[measure]}</li>)}</ol>}
           <div className="dashboard-actions">
             <button className="primary-action" type="button" onClick={() => {
-              onApply(proposal.charts);
-              setApplied(true);
+              try {
+                onApply(proposal.charts);
+                setApplyError("");
+                setApplied(true);
+              } catch (reason) {
+                setApplyError(reason instanceof Error ? safeChatReply(reason.message) : "The suggested charts could not be applied.");
+              }
             }}>Apply chart changes</button>
             <button className="dashboard-secondary" type="button" onClick={() => assistant.reset()}>Dismiss suggestion</button>
           </div>
         </>)}
         {applied && <p role="status">Chart changes applied.</p>}
       </div>}
-    </details>
-  </section>;
+  </div>;
 }

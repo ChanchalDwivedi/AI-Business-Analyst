@@ -19,7 +19,7 @@ test("keeps the draft through restricted actions and failed sign-in, then remove
   }));
   await generate(page);
   await page.getByRole("searchbox", { name: "Filter records" }).fill("North");
-  await page.getByText("Export dashboard", { exact: true }).click();
+  await page.locator('summary[aria-label="Export dashboard"]').click();
   for (const action of ["Save to account", "Download PDF", "Download HTML"]) {
     await page.getByRole("button", { name: action }).click();
     const modal = page.getByRole("dialog", { name: "Sign in to continue" });
@@ -65,14 +65,16 @@ test("transfers the full adjusted guest dashboard on registration and finishes t
   await page.getByLabel("Sort order").selectOption("descending");
   await page.getByLabel("Chart layout").selectOption("stack");
   await page.getByLabel("Dashboard theme", { exact: true }).selectOption("pastel");
-  await page.getByText("AI chart assistant", { exact: true }).click();
+  await page.getByRole("button", { name: "Dashboard chatbot", exact: true }).click();
+  await page.getByRole("button", { name: "AI chart assistant", exact: true }).click();
   await page.getByLabel("Message", { exact: true }).fill("Replace the charts with a bar chart for Budget.");
   await page.getByRole("button", { name: "Send message" }).click();
   await page.getByRole("button", { name: "Apply chart changes" }).click();
+  await page.getByRole("button", { name: "Close dashboard chatbot" }).click();
   await expect(page.getByRole("heading", { name: "Bar · Budget" })).toBeVisible();
   await expect(page.locator(".dashboard-chart canvas")).toHaveCount(1);
 
-  await page.getByText("Export dashboard", { exact: true }).click();
+  await page.locator('summary[aria-label="Export dashboard"]').click();
   await page.getByRole("button", { name: "Download HTML" }).click();
   const modal = page.getByRole("dialog", { name: "Sign in to continue" });
   await modal.getByRole("button", { name: "Create an account", exact: true }).click();

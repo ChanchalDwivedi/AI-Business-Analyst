@@ -1,9 +1,10 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { FileUp } from "lucide-react";
+import { ChartNoAxesCombined, FileUp, FolderOpen } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DashboardTheme, Dataset, DatasetSemantic } from "@ai-business-analyst/shared";
 import { DashboardThemePicker } from "./dashboard-theme-picker";
@@ -86,7 +87,7 @@ export function DashboardUpload() {
       const result = await importFile(entry.file, (progress) => update(entry.id, { progress }), sheet);
       const selectedSheet = sheet ?? result.sheets[0];
       const datasetIds = new Map(entry.datasetIds);
-      if (selectedSheet && !datasetIds.has(selectedSheet)) datasetIds.set(selectedSheet, crypto.randomUUID());
+      if (selectedSheet && !datasetIds.has(selectedSheet)) datasetIds.set(selectedSheet, clientId());
       update(entry.id, { result, sheet: selectedSheet, datasetIds });
       return Boolean(result.dataset);
     } catch (reason) {
@@ -120,14 +121,15 @@ export function DashboardUpload() {
       const remaining = Math.max(0, 5 - entries.length);
       if (files.length > remaining) setError("Up to five files can be staged. Remove a file to add another.");
       const added = files.slice(0, remaining).map((file) => ({
-        id: crypto.randomUUID(), name: file.name, file, progress: 0,
+        id: clientId(), name: file.name, file, progress: 0,
       }));
       setEntries((items) => [...items, ...added]);
       let firstValid: string | undefined;
       for (const entry of added) {
         if (await readEntry(entry)) firstValid ??= entry.id;
       }
-      if (!current) setSelected(firstValid ?? added[0]?.id ?? "");
+      if (!dataset && firstValid) setSelected(firstValid);
+      else if (!current && added.length) setSelected(added[0].id);
     });
   }
 
@@ -145,11 +147,12 @@ export function DashboardUpload() {
   }
 
   function generate(plan?: DashboardPlan) {
-    if (!dashboardDataset || pending) return;
+    if (!dashboardDataset || pending || account.isPending) return;
+    setError("");
     try {
       rememberDashboardTheme(plan?.theme ?? theme);
       rememberActiveDraft({
-        version: 1, id: crypto.randomUUID(), dataset: dashboardDataset, theme: plan?.theme ?? theme,
+        version: 1, id: clientId(), dataset: dashboardDataset, theme: plan?.theme ?? theme,
         ...(plan ? {
           metrics: { kpis: plan.kpis, columns: [] },
           view: { filter: "", sort: "source", sortColumn: 0, layout: "grid", charts: plan.charts },
@@ -159,24 +162,42 @@ export function DashboardUpload() {
       }, email);
       router.push("/workspace");
     } catch {
-      setError("Could not open the dashboard. Check that browser storage is available and try a smaller file.");
+      setError(t("dashboardStorageError"));
     }
   }
 
   return (
     <div className={styles.workflow}>
-      <section className="dashboard-upload-file" onDragOver={(event) => event.preventDefault()}
+      <section className={`dashboard-upload-file ${styles.uploadPanel}`} onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); addFiles(Array.from(event.dataTransfer.files)); }}>
         <h2 className="flex items-center gap-2"><FileUp size={22} aria-hidden="true" className="shrink-0" />{t("selectFiles")}</h2>
-        <label className="form-label">
-          <span className="sr-only">{t("selectFiles")}</span>
-          <input type="file" multiple accept={fileExtensions.join(",")} className="form-control" disabled={pending}
+        <label className={styles.filePicker}>
+          <span className={styles.browseFiles} aria-hidden="true"><FolderOpen size={17} />{t("browseFiles")}</span>
+          <input type="file" multiple accept={fileExtensions.join(",")} aria-label={t("selectFiles")} disabled={pending}
             onChange={(event) => {
               addFiles(Array.from(event.currentTarget.files ?? []));
               event.currentTarget.value = "";
             }} aria-describedby="dashboard-file-help" />
         </label>
         <p id="dashboard-file-help">{t("dropFiles")} {t("fileLimits")}</p>
+        <div className={styles.actionBar}>
+          <div>
+            <h3>{t("dashboardSource")}</h3>
+            <p id="dashboard-source-status" role="status">
+              {pending ? t("processing") : dashboardDataset
+                ? `${dashboardDataset.name} · ${dashboardDataset.rows.length} ${t("rows")}`
+                : t("dashboardSourceEmpty")}
+            </p>
+            {unified && <button type="button" className="dashboard-secondary mt-2" disabled={pending}
+              onClick={() => setIntegrated(undefined)}>{t("useSelectedFile")}</button>}
+          </div>
+          <button className="primary-action" type="button" aria-describedby="dashboard-source-status"
+            disabled={!dashboardDataset || pending || account.isPending} onClick={() => generate()}>
+            <ChartNoAxesCombined size={18} aria-hidden="true" />{t("generateDashboard")}
+          </button>
+        </div>
+        {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
+        {notice && <p className="feedback" data-tone="success" role="status">{notice}</p>}
         {entries.length > 0 && <ul className="import-file-list" aria-label={t("selectedFiles")}>
           {entries.filter(({ owner }) => !owner || owner === email).map((entry) => <li className={styles.fileRow} key={entry.id}>
             <div>
@@ -190,7 +211,10 @@ export function DashboardUpload() {
             <button className="dashboard-secondary" type="button" aria-label={`${t("remove")} ${entry.name}`} disabled={pending} onClick={() => {
               const remaining = entries.filter(({ id }) => id !== entry.id);
               setEntries(remaining);
-              if (selected === entry.id) setSelected(remaining[0]?.id ?? "");
+              if (selected === entry.id) {
+                const visible = remaining.filter(({ owner }) => !owner || owner === email);
+                setSelected(visible.find(({ result }) => result?.dataset)?.id ?? visible[0]?.id ?? "");
+              }
             }}>{t("remove")}</button>
           </li>)}
         </ul>}
@@ -252,21 +276,12 @@ export function DashboardUpload() {
           </div>
         </>}
       </section>}
-      {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
-      {notice && <p className="feedback" data-tone="success" role="status">{notice}</p>}
-      {dashboardDataset && <section className={`dashboard-upload-file ${styles.actionBar}`}>
-        <div>
-          <h2>{t("dashboardSource")}</h2>
-          <p role="status">{dashboardDataset.name} · {dashboardDataset.rows.length} {t("rows")}</p>
-          {unified && <button type="button" className="dashboard-secondary mt-2" onClick={() => setIntegrated(undefined)}>{t("useSelectedFile")}</button>}
-        </div>
-        <button className="primary-action" type="button" disabled={pending || account.isPending} onClick={() => generate()}>{t("generateDashboard")}</button>
-      </section>}
       <details className={`dashboard-upload-file ${styles.disclosure}`}>
         <summary>{t("dashboardThemes")}</summary>
         <div className={styles.detailsBody}><DashboardThemePicker value={theme} onChange={setTheme} hideLegend /></div>
       </details>
-      {dashboardDataset && <DashboardGenerationPreview dataset={dashboardDataset} theme={theme} onGenerate={generate} />}
+      {dashboardDataset && <DashboardGenerationPreview dataset={dashboardDataset} theme={theme} onGenerate={generate}
+        disabled={pending || account.isPending} />}
       <DatasetIntegration key={email ?? "guest"} email={email}
         inputs={inputs}
         onUse={(dataset) => setIntegrated({ dataset, email })}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { API_PREFIX, type DashboardDraft } from "@ai-business-analyst/shared";
+import { API_PREFIX } from "@ai-business-analyst/shared";
 import { requestJson } from "@/lib/api-client";
 import { useAccount } from "@/lib/account";
 import { fetchAccountDashboard, useSavedDashboards } from "@/lib/account-dashboards";
@@ -41,7 +41,8 @@ export function AnalystTools() {
   const dashboards = useSavedDashboards();
   const [view, setView] = useState<(typeof toolViews)[number]["id"]>("sql-editor");
   const editor = useRef<HTMLTextAreaElement>(null);
-  const [datasetId, setDatasetId] = useState("");
+  const [datasetSelection, setDatasetId] = useState("");
+  const datasetId = catalog.data?.find(({ id }) => id === datasetSelection)?.id ?? catalog.data?.[0]?.id ?? "";
   const [sql, setSql] = useState("SELECT * FROM dataset LIMIT 100");
   const [result, setResult] = useState<z.infer<typeof queryResultSchema>>();
   const [queryError, setQueryError] = useState("");
@@ -51,9 +52,19 @@ export function AnalystTools() {
   const [sqlAssistError, setSqlAssistError] = useState("");
   const [sqlAssistBusy, setSqlAssistBusy] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [dashboardId, setDashboardId] = useState("");
-  const [draft, setDraft] = useState<DashboardDraft>();
-  const [metricName, setMetricName] = useState("");
+  const [dashboardSelection, setDashboardId] = useState("");
+  const dashboardId = dashboardSelection
+    ? dashboards.data?.find(({ id }) => id === dashboardSelection)?.id ?? ""
+    : dashboards.data?.[0]?.id ?? "";
+  const dashboard = useQuery({
+    queryKey: ["analyst", "dashboard", account.data?.account?.email, dashboardId],
+    queryFn: () => fetchAccountDashboard(dashboardId),
+    enabled: Boolean(account.data?.account && dashboardId),
+    retry: false,
+  });
+  const metrics = dashboard.data?.metrics?.kpis ?? [];
+  const [metricSelection, setMetricName] = useState("");
+  const metricName = metrics.find(({ name }) => name === metricSelection)?.name ?? metrics[0]?.name ?? "";
   const [direction, setDirection] = useState<"above" | "below">("above");
   const [threshold, setThreshold] = useState("");
   const [target, setTarget] = useState("");
@@ -66,20 +77,6 @@ export function AnalystTools() {
   const [alertHistory, setAlertHistory] = useState<z.infer<typeof alertHistorySchema>>([]);
   const [alertError, setAlertError] = useState("");
 
-  useEffect(() => { if (!datasetId && catalog.data?.length) setDatasetId(catalog.data[0].id); }, [catalog.data, datasetId]);
-  useEffect(() => { if (!dashboardId && dashboards.data?.length) setDashboardId(dashboards.data[0].id); }, [dashboards.data, dashboardId]);
-  useEffect(() => {
-    if (!dashboardId) { setDraft(undefined); return; }
-    let active = true;
-    void fetchAccountDashboard(dashboardId).then((value) => {
-      if (!active) return;
-      setDraft(value);
-      setMetricName((selected) => value.metrics?.kpis.some(({ name }) => name === selected)
-        ? selected : value.metrics?.kpis[0]?.name ?? "");
-    })
-      .catch(() => { if (active) setDraft(undefined); });
-    return () => { active = false; };
-  }, [dashboardId]);
   useEffect(() => {
     if (!account.data?.account) return;
     void requestJson(`${API}/alerts`, alertsSchema).then(setAlerts).catch((reason: Error) => setAlertError(reason.message));
@@ -154,7 +151,6 @@ export function AnalystTools() {
     <div><Link href="/settings" className="primary-action">{t("goSettings")}</Link></div>
   </section>;
   const currentDataset = catalog.data?.find((item) => item.id === datasetId);
-  const metrics = draft?.metrics?.kpis ?? [];
   const numericResults = result?.columns.map((_, index) =>
     Boolean(result.rows.length) && result.rows.every((row) => row[index] == null || typeof row[index] === "number"));
 

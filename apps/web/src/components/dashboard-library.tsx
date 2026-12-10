@@ -1,5 +1,6 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -114,7 +115,7 @@ function AccountDashboardLibrary() {
       } else if (account) {
         const dashboard = await fetchAccountDashboard(id);
         if (duplicate) {
-          const copy = { ...dashboard, id: crypto.randomUUID(), dataset: { ...dashboard.dataset, name: `${dashboard.dataset.name} (copy)` } };
+          const copy = { ...dashboard, id: clientId(), dataset: { ...dashboard.dataset, name: `${dashboard.dataset.name} (copy)` } };
           await saveAccountDashboard(copy, account.email);
           await client.invalidateQueries({ queryKey: accountDashboardKey });
           return;

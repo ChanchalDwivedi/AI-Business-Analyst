@@ -88,8 +88,7 @@ export function DashboardLayoutEditor({
     apply({ kpiCards: remaining });
   }
 
-  return <details className="dashboard-upload-file dashboard-layout-editor">
-    <summary>Dashboard layout editor</summary>
+  return <div className="dashboard-layout-editor">
     <div className="dashboard-actions">
       <button type="button" className="dashboard-secondary" disabled={!canUndo} onClick={onUndo}>Undo</button>
       <button type="button" className="dashboard-secondary" disabled={!canRedo} onClick={onRedo}>Redo</button>
@@ -200,5 +199,5 @@ export function DashboardLayoutEditor({
       })}
     </section>}
     {error && <p role="alert">{error}</p>}
-  </details>;
+  </div>;
 }

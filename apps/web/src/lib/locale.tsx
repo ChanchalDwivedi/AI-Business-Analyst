@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useBrowserReady } from "./use-browser-ready";
 
 export type Locale = "en" | "hi";
 type MessageKey = keyof typeof messages.en;
@@ -29,16 +30,18 @@ const messages = {
     latestEvaluation: "Latest KPI alert status", notEvaluated: "Not evaluated yet",
     notifyInApp: "In-app notification", notifyEmail: "Email notification",
     edit: "Edit", delete: "Delete", cancel: "Cancel", enabledState: "On", disabledState: "Off", viewHistory: "View history",
-    dashboardWorkspaceTitle: "Dashboard workspace", dashboardWorkspaceDescription: "Build a dashboard around your data.",
+    dashboardWorkspaceTitle: "Dashboard workspace",
     dataUploadTitle: "Data upload", dataUploadDescription: "Import files, preview their data, and choose a theme for your dashboard.",
     libraryTitle: "Dashboard library", reportsTitle: "Reports", reportsDescription: "Turn calculated analytics into evidence-backed reports, then export them or schedule delivery.",
     workspacesTitle: "Workspaces", workspacesDescription: "Share dashboards and manage who can access them.", settingsTitle: "Settings", appearanceTitle: "Appearance",
-    selectFiles: "Select files", dropFiles: "Drop files here or browse.", fileLimits: "CSV and TSV up to 1 MiB, Excel and PDF up to 8 MiB each.",
+    selectFiles: "Select files", browseFiles: "Browse files", dropFiles: "Drop files here or browse.", fileLimits: "CSV and TSV up to 1 MiB, Excel and PDF up to 8 MiB each.",
     selectedFiles: "Selected files", readingUploading: "Reading or uploading", processing: "Processing", remove: "Remove", preview: "Preview", worksheet: "Worksheet",
     approvedVersion: "Dashboard generation will use the approved version.", saveDataset: "Save dataset", savedToAccount: "Dataset saved to your account.", signInSaveDatasets: "Sign in to save datasets",
     savedDatasets: "Saved datasets", loadingDatasets: "Loading datasets…", noSavedDatasets: "No saved datasets yet.", open: "Open", useSelectedFile: "Use selected file instead",
     saveDatasetProfile: "Save dataset profile", datasetProfileSaved: "Dataset profile saved.", compareDatasets: "Compare datasets with the assistant", additionalDatasets: "Additional datasets (up to 2)",
     generateDashboard: "Generate dashboard", dashboardThemes: "Dashboard themes", dashboardSource: "Dashboard source",
+    dashboardSourceEmpty: "Select a file or open a saved dataset to generate a dashboard.",
+    dashboardStorageError: "Could not open the dashboard. Check that browser storage is available and try again with a smaller dataset.",
     account: "Account", light: "Light", dark: "Dark", colorTheme: "Color theme", themeAccountSaved: "Theme choices are saved to your account.", themeBrowserSaved: "Your theme is saved in this browser.",
     newPassword: "New password", confirmPassword: "Confirm new password", resetPassword: "Reset password", cancelReset: "Cancel reset", signedInAs: "Signed in as", signOut: "Sign out", displayName: "Display name", saveDisplayName: "Save display name", activeSessions: "Active sessions", sessionHelp: "Enter your password to sign out of this browser and all other devices.", currentPassword: "Current password", signOutAll: "Sign out all devices", signInSyncHelp: "Sign in to sync your website theme, save private dashboards, and export PDF or HTML.", email: "Email", password: "Password", createAccount: "Create account", signIn: "Sign in", useExistingAccount: "Use an existing account", createAnAccount: "Create an account", forgotPassword: "Forgot password?", recoveryEmail: "Recovery email", sendResetLink: "Send reset link", workingAccount: "Working on your account request.",
     checkingSession: "Checking your session…", signInWorkspaces: "Sign in to create or join a workspace.", goSettings: "Go to account settings", yourWorkspaces: "Your workspaces", newWorkspaceName: "New workspace name", createWorkspace: "Create workspace", loadingWorkspaces: "Loading workspaces…", noWorkspaces: "You don’t have any workspaces yet.", workspaceName: "Workspace name", renameWorkspace: "Rename workspace", members: "Members", loadingMembers: "Loading members…", memberEmail: "Member email", memberRole: "Member role", addMember: "Add member", removeMember: "Remove member", sharedDashboards: "Shared dashboards", loadingDashboards: "Loading dashboards…", noSharedDashboards: "No dashboards have been shared here yet.", deleteSharedDashboard: "Delete shared dashboard", openSharedDashboard: "Open shared dashboard",
@@ -74,16 +77,18 @@ const messages = {
     latestEvaluation: "KPI अलर्ट की नवीनतम स्थिति", notEvaluated: "अभी तक जाँच नहीं हुई",
     notifyInApp: "ऐप में सूचना", notifyEmail: "ईमेल सूचना",
     edit: "बदलें", delete: "हटाएँ", cancel: "रद्द करें", enabledState: "चालू", disabledState: "बंद", viewHistory: "इतिहास देखें",
-    dashboardWorkspaceTitle: "डैशबोर्ड कार्यक्षेत्र", dashboardWorkspaceDescription: "अपने डेटा के आधार पर डैशबोर्ड बनाएँ।",
+    dashboardWorkspaceTitle: "डैशबोर्ड कार्यक्षेत्र",
     dataUploadTitle: "डेटा अपलोड", dataUploadDescription: "फ़ाइलें आयात करें, डेटा का पूर्वावलोकन करें और डैशबोर्ड थीम चुनें।",
     libraryTitle: "डैशबोर्ड लाइब्रेरी", reportsTitle: "रिपोर्ट", reportsDescription: "गणना किए गए विश्लेषण से प्रमाण-आधारित रिपोर्ट बनाएँ, फिर डाउनलोड करें या भेजने का समय तय करें।",
     workspacesTitle: "कार्यस्थान", workspacesDescription: "डैशबोर्ड साझा करें और पहुँच प्रबंधित करें।", settingsTitle: "सेटिंग्स", appearanceTitle: "दिखावट",
-    selectFiles: "फ़ाइलें चुनें", dropFiles: "फ़ाइलें यहाँ छोड़ें या ब्राउज़ करें।", fileLimits: "CSV और TSV 1 MiB तक, Excel और PDF प्रत्येक 8 MiB तक।",
+    selectFiles: "फ़ाइलें चुनें", browseFiles: "फ़ाइलें ब्राउज़ करें", dropFiles: "फ़ाइलें यहाँ छोड़ें या ब्राउज़ करें।", fileLimits: "CSV और TSV 1 MiB तक, Excel और PDF प्रत्येक 8 MiB तक।",
     selectedFiles: "चुनी गई फ़ाइलें", readingUploading: "पढ़ रहे हैं या अपलोड कर रहे हैं", processing: "प्रक्रिया जारी", remove: "हटाएँ", preview: "पूर्वावलोकन", worksheet: "वर्कशीट",
     approvedVersion: "डैशबोर्ड बनाने में स्वीकृत संस्करण इस्तेमाल होगा।", saveDataset: "डेटासेट सहेजें", savedToAccount: "डेटासेट आपके खाते में सहेजा गया।", signInSaveDatasets: "डेटासेट सहेजने के लिए साइन इन करें",
     savedDatasets: "सहेजे गए डेटासेट", loadingDatasets: "डेटासेट लोड हो रहे हैं…", noSavedDatasets: "अभी कोई डेटासेट सहेजा नहीं गया।", open: "खोलें", useSelectedFile: "इसके बजाय चुनी फ़ाइल इस्तेमाल करें",
     saveDatasetProfile: "डेटासेट प्रोफ़ाइल सहेजें", datasetProfileSaved: "डेटासेट प्रोफ़ाइल सहेजी गई।", compareDatasets: "सहायक के साथ डेटासेट की तुलना करें", additionalDatasets: "अतिरिक्त डेटासेट (अधिकतम 2)",
     generateDashboard: "डैशबोर्ड बनाएँ", dashboardThemes: "डैशबोर्ड थीम", dashboardSource: "डैशबोर्ड स्रोत",
+    dashboardSourceEmpty: "डैशबोर्ड बनाने के लिए फ़ाइल चुनें या सहेजा गया डेटासेट खोलें।",
+    dashboardStorageError: "डैशबोर्ड नहीं खुल सका। ब्राउज़र स्टोरेज की उपलब्धता जाँचें और छोटे डेटासेट के साथ फिर कोशिश करें।",
     account: "खाता", light: "हल्का", dark: "गहरा", colorTheme: "रंग थीम", themeAccountSaved: "थीम विकल्प आपके खाते में सहेजे गए हैं।", themeBrowserSaved: "थीम इस ब्राउज़र में सहेजी गई है।",
     newPassword: "नया पासवर्ड", confirmPassword: "नए पासवर्ड की पुष्टि करें", resetPassword: "पासवर्ड रीसेट करें", cancelReset: "रीसेट रद्द करें", signedInAs: "इस रूप में साइन इन:", signOut: "साइन आउट", displayName: "प्रदर्शित नाम", saveDisplayName: "प्रदर्शित नाम सहेजें", activeSessions: "सक्रिय सत्र", sessionHelp: "इस ब्राउज़र और अन्य सभी डिवाइसों से साइन आउट करने के लिए पासवर्ड दर्ज करें।", currentPassword: "वर्तमान पासवर्ड", signOutAll: "सभी डिवाइसों से साइन आउट", signInSyncHelp: "वेबसाइट थीम सिंक करने, निजी डैशबोर्ड सहेजने और PDF या HTML डाउनलोड करने के लिए साइन इन करें।", email: "ईमेल", password: "पासवर्ड", createAccount: "खाता बनाएँ", signIn: "साइन इन", useExistingAccount: "मौजूदा खाते का उपयोग करें", createAnAccount: "खाता बनाएँ", forgotPassword: "पासवर्ड भूल गए?", recoveryEmail: "रिकवरी ईमेल", sendResetLink: "रीसेट लिंक भेजें", workingAccount: "खाता अनुरोध पूरा हो रहा है।",
     checkingSession: "सत्र जाँचा जा रहा है…", signInWorkspaces: "कार्यस्थान बनाने या जुड़ने के लिए साइन इन करें।", goSettings: "खाता सेटिंग पर जाएँ", yourWorkspaces: "आपके कार्यस्थान", newWorkspaceName: "नए कार्यस्थान का नाम", createWorkspace: "कार्यस्थान बनाएँ", loadingWorkspaces: "कार्यस्थान लोड हो रहे हैं…", noWorkspaces: "अभी आपका कोई कार्यस्थान नहीं है।", workspaceName: "कार्यस्थान का नाम", renameWorkspace: "कार्यस्थान का नाम बदलें", members: "सदस्य", loadingMembers: "सदस्य लोड हो रहे हैं…", memberEmail: "सदस्य का ईमेल", memberRole: "सदस्य की भूमिका", addMember: "सदस्य जोड़ें", removeMember: "सदस्य हटाएँ", sharedDashboards: "साझा डैशबोर्ड", loadingDashboards: "डैशबोर्ड लोड हो रहे हैं…", noSharedDashboards: "यहाँ अभी कोई डैशबोर्ड साझा नहीं किया गया है।", deleteSharedDashboard: "साझा डैशबोर्ड हटाएँ", openSharedDashboard: "साझा डैशबोर्ड खोलें",
@@ -102,16 +107,29 @@ type LocaleContextValue = { locale: Locale; setLocale: (locale: Locale) => void;
 const LocaleContext = createContext<LocaleContextValue>({ locale: "en", setLocale: () => undefined, t: (key) => messages.en[key] });
 const storageKey = "ai-business-analyst.locale.v1";
 
+function readLocale(): Locale {
+  try {
+    return window.localStorage.getItem(storageKey) === "hi" ? "hi" : "en";
+  } catch {
+    return "en";
+  }
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
-  useEffect(() => {
-    const saved = window.localStorage.getItem(storageKey);
-    if (saved === "en" || saved === "hi") setLocaleState(saved);
-  }, []);
+  const ready = useBrowserReady();
+  const [selection, setSelection] = useState<Locale>();
+  const locale = selection ?? (ready ? readLocale() : "en");
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   const value = useMemo<LocaleContextValue>(() => ({
     locale,
-    setLocale: (next) => { window.localStorage.setItem(storageKey, next); setLocaleState(next); },
+    setLocale: (next) => {
+      setSelection(next);
+      try {
+        window.localStorage.setItem(storageKey, next);
+      } catch {
+        // The current selection still works when browser storage is unavailable.
+      }
+    },
     t: (key) => messages[locale][key],
   }), [locale]);
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;

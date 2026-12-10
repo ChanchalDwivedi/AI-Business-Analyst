@@ -47,20 +47,82 @@
   padding-block: 0 1rem;
 }
 
+.uploadPanel {
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.filePicker {
+  position: relative;
+  display: block;
+  padding: 0.65rem;
+  border: 1px dashed var(--control-border);
+  border-radius: 0.7rem;
+  background: var(--card-secondary);
+}
+
+.filePicker:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.uploadPanel .filePicker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.filePicker:has(input:disabled) { opacity: 0.65; }
+.filePicker:has(input:disabled) input { cursor: not-allowed; }
+.filePicker:hover:not(:has(input:disabled)) { background: var(--accent); }
+
+.browseFiles {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.85rem;
+  background: var(--card);
+  color: var(--primary-text);
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
 .actionBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.25rem;
+  margin-block-start: 0.25rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--card-secondary);
 }
 
 .actionBar > div {
-  flex: 1 1 14rem;
+  flex: 1 1 12rem;
 }
+
+.actionBar h3 { font-weight: 700; }
 
 .actionBar > button {
   justify-content: center;
+  gap: 0.45rem;
+}
+
+.actionBar > button:not(:disabled) {
+  background: #174bd9;
+  color: white;
+}
+
+.actionBar > button:hover:not(:disabled) {
+  background: #113bb1;
 }
 
 .fileRow:not(:first-child) {
@@ -204,5 +266,6 @@
 @media (max-width: 31rem) {
   .workflow .alertForm { grid-template-columns: minmax(0, 1fr); }
   .actionBar > button { width: 100%; }
+  .actionBar { align-items: stretch; }
   .toolNav > button { flex: 1 1 auto; justify-content: center; }
 }

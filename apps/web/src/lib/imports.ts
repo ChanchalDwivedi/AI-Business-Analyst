@@ -61,7 +61,10 @@ function upload(file: File, report: (value: number) => void, sheet?: string) {
         if (result.success) return resolve(result.data);
       }
       const problem = apiErrorSchema.safeParse(xhr.response);
-      reject(new Error(problem.success ? problem.data.error.message : "The file could not be imported."));
+      const message = problem.success ? problem.data.error.message
+        : xhr.status >= 500 ? "The import service is unavailable. Try again when the service is back online."
+          : "The file could not be imported.";
+      reject(new Error(message));
     };
     xhr.onerror = () => reject(new Error("The import service could not be reached."));
     xhr.ontimeout = () => reject(new Error("Import timed out. Try a smaller file."));

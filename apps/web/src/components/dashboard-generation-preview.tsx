@@ -13,8 +13,8 @@ import styles from "./data-workflows.module.css";
 export type DashboardPlan = ReturnType<typeof buildDashboardPlan>;
 const PreviewChart = dynamic(() => import("./dashboard-charts").then((module) => module.DashboardChart), { ssr: false });
 
-export function DashboardGenerationPreview({ dataset, theme, onGenerate }: {
-  dataset: Dataset; theme: DashboardTheme; onGenerate: (plan: DashboardPlan) => void;
+export function DashboardGenerationPreview({ dataset, theme, onGenerate, disabled }: {
+  dataset: Dataset; theme: DashboardTheme; onGenerate: (plan: DashboardPlan) => void; disabled: boolean;
 }) {
   const [plan, setPlan] = useState<{ source: Dataset; preferredTheme: DashboardTheme; plan: DashboardPlan }>();
   const [busy, setBusy] = useState("");
@@ -55,7 +55,7 @@ export function DashboardGenerationPreview({ dataset, theme, onGenerate }: {
     <label className="analyst-checkbox"><input type="checkbox" checked={useAi} disabled={Boolean(busy)}
       onChange={(event) => { setUseAi(event.target.checked); setPlan(undefined); }} /> Ask local AI to choose a theme</label>
     <div className="dashboard-actions">
-      <button type="button" className="dashboard-secondary" disabled={Boolean(busy)}
+      <button type="button" className="dashboard-secondary" disabled={disabled || Boolean(busy)}
         onClick={() => void prepare()}>Preview automatic dashboard</button>
     </div>
     {busy && <p role="status">{busy}</p>}
@@ -81,7 +81,7 @@ export function DashboardGenerationPreview({ dataset, theme, onGenerate }: {
           {chart.description && <p>{chart.description}</p>}
         </li>)}</ul>
       </section>)}
-      <button type="button" className="primary-action" onClick={() => onGenerate(result)}>Generate from preview</button>
+      <button type="button" className="primary-action" disabled={disabled} onClick={() => onGenerate(result)}>Generate from preview</button>
     </section>}
     </div>
   </details>;

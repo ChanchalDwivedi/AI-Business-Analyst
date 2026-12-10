@@ -1,5 +1,6 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import { useMemo, useState } from "react";
 import { API_PREFIX, datasetSchema, type Dataset } from "@ai-business-analyst/shared";
 import { z } from "zod";
@@ -163,7 +164,7 @@ export function DatasetIntegration({ inputs, email, onUse, onSaved }: {
       <div className="dashboard-actions">
         <button type="button" className="primary-action" disabled={busy || !output.dataset.rows.length} onClick={() => onUse(output.dataset)}>Use unified dataset</button>
         {canSave && <button type="button" className="dashboard-secondary" disabled={busy || !output.dataset.rows.length} onClick={() => void run(async () => {
-          const target = id || crypto.randomUUID();
+          const target = id || clientId();
           setId(target);
           await requestJson(`${endpoint}/${target}/lineage`, z.unknown(), undefined, {
             method: "PUT", body: { sources: ordered, steps, dataset: output.dataset },

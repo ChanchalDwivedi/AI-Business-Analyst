@@ -1,6 +1,8 @@
 # Automatic dashboard generation
 
-On **Data upload**, select a file, saved dataset or unified result and choose **Preview automatic dashboard**. The preview shows suggested KPIs, chart titles, descriptions, and groups. Choose **Generate from preview** to create the dashboard. **Generate dashboard** remains available for a basic dashboard using the selected theme.
+On **Data upload**, select a file, open a saved dataset or choose a unified result. The upload panel shows the active dashboard source and row count beside **Generate dashboard**. Choose it to open a dashboard using the selected theme.
+
+To review the recommended charts and KPIs first, open **Automatic dashboard** and choose **Preview automatic dashboard**. The preview shows suggested KPIs, chart titles, descriptions, and groups. Choose **Generate from preview** to create the dashboard.
 
 The planner selects charts from the available fields and observed values. It supports bar, line, pie, donut, area, scatter, funnel, waterfall, histogram, and coordinate maps. Each chart uses values from the selected dataset. Charts are arranged into named pages, accessible from the dashboard page switcher.
 

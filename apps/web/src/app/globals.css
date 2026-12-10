@@ -27,6 +27,7 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-body);
+  font-size: 0.9375rem;
 }
 
 :where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible,
@@ -167,16 +168,16 @@ body {
 }
 
 .page-intro h1 {
-  font-size: clamp(1.8rem, 2.6vw, 2.4rem);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.4rem, 1.85vw, 1.875rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 
 .page-intro p {
   max-width: 62ch;
   margin-top: 0.45rem;
   color: var(--supporting-text);
-  font-size: 1rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
 }
 
@@ -201,7 +202,7 @@ body {
 }
 
 .panel-content h2 {
-  font-size: clamp(1.65rem, 3.2vw, 2.6rem);
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
   line-height: 1.15;
   letter-spacing: -0.033em;
 }
@@ -341,8 +342,9 @@ body {
   .navigation[data-open="true"] { display: grid; }
   .nav-link { margin: 0; padding-inline: 0.55rem; font-size: 0.875rem; }
   .nav-link svg { width: 1.1rem; height: 1.1rem; }
-  .page-frame { padding: 1.35rem 1rem 2rem; }
-  .page-intro { margin-bottom: 1.15rem; }
+  .page-frame { padding: 1rem 0.85rem 1.5rem; }
+  .page-intro { margin-bottom: 0.85rem; }
+  .page-intro p { font-size: 0.875rem; }
   .content-panel { min-height: 14rem; padding: 1.75rem 0.85rem; }
   .panel-content .primary-action { min-width: min(100%, 14rem); }
 }

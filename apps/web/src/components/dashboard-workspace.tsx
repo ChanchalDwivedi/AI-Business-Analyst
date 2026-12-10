@@ -1,8 +1,9 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ChevronDown, Download, PanelLeftClose, PanelLeftOpen, Save } from "lucide-react";
+import { ChartNoAxesColumnIncreasing, ChevronDown, Download, FilePlus2, LayoutGrid, MessageCircle, PanelsTopLeft, PanelLeftClose, PanelLeftOpen, Save, SlidersHorizontal, Table2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import type { DashboardChartSpec, DashboardDraft, DashboardTheme, DashboardView } from "@ai-business-analyst/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,8 @@ import { exportAccountDashboard, saveAccountDashboard } from "@/lib/account-dash
 import { openWorkspaceDashboard, saveWorkspaceDashboard, useWorkspaces, workspaceKey } from "@/lib/workspaces";
 import type { Workspace } from "@ai-business-analyst/shared";
 import { AccountControls } from "./account-controls";
+import { DashboardInspector, DashboardChatModes } from "./dashboard-inspector";
+import { isPrivateField } from "@/lib/dashboard-chat-privacy";
 import { DashboardAi } from "./dashboard-ai";
 import { DashboardChat } from "./dashboard-chat";
 import { flushSync } from "react-dom";
@@ -36,6 +39,7 @@ import { DashboardAlertStatus } from "./dashboard-alert-status";
 const Chart = dynamic(() => import("./dashboard-charts").then((module) => module.DashboardChart), { ssr: false });
 const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const sections = ["Overview", "Charts", "Data"] as const;
+const sectionIcons = { Overview: LayoutGrid, Charts: ChartNoAxesColumnIncreasing, Data: Table2 };
 const hasExpired = (expiry: number) => Date.now() >= expiry;
 const assistantCompatible = (chart: DashboardChartSpec) =>
   (chart.kind === "line" || chart.kind === "bar") && Object.keys(chart).every((key) => key === "kind" || key === "measure");
@@ -154,9 +158,10 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
     const data = chartData(spec, dataset, sourceRows);
     return [{ ...spec, index, ...data, sourceRows }];
   }), [chartSpecs, dashboardRows, dataset, filters.charts, page, pages]);
-  const assistantCharts = useMemo(() => chartSpecs
-    .filter(assistantCompatible)
-    .slice(0, 6).map(({ kind, measure }) => ({ kind, measure })), [chartSpecs]);
+  const chatNumeric = useMemo(() => numeric.filter((index) => !isPrivateField(dataset.columns[index])), [numeric, dataset.columns]);
+  const editableAssistantCharts = useMemo(() => chartSpecs
+    .filter((chart) => assistantCompatible(chart) && chatNumeric.includes(chart.measure))
+    .slice(0, 6), [chartSpecs, chatNumeric]);
   const summary = useMemo(() => {
     const values = numeric.includes(measure) ? dashboardRows.flatMap((row) => numericValue(row[measure]) ?? []) : [];
     const total = values.reduce((sum, value) => sum + value, 0);
@@ -294,6 +299,34 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
     setRedo([]);
   }
 
+  function applyAssistantCharts(charts: DashboardChartSpec[]) {
+    const preserved = chartSpecs.filter((chart) => !editableAssistantCharts.includes(chart));
+    if (preserved.length + charts.length > 12) throw new Error("The dashboard can hold up to 12 charts.");
+    const chartFilters = Object.fromEntries(preserved.flatMap((chart, index) => {
+      const rules = filters.charts[String(chartSpecs.indexOf(chart))];
+      return rules?.length ? [[String(index), rules]] : [];
+    }));
+    if (!applyLayout({ ...snapshot(), charts: [...preserved, ...charts], chartFilters })) {
+      throw new Error("The suggested charts could not be applied.");
+    }
+    setUndo([...undo.slice(-29), snapshot()]);
+    setRedo([]);
+  }
+
+  function resetLayout() {
+    const reset = { charts: initialDraft.view?.charts, pages: initialDraft.view?.pages,
+      kpiCards: initialDraft.view?.kpiCards, layout: initialDraft.view?.layout ?? "grid" };
+    const chartFilters = Object.fromEntries((reset.charts ?? []).flatMap((item, index) => {
+      const match = chartSpecs.findIndex((chart) => JSON.stringify(chart) === JSON.stringify(item));
+      const rules = filters.charts[String(match)];
+      return rules?.length ? [[String(index), rules]] : [];
+    }));
+    if (applyLayout({ ...reset, chartFilters })) {
+      setUndo([...undo.slice(-29), snapshot()]);
+      setRedo([]);
+    }
+  }
+
   function moveHistory(direction: "undo" | "redo") {
     const stack = direction === "undo" ? undo : redo;
     const next = stack.at(-1);
@@ -309,7 +342,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
 
   async function duplicateLayout() {
     if (saving) return;
-    const copy = { ...draft, id: crypto.randomUUID() };
+    const copy = { ...draft, id: clientId() };
     setSaving(true);
     try {
       if (workspace) {
@@ -348,7 +381,7 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
     try {
       if (workspace || target) {
         const destination = workspace?.id ?? target!;
-        await saveWorkspaceDashboard(destination, workspace ? draft : { ...draft, id: crypto.randomUUID() });
+        await saveWorkspaceDashboard(destination, workspace ? draft : { ...draft, id: clientId() });
         await queryClient.invalidateQueries({ queryKey: [...workspaceKey, account?.email, destination] });
         setMessage({ tone: "success", text: workspace ? "Shared dashboard updated." : "Dashboard copy saved to the workspace." });
       } else if (account) {
@@ -459,18 +492,25 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
 
   return (
     <div className="dashboard-workspace">
-      <div className="live-dashboard-toolbar">
-        <div className="dashboard-toolbar-links">
-          <Link className="dashboard-secondary" href="/data-upload">New dataset</Link>
-          <a className="dashboard-secondary" href={`#${componentId("Tools")}`}>Dashboard tools</a>
+      <div className="live-dashboard-toolbar" role="group" aria-label="Dashboard actions">
+        <div className="dashboard-toolbar-links" role="group" aria-label="Dataset and settings">
+          <Link href="/data-upload"><FilePlus2 size={16} aria-hidden="true" /><span>New dataset</span></Link>
+          <a href={`#${componentId("Tools")}`} aria-label="Dashboard tools">
+            <SlidersHorizontal size={16} aria-hidden="true" /><span className="dashboard-toolbar-label">Dashboard tools</span>
+            <span className="dashboard-toolbar-short" aria-hidden="true">Tools</span>
+          </a>
         </div>
-        <div className="dashboard-actions">
-          {canEdit && <button className="primary-action" type="button" onClick={() => void save()} disabled={saving}>
-            <Save size={17} aria-hidden="true" /> {workspace ? "Update shared dashboard" : "Save to account"}
-          </button>}
+        <div className="dashboard-toolbar-actions" role="group" aria-label="Layout, export, and save" data-can-edit={canEdit}>
+          {canEdit && <DashboardInspector panel="layout" title="Dashboard layout editor" label="Layout editor" shortLabel="Layout"
+            icon={<PanelsTopLeft size={17} aria-hidden="true" />}>
+            <DashboardLayoutEditor charts={chartSpecs} columns={dataset.columns} pages={pages}
+              kpis={kpiNames} kpiCards={view?.kpiCards ?? []} onChange={editLayout} onDuplicate={() => void duplicateLayout()}
+              onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")}
+              canUndo={undo.length > 0} canRedo={redo.length > 0} onReset={resetLayout} />
+          </DashboardInspector>}
           <details className="dashboard-export">
-            <summary className="dashboard-secondary">
-              <Download size={17} aria-hidden="true" /> Export dashboard <ChevronDown size={16} aria-hidden="true" />
+            <summary className="dashboard-secondary" aria-label="Export dashboard">
+              <Download size={17} aria-hidden="true" /><span>Export<span className="sr-only"> dashboard</span></span><ChevronDown size={15} aria-hidden="true" />
             </summary>
             <div className="dashboard-export-options">
               {pages.length > 0 && <fieldset className="dashboard-export-scope" disabled={exporting}>
@@ -490,12 +530,14 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
               <div className="dashboard-actions">
                 <button className="dashboard-secondary" type="button" onClick={() => void download("pdf")} disabled={exporting}>Download PDF</button>
                 <button className="dashboard-secondary" type="button" onClick={() => void download("html")} disabled={exporting}>Download HTML</button>
-                <button className="dashboard-secondary" type="button" onClick={() => void download("png")} disabled={exporting}>
-                  Download PNG
-                </button>
+                <button className="dashboard-secondary" type="button" onClick={() => void download("png")} disabled={exporting}>Download PNG</button>
               </div>
             </div>
           </details>
+          {canEdit && <button className="dashboard-secondary" type="button" onClick={() => void save()} disabled={saving}
+            aria-label={workspace ? "Update shared dashboard" : "Save to account"}>
+            <Save size={17} aria-hidden="true" /><span>{workspace ? "Update" : "Save"}</span>
+          </button>}
         </div>
       </div>
       {exportStatus && <p role="status">{exportStatus}</p>}
@@ -516,7 +558,6 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
         <button className="dashboard-secondary" type="button" disabled={authBusy}
           onClick={() => authDialog.current?.close()}>Cancel</button>
       </dialog>}
-      {!account && <p className="dashboard-guest-note">Temporary guest dashboard. It expires 24 hours after generation.</p>}
       {workspace && <p>Shared in <Link className="underline" href="/workspaces">{workspace.name}</Link>{!canEdit && " · View only"}</p>}
       {message && <p className="feedback" data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>}
       <div className="live-dashboard" data-dashboard-theme={theme} data-rail-collapsed={collapsed}>
@@ -529,13 +570,17 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
           <nav id={componentId("Links")} aria-label="Dashboard sections" hidden={collapsed}>
             {sections.filter((section) => section === "Overview"
               || (section === "Charts" ? !pages.length || page || renderableCharts.length > 0 : !page))
-              .map((section) => <a key={section} href={`#${componentId(section)}`}>{section}</a>)}
+              .map((section) => {
+                const Icon = sectionIcons[section];
+                return <a key={section} href={`#${componentId(section)}`}><Icon size={16} aria-hidden="true" />{section}</a>;
+              })}
           </nav>
         </aside>
         <article className="live-dashboard-content" ref={exportSurface} inert={exporting}
           data-export-charts={renderableCharts.filter(({ values }) => values.length).length} aria-label="Generated dashboard">
           <header className="live-dashboard-header" id={componentId("Overview")}>
             <div><p>{current.name}</p><h2>{dataset.name.replace(/\.csv$/i, "")}</h2></div>
+            {!account && <p className="dashboard-guest-note" data-export-ignore>Guest dashboard · Expires 24 hours after generation</p>}
           </header>
           {pages.length > 0 && <nav className="dashboard-actions live-dashboard-pages" aria-label="Dashboard pages" data-export-ignore>
             {["", ...pages].map((item) => <button type="button" key={item || "all"} className="dashboard-secondary"
@@ -592,11 +637,11 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
               <p className="live-dashboard-chart-note">{page ? `${page} · Calculated from the filtered records` : "Up to 24 numeric values per chart in the displayed row order."}</p>
               <div className="live-dashboard-chart-grid" key={page} data-chart-layout={layout}>
                 {renderableCharts.map(({ kind, measure: chartMeasure, x, title, description, index, values, labels, xValues, pointRows, sourceRows, width, height, xLabel, yLabel, legend }) => {
-                  const chartTitle = title ?? `${kind === "line" ? "Line" : "Bar"} · ${dataset.columns[chartMeasure]}`;
+                  const chartTitle = title ?? `${kind[0].toUpperCase()}${kind.slice(1)} · ${dataset.columns[chartMeasure]}`;
                   function explore(point: number) {
                     const members = pointRows[point];
                     if (!members?.length) return;
-                    setExploration({ id: crypto.randomUUID(), selection: {
+                    setExploration({ id: clientId(), selection: {
                       label: `${chartTitle} · ${labels[point]}`, rows: members.map((row) => sourceRows[row]), column: x ?? chartMeasure,
                     } });
                   }
@@ -679,54 +724,22 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
           <button type="button" className="dashboard-secondary" disabled={saving || !workspaceTarget}
             onClick={() => void save(workspaceTarget)}>Save shared copy</button>
         </div>}
-        {canEdit && <DashboardLayoutEditor charts={chartSpecs} columns={dataset.columns} pages={pages}
-        kpis={kpiNames}
-        kpiCards={view?.kpiCards ?? []} onChange={editLayout} onDuplicate={() => void duplicateLayout()}
-        onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")} canUndo={undo.length > 0} canRedo={redo.length > 0}
-        onReset={() => {
-          const reset = { charts: initialDraft.view?.charts, pages: initialDraft.view?.pages,
-            kpiCards: initialDraft.view?.kpiCards, layout: initialDraft.view?.layout ?? "grid" };
-          const baseCharts = reset.charts ?? [];
-          const chartFilters = Object.fromEntries(baseCharts.flatMap((item, index) => {
-            const match = chartSpecs.findIndex((chart) => JSON.stringify(chart) === JSON.stringify(item));
-            const rules = filters.charts[String(match)];
-            return rules?.length ? [[String(index), rules]] : [];
-          }));
-          if (applyLayout({ ...reset, chartFilters })) {
-            setUndo([...undo.slice(-29), snapshot()]);
-            setRedo([]);
-          }
-        }} />}
-        {canEdit && <DashboardAi columns={dataset.columns} numeric={numeric}
-        charts={assistantCharts} onApply={(charts) => {
-          const editable = chartSpecs.filter(assistantCompatible).slice(0, 6);
-          const preserved = chartSpecs.filter((chart) => !editable.includes(chart));
-          if (preserved.length + charts.length > 12) {
-            setMessage({ tone: "error", text: "The dashboard can hold up to 12 charts." });
-            return;
-          }
-          const chartFilters = Object.fromEntries(preserved.flatMap((chart, index) => {
-            const rules = filters.charts[String(chartSpecs.indexOf(chart))];
-            return rules?.length ? [[String(index), rules]] : [];
-          }));
-          updateView({ charts: [...preserved, ...charts], filters: { ...filters, charts: chartFilters } });
-          setUndo([]);
-          setRedo([]);
-        }} />}
         {canEdit && <MetricEditor original={original} dataset={dataset} settings={metrics} onChange={updateMetrics} />}
-        {canEdit && <DashboardChat context={{ columns: dataset.columns, numeric, charts: chartSpecs, kpis: kpiNames, pages, layout }}
-        revision={JSON.stringify([dataset.columns, chartSpecs, kpiNames, pages, layout, view?.kpiCards, filters])}
-        history={draft.chatHistory ?? []} onHistory={(chatHistory) => update({ ...latestDraft.current, chatHistory })}
-        onApply={applyChat} onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")}
-        canUndo={undo.length > 0} canRedo={redo.length > 0} />}
-        <BusinessAssistant sources={[{ dataset, rows: dashboardRows, facts: [
-        { label: "Dashboard totals", detail: `Filtered rows: ${dashboardRows.length}. Total for ${dataset.columns[measure]}: ${summary.total}. Average: ${summary.average}.` },
-        ...metrics.kpis.map((metric, index) => ({ label: metric.name, detail: `Formula: ${metric.formula}. Result: ${metricValues[index] ?? "unavailable"}.${metric.period ? ` Calendar ${metric.period} ${metric.comparison}.` : ""}` })),
-        ...renderableCharts.map((chart) => ({ label: chart.title ?? `${chart.kind} chart`, detail: `Chart type: ${chart.kind}. Measure: ${dataset.columns[chart.measure]}.${chart.x != null ? ` X field: ${dataset.columns[chart.x]}.` : ""} Displayed points: ${chart.values.length}.${chart.aggregation ? ` Aggregation: ${chart.aggregation}.` : ""}` })),
-      ] }]} />
-        <AdvancedAnalytics dataset={dataset} rows={dashboardRows} numeric={numeric} measure={measure} filter={filter}
-        history={draft.analysisHistory ?? []} onSave={canEdit ? (analysisHistory) => update({ ...draft, analysisHistory }) : undefined} />
       </section>
+      <DashboardInspector panel="chat" title="Dashboard chatbot" label="Chat" icon={<MessageCircle size={19} aria-hidden="true" />}>
+        <DashboardChatModes
+          questions={<BusinessAssistant sources={[{ dataset, rows: dashboardRows }]} dashboardNumeric={chatNumeric} />}
+          edits={canEdit ? <DashboardChat context={{ columns: dataset.columns, numeric, charts: chartSpecs, kpis: kpiNames, pages, layout }}
+            revision={JSON.stringify([dataset.columns, chartSpecs, kpiNames, pages, layout, view?.kpiCards, filters])}
+            history={draft.chatHistory ?? []} onHistory={(chatHistory) => update({ ...latestDraft.current, chatHistory })}
+            onApply={applyChat} onUndo={() => moveHistory("undo")} onRedo={() => moveHistory("redo")}
+            canUndo={undo.length > 0} canRedo={redo.length > 0} /> : undefined}
+          charts={canEdit ? <DashboardAi columns={dataset.columns} numeric={chatNumeric}
+            charts={editableAssistantCharts.map(({ kind, measure }) => ({ kind, measure }))}
+            onApply={applyAssistantCharts} /> : undefined}
+          analytics={<AdvancedAnalytics dataset={dataset} rows={dashboardRows} numeric={numeric} measure={measure} filter={filter}
+            history={draft.analysisHistory ?? []} onSave={canEdit ? (analysisHistory) => update({ ...latestDraft.current, analysisHistory }) : undefined} />} />
+      </DashboardInspector>
     </div>
   );
 }

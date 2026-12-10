@@ -20,7 +20,11 @@ test("exports selected pages as an image and submits every page for PDF", async 
   await page.getByRole("button", { name: "Generate from preview" }).click();
   const pages = page.getByRole("navigation", { name: "Dashboard pages" });
   await pages.getByRole("button", { name: "Trends" }).click();
-  await page.getByText("Export dashboard", { exact: true }).click();
+  const dashboard = page.getByRole("article", { name: "Generated dashboard" });
+  const topBefore = await dashboard.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+  await page.locator('summary[aria-label="Export dashboard"]').click();
+  expect(await dashboard.evaluate((element) => element.getBoundingClientRect().top + window.scrollY)).toBeCloseTo(topBefore);
+  expect(await page.locator("html").evaluate((html) => html.scrollWidth)).toBe(await page.locator("html").evaluate((html) => html.clientWidth));
   await page.getByLabel("Export page scope").selectOption("selected");
   const scope = page.getByRole("group", { name: "Export pages" });
   await scope.getByRole("checkbox", { name: "Overview" }).check();

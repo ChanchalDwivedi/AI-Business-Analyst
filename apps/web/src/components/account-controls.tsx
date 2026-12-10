@@ -80,6 +80,7 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
       if (token) {
         setResetToken(token);
         setResetDialogOpen(true);
+        if (!resetDialogRef.current?.open) resetDialogRef.current?.showModal();
       }
     }
     queueMicrotask(captureResetToken);
@@ -89,13 +90,6 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
       window.removeEventListener("hashchange", captureResetToken);
     };
   }, [onAuthenticated]);
-
-  useEffect(() => {
-    const dialog = resetDialogRef.current;
-    if (!dialog) return;
-    if (resetDialogOpen && !dialog.open) dialog.showModal();
-    else if (!resetDialogOpen && dialog.open) dialog.close();
-  }, [resetDialogOpen]);
 
   async function perform(action: () => Promise<void>) {
     setPending(true);
@@ -270,13 +264,14 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
         setResetDialogError("");
         setRecoveryEmail(email);
         setResetDialogOpen(true);
+      if (!resetDialogRef.current?.open) resetDialogRef.current?.showModal();
       }}>{t("forgotPassword")}</a>}
     </>}
     {pending && <p className="sr-only" role="status">{t("workingAccount")}</p>}
     {notice && <p role="status" className="feedback">{notice}</p>}
     {error && <p role="alert" className="feedback" data-tone="error">{error}</p>}
     <dialog id="forgot-password" ref={resetDialogRef} className="app-dialog reset-dialog" aria-labelledby={resetDialogHeadingId}
-      onCancel={() => { setResetDialogOpen(false); setResetToken(null); setError(""); setResetDialogError(""); }}
+      onCancel={(event) => { event.preventDefault(); closeResetDialog(); }}
       onClose={() => setResetDialogOpen(false)}>
       <div className="reset-dialog-heading">
         <h2 id={resetDialogHeadingId}>{resetToken ? t("resetPassword") : t("forgotPassword")}</h2>

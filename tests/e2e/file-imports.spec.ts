@@ -1,5 +1,29 @@
 import { expect, test } from "@playwright/test";
 
+test("shows the dashboard action before upload and recovers from an invalid file", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined });
+  });
+  await page.route("**/api/v1/account", (route) => route.fulfill({ json: { account: null } }));
+  await page.goto("/data-upload");
+  const generate = page.getByRole("button", { name: "Generate dashboard" });
+  const filePicker = page.getByLabel("Select files");
+  await expect(generate).toBeVisible();
+  await expect(generate).toBeDisabled();
+  await filePicker.setInputFiles({
+    name: "Empty.csv", mimeType: "text/csv", buffer: Buffer.from(""),
+  });
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Choose a nonempty file");
+  await expect(generate).toBeDisabled();
+  await filePicker.setInputFiles({
+    name: "Revenue.csv", mimeType: "text/csv", buffer: Buffer.from("Region,Revenue\nEast,10\nWest,20"),
+  });
+  await expect(generate).toHaveAccessibleDescription("Revenue.csv · 2 rows");
+  await expect(generate).toBeInViewport();
+  await generate.click();
+  await expect(page.getByRole("heading", { name: "Revenue", exact: true })).toBeVisible();
+});
+
 test("stages multiple files and previews delimited data with per-file errors", async ({ page }) => {
   await page.route("**/api/v1/account", (route) => route.fulfill({ json: { account: null } }));
   await page.goto("/data-upload");
