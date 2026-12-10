@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://ai-business-analyst-tc1z.onrender.com/api/:path*"
+    }
+  ]
+}
