@@ -64,7 +64,10 @@ export function DashboardLayoutEditor({
   }
 
   function editPage(name: string, index?: number) {
-    if (index !== undefined && name === pages[index]) return;
+    if (index !== undefined && name === pages[index]) {
+      setError("");
+      return;
+    }
     if (!name || name.toLowerCase() === "overview" || pages.some((page) => page.toLowerCase() === name.toLowerCase())) {
       setError("Use a unique page name. Overview is reserved.");
       return;
@@ -105,7 +108,7 @@ export function DashboardLayoutEditor({
           onChange={(event) => setNewPage(event.target.value)} /></Field>
         <button type="submit" className="dashboard-secondary" disabled={!newPage.trim() || pages.length >= 12}>Add page</button>
       </form>
-      {pages.map((page, index) => <div key={index} className="dashboard-actions">
+      {pages.map((page, index) => <div key={page} className="dashboard-actions">
         <TextSetting name={`Page ${index + 1} name`} value={page} limit={80} onCommit={(name) => editPage(name, index)} />
         <button className="dashboard-secondary" type="button" disabled={!index} onClick={() => apply({ pages: move(pages, index, index - 1) })}>Move page {index + 1} up</button>
         <button className="dashboard-secondary" type="button" disabled={index >= pages.length - 1} onClick={() => apply({ pages: move(pages, index, index + 1) })}>Move page {index + 1} down</button>

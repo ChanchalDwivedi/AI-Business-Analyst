@@ -9,7 +9,7 @@ import { sessionKey, useAccount } from "@/lib/account";
 import { dashboardThemes, rememberWorkspaceDashboard } from "@/lib/dashboards";
 import { useLocale } from "@/lib/locale";
 import {
-  changeWorkspaceMember, createWorkspace, deleteWorkspaceDashboard, renameWorkspace, roleLabels,
+  changeWorkspaceMember, createWorkspace, deleteWorkspaceDashboard, renameWorkspace,
   useWorkspaceDashboards, useWorkspaceMembers, useWorkspaces, workspaceKey,
 } from "@/lib/workspaces";
 
@@ -91,7 +91,7 @@ function WorkspaceDetails({ workspace, email }: {workspace: Workspace; email: st
   return <div className="workspace-details">
     <section className="workspace-card">
       <div className="workspace-card-heading"><h2>{name}</h2><span className="workspace-role">{t(`role${role[0].toUpperCase()}${role.slice(1)}` as "roleAdmin" | "roleEditor" | "roleViewer")}</span></div>
-      {canAdmin && <form className="workspace-inline-form" onSubmit={(event) => {
+      {canAdmin && <form key={name} className="workspace-inline-form" onSubmit={(event) => {
         event.preventDefault();
         const nextName = formText(event, "name");
         if (nextName) change.mutate(() => renameWorkspace(id, nextName));
@@ -113,7 +113,7 @@ function WorkspaceDetails({ workspace, email }: {workspace: Workspace; email: st
         const form = event.currentTarget;
         change.mutate(() => changeWorkspaceMember(id, target, newRole), { onSuccess: () => form.reset() });
       }}>
-        <label className="form-label">{t("memberEmail")}<input className="form-control" type="email" name="email" maxLength={254} required /></label>
+        <label className="form-label">{t("memberEmail")}<input className="form-control" type="email" name="email" autoComplete="email" maxLength={254} required /></label>
         <div className="workspace-role-field">
           <label className="form-label" htmlFor="new-workspace-role">{t("memberRole")}</label>
           <select id="new-workspace-role" className="form-control" name="role" defaultValue="viewer">

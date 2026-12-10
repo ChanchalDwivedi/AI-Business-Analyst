@@ -392,6 +392,7 @@
   height: calc(100dvh - 2rem);
   max-width: none;
   max-height: none;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 1.1rem;
   background: var(--card);
@@ -463,6 +464,7 @@
     inset: 0;
     width: 100%;
     height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     border-radius: 0;
   }
   .dashboard-toolbar-links, .dashboard-toolbar-actions { width: 100%; align-items: stretch; }

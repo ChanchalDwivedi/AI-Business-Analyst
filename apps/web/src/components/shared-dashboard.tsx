@@ -28,11 +28,11 @@ export function SharedDashboard({ token }: { token: string }) {
     finally { setBusy(false); }
   }
   if (!result) return (
-    <form onSubmit={open} className="content-panel shared-dashboard-access">
+    <form onSubmit={open} className="content-panel shared-dashboard-access" aria-busy={busy}>
       <p>This link may require an account or password.</p>
       <label className="form-label">Share password
         <input className="form-control" name="share-password" autoComplete="off" type="password"
-          value={password} onChange={(event) => setPassword(event.target.value)} />
+          disabled={busy} value={password} onChange={(event) => setPassword(event.target.value)} />
       </label>
       {feedback && <p className="feedback" data-tone="error" role="alert">{feedback.text}</p>}
       <button type="submit" className="primary-action" disabled={busy}>
@@ -65,7 +65,7 @@ export function SharedDashboard({ token }: { token: string }) {
   }
 
   return (
-    <section className="live-dashboard shared-dashboard" data-dashboard-theme={current.theme}>
+    <section className="live-dashboard shared-dashboard" data-dashboard-theme={current.theme} aria-busy={busy}>
       <div className="live-dashboard-content">
         <header className="live-dashboard-header">
           <div>
@@ -86,7 +86,7 @@ export function SharedDashboard({ token }: { token: string }) {
               <tbody>{dataset.rows.slice(0, 100).map((row, index) => (
                 <tr key={index}>{row.map((cell, cellIndex) => (
                   <td key={cellIndex}>{editable ? (
-                    <input aria-label={`${dataset.columns[cellIndex]} row ${index + 1}`} className="form-control"
+                    <input aria-label={`${dataset.columns[cellIndex]} row ${index + 1}`} className="form-control" disabled={busy}
                       value={cell} onChange={(event) => editCell(index, cellIndex, event.target.value)} />
                   ) : cell}</td>
                 ))}</tr>

@@ -53,11 +53,13 @@ function AssistantConversation({ sources, getSources, dashboardNumeric }: Assist
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [listening, setListening] = useState(false);
+  const [speakingTurn, setSpeakingTurn] = useState<Turn | null>(null);
   const ready = useBrowserReady();
   const browser = ready && !dashboardNumeric ? window as VoiceBrowser : undefined;
   const voice = { listen: Boolean(browser?.SpeechRecognition || browser?.webkitSpeechRecognition),
     speak: Boolean(browser?.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") };
   const recognition = useRef<Recognition | null>(null);
+  const speech = useRef<SpeechSynthesisUtterance | null>(null);
   useEffect(() => {
     return () => {
       if (recognition.current) {
@@ -66,9 +68,43 @@ function AssistantConversation({ sources, getSources, dashboardNumeric }: Assist
         recognition.current.onresult = null;
         recognition.current.abort();
       }
+      if (speech.current) {
+        speech.current.onend = null;
+        speech.current.onerror = null;
+        speech.current = null;
+      }
       window.speechSynthesis?.cancel();
     };
   }, []);
+
+  function stopSpeech() {
+    if (speech.current) {
+      speech.current.onend = null;
+      speech.current.onerror = null;
+      speech.current = null;
+    }
+    window.speechSynthesis?.cancel();
+    setSpeakingTurn(null);
+  }
+
+  function speakAnswer(turn: Turn) {
+    stopSpeech();
+    const utterance = new SpeechSynthesisUtterance(turn.answer);
+    utterance.onend = () => {
+      if (speech.current !== utterance) return;
+      speech.current = null;
+      setSpeakingTurn(null);
+    };
+    utterance.onerror = () => {
+      if (speech.current !== utterance) return;
+      speech.current = null;
+      setSpeakingTurn(null);
+      setError("Speech could not be played. Try again or read the answer on screen.");
+    };
+    speech.current = utterance;
+    setSpeakingTurn(turn);
+    window.speechSynthesis.speak(utterance);
+  }
 
   async function ask(event: FormEvent) {
     event.preventDefault();
@@ -143,12 +179,10 @@ function AssistantConversation({ sources, getSources, dashboardNumeric }: Assist
         {turn.citations.length > 0 && <details><summary>Evidence ({turn.citations.length})</summary>
           <ul>{turn.citations.map(({ id, label, detail }) => <li key={id}><strong>[{id}] {label}</strong> {detail}</li>)}</ul>
         </details>}
-        {voice.speak && <button className="dashboard-secondary" type="button" onClick={() => {
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(new SpeechSynthesisUtterance(turn.answer));
-        }}>Read answer aloud</button>}
+        {voice.speak && <button className="dashboard-secondary" type="button" aria-pressed={speakingTurn === turn}
+          onClick={() => speakAnswer(turn)}>{speakingTurn === turn ? "Reading answer…" : "Read answer aloud"}</button>}
       </li>)}</ol>}
-      <form className={styles.editor} aria-label="Ask about your data" onSubmit={(event) => void ask(event)}>
+      <form className={styles.editor} aria-label="Ask about your data" aria-busy={pending} onSubmit={(event) => void ask(event)}>
         <label className="form-label">Business question<textarea className="form-control" maxLength={1000} rows={2}
           placeholder={dashboardNumeric ? "What’s the total revenue?" : undefined}
           value={question} onChange={(event) => setQuestion(event.target.value)} /></label>
@@ -157,7 +191,7 @@ function AssistantConversation({ sources, getSources, dashboardNumeric }: Assist
             {pending ? "Analyzing evidence…" : "Ask business assistant"}</button>
           {voice.listen && <button type="button" className="dashboard-secondary" disabled={pending} onClick={listen}>
             {listening ? "Stop listening" : "Use microphone"}</button>}
-          {voice.speak && <button type="button" className="dashboard-secondary" onClick={() => window.speechSynthesis.cancel()}>Stop speech</button>}
+          {speakingTurn && <button type="button" className="dashboard-secondary" onClick={stopSpeech}>Stop speech</button>}
         </div>
         {!dashboardNumeric && !voice.listen && <p>Type your question to use the assistant in this browser.</p>}
       </form>

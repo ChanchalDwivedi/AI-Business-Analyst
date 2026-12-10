@@ -20,6 +20,8 @@ type ChartProps = {
   xLabel?: string | null;
   yLabel?: string | null;
   legend?: boolean | null;
+  chartTitle?: string;
+  accessibleDescription?: string;
   onPoint?: (index: number) => void;
 };
 
@@ -120,7 +122,9 @@ function chartOptions({ type, labels, values, xValues, colors, ink, rule, xLabel
       showSymbol: true, areaStyle: type === "area" ? { opacity: 0.24 } : undefined }] };
 }
 
-export function DashboardChart({ type, labels, values, xValues, colors, ink, rule, onPoint, xLabel, yLabel, legend }: ChartProps) {
+export function DashboardChart({
+  type, labels, values, xValues, colors, ink, rule, onPoint, xLabel, yLabel, legend, chartTitle, accessibleDescription,
+}: ChartProps) {
   const element = useRef<HTMLDivElement>(null);
   const pointHandler = useRef(onPoint);
   const [attempt, setAttempt] = useState(0);
@@ -168,11 +172,12 @@ export function DashboardChart({ type, labels, values, xValues, colors, ink, rul
   const current = status?.type === type && status.attempt === attempt ? status : undefined;
   return <>
     <div ref={element} className="dashboard-chart" role="img"
-      aria-label={type === "map" ? "Geographic coordinate map" : `${type} chart`} />
+      aria-label={accessibleDescription ?? (chartTitle ? `${chartTitle}, ${type} chart` : type === "map" ? "Geographic coordinate map" : `${type} chart`)} />
     {!current && <p role="status">{type === "map" ? "Loading geographic map…" : "Loading chart…"}</p>}
     {current?.ready === false && <>
       <p role="alert">{type === "map" ? "The geographic map could not be displayed." : "The chart could not be displayed."}</p>
-      <button type="button" className="dashboard-secondary" onClick={() => setAttempt((previous) => previous + 1)}>Retry chart</button>
+      <button type="button" className="dashboard-secondary" aria-label={`Retry ${chartTitle?.trim() || type} chart`}
+        onClick={() => setAttempt((previous) => previous + 1)}>Retry chart</button>
     </>}
   </>;
 }

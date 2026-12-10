@@ -57,7 +57,6 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
   const queryClient = useQueryClient();
   const [register, setRegister] = useState(false);
   const [resetToken, setResetToken] = useState<string | null>(null);
-  const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [resetLinkSent, setResetLinkSent] = useState(false);
   const [resetDialogError, setResetDialogError] = useState("");
   const [email, setEmail] = useState("");
@@ -79,7 +78,6 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
       if (token) {
         setResetToken(token);
-        setResetDialogOpen(true);
         if (!resetDialogRef.current?.open) resetDialogRef.current?.showModal();
       }
     }
@@ -198,7 +196,6 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
       });
       await clearSession({ account: null }, true);
       setResetToken(null);
-      setResetDialogOpen(false);
       setNotice("Password reset. Sign in with your new password.");
     });
   }
@@ -217,7 +214,6 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
 
   function closeResetDialog() {
     resetDialogRef.current?.close();
-    setResetDialogOpen(false);
     setResetToken(null);
     setResetLinkSent(false);
     setResetDialogError("");
@@ -251,7 +247,7 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
         <label className="form-label">{t("email")}<input className="form-control" name="email" type="email" autoComplete="email" required maxLength={254} disabled={pending}
           value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <PasswordField name="password" label={t("password")} autoComplete={register ? "new-password" : "current-password"}
-          minLength={12} maxLength={128} required disabled={pending} />
+          minLength={register ? 12 : undefined} maxLength={128} required disabled={pending} />
         <div className="dashboard-actions">
           <button type="submit" className="primary-action" disabled={pending}>{register ? t("createAccount") : t("signIn")}</button>
           <button type="button" className="dashboard-secondary" disabled={pending}
@@ -263,7 +259,6 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
         setResetLinkSent(false);
         setResetDialogError("");
         setRecoveryEmail(email);
-        setResetDialogOpen(true);
       if (!resetDialogRef.current?.open) resetDialogRef.current?.showModal();
       }}>{t("forgotPassword")}</a>}
     </>}
@@ -271,8 +266,7 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
     {notice && <p role="status" className="feedback">{notice}</p>}
     {error && <p role="alert" className="feedback" data-tone="error">{error}</p>}
     <dialog id="forgot-password" ref={resetDialogRef} className="app-dialog reset-dialog" aria-labelledby={resetDialogHeadingId}
-      onCancel={(event) => { event.preventDefault(); closeResetDialog(); }}
-      onClose={() => setResetDialogOpen(false)}>
+      onCancel={(event) => { event.preventDefault(); closeResetDialog(); }}>
       <div className="reset-dialog-heading">
         <h2 id={resetDialogHeadingId}>{resetToken ? t("resetPassword") : t("forgotPassword")}</h2>
         <button type="button" className="reset-dialog-close" aria-label={t("close")} onClick={closeResetDialog}>

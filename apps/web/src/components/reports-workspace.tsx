@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
 import { createReport, createSchedule, deleteSchedule, loadReports, loadSchedules, previewReport, reportRequestSchema, type ReportRequest } from "@/lib/reports";
 import { listDatasets, openDataset } from "@/lib/imports";
 import { buildBusinessEvidence } from "@/lib/business-evidence";
 import { useLocale } from "@/lib/locale";
+import { useAccount } from "@/lib/account";
+import { ActionLink } from "./ui/action-link";
 
 const types = ["executive", "performance", "kpi", "trend", "anomaly", "forecast", "custom"] as const;
 type Document = Awaited<ReturnType<typeof previewReport>>;
-type History = Awaited<ReturnType<typeof loadReports>>["reports"];
-type Schedules = Awaited<ReturnType<typeof loadSchedules>>["schedules"];
 type EvidenceItem = ReportRequest["evidence"][number];
 
 function escapeHtml(value: string) {
@@ -87,11 +89,45 @@ function artifactsHtml(document: Document) {
 }
 
 export function ReportsWorkspace() {
+  const account = useAccount();
+  return <ReportsWorkspaceForm
+    key={account.data?.account?.email ?? "signed-out"}
+    accountEmail={account.data?.account?.email}
+    accountPending={account.isPending}
+    accountError={account.isError ? account.error : undefined}
+  />;
+}
+
+function ReportsWorkspaceForm({ accountEmail, accountPending, accountError }: {
+  accountEmail?: string;
+  accountPending: boolean;
+  accountError?: Error;
+}) {
   const { t, locale } = useLocale();
+  const datasetsQuery = useQuery({
+    queryKey: ["account", "datasets", accountEmail],
+    queryFn: ({ signal }) => listDatasets(signal),
+    enabled: Boolean(accountEmail),
+    retry: false,
+  });
+  const historyQuery = useQuery({
+    queryKey: ["account", "reports", accountEmail],
+    queryFn: () => loadReports(),
+    enabled: Boolean(accountEmail),
+    retry: false,
+  });
+  const schedulesQuery = useQuery({
+    queryKey: ["account", "report-schedules", accountEmail],
+    queryFn: () => loadSchedules(),
+    enabled: Boolean(accountEmail),
+    retry: false,
+  });
+  const history = historyQuery.data?.reports ?? [];
+  const schedules = schedulesQuery.data?.schedules ?? [];
+  const datasets = datasetsQuery.data ?? [];
   const [type, setType] = useState<(typeof types)[number]>("executive");
   const [title, setTitle] = useState("");
   const [rawEvidence, setRawEvidence] = useState("");
-  const [datasets, setDatasets] = useState<Awaited<ReturnType<typeof listDatasets>>>([]);
   const [datasetId, setDatasetId] = useState("");
   const [loadingDatasets, setLoadingDatasets] = useState(false);
   const [rawLimits, setRawLimits] = useState("Forecasts depend on the selected history window.");
@@ -106,23 +142,20 @@ export function ReportsWorkspace() {
   useEffect(() => {
     if (document) previewHeading.current?.focus();
   }, [document]);
-  const [history, setHistory] = useState<History>([]);
-  const [schedules, setSchedules] = useState<Schedules>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
-    try {
-      const [reports, schedulesResult] = await Promise.all([loadReports(), loadSchedules()]);
-      setHistory(reports.reports); setSchedules(schedulesResult.schedules);
-    } catch (reason) { if (reason instanceof Error && !reason.message.includes("401")) setError(reason.message); }
+    await Promise.all([historyQuery.refetch(), schedulesQuery.refetch()]);
   }
-  useEffect(() => { Promise.resolve().then(() => refresh()); }, []);
 
   async function loadEvidenceFromDataset(id: string) {
     setDatasetId(id);
-    if (!id) { setRawEvidence(""); return; }
+    setError("");
+    setStatus("");
+    setRawEvidence("");
+    if (!id) return;
     setLoadingDatasets(true);
     setError("");
     try {
@@ -133,11 +166,6 @@ export function ReportsWorkspace() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The saved dataset could not be read.");
     } finally { setLoadingDatasets(false); }
-  }
-
-  async function refreshDatasets() {
-    try { setDatasets(await listDatasets()); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "Could not load saved datasets."); }
   }
 
   function request(): ReportRequest {
@@ -157,16 +185,33 @@ export function ReportsWorkspace() {
   }
 
   async function run(action: "preview" | "save") {
+    if (!accountEmail) {
+      setError(t("noReportHistory"));
+      return;
+    }
+    if (!datasetId || !rawEvidence) {
+      setError(t("reportEvidenceHelp"));
+      return;
+    }
     setBusy(true); setError(""); setStatus("");
     try {
       const input = request();
       if (action === "preview") { setDocument(await previewReport(input)); setStatus("Report preview generated."); }
       else {
+        const addressList = recipients.split(",").map((email) => email.trim()).filter(Boolean);
+        if (scheduleEnabled && (!addressList.length || addressList.some((email) => !z.string().email().safeParse(email).success))) {
+          throw new Error("Enter one or more valid email addresses, separated by commas.");
+        }
         const result = await createReport(input); setDocument(result.report); setStatus(`Report ${result.status}.`); await refresh();
         if (scheduleEnabled) {
-          const addressList = recipients.split(",").map((email) => email.trim()).filter(Boolean);
-          await createSchedule({ ...input, recipients: addressList, frequency });
-          setStatus(`Report saved and scheduled ${frequency}. Delivery runs through configured SMTP.`); await refresh();
+          try {
+            await createSchedule({ ...input, recipients: addressList, frequency });
+            setStatus(`Report saved and scheduled ${frequency}. Delivery runs through configured SMTP.`);
+            await refresh();
+          } catch (reason) {
+            setStatus("Report saved, but the email schedule could not be created.");
+            setError(reason instanceof Error ? reason.message : t("errorGeneric"));
+          }
         }
       }
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Report generation failed."); }
@@ -178,7 +223,9 @@ export function ReportsWorkspace() {
     const printable = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(document.title)}</title><style>body{font:16px/1.5 system-ui;max-width:850px;margin:40px auto;padding:0 20px}section{margin:28px 0}svg{width:100%;max-height:300px}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #ddd;padding:.45rem;text-align:left}</style></head><body><h1>${escapeHtml(document.title)}</h1>${document.sections.map((section) => `<section><h2>${escapeHtml(section.title)}</h2>${section.body ? `<p>${escapeHtml(section.body)}</p>` : ""}${section.items.length ? `<ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : ""}</section>`).join("")}${artifactsHtml(document)}<p>Generated ${escapeHtml(document.createdAt)}</p></body></html>`;
     if (format === "html") {
       const link = URL.createObjectURL(new Blob([printable], { type: "text/html" })); const anchor = window.document.createElement("a");
-      anchor.href = link; anchor.download = "analytical-report.html"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(link), 1000);
+      anchor.href = link; anchor.download = "analytical-report.html";
+      window.document.body.append(anchor); anchor.click(); anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link), 1000);
     } else {
       const popup = window.open("", "_blank");
       if (!popup) { setError("Allow the report preview window to print to PDF."); return; }
@@ -188,10 +235,21 @@ export function ReportsWorkspace() {
   }
 
   async function exportSaved(id: string, format: "pdf" | "html") {
-    const response = await fetch(`/api/v1/reports/${encodeURIComponent(id)}/export/${format}`, { credentials: "same-origin" });
-    if (!response.ok) { setError("Could not download the report. Sign in and try again."); return; }
-    const blob = await response.blob(); const link = URL.createObjectURL(blob); const anchor = window.document.createElement("a");
-    anchor.href = link; anchor.download = `report-${id}.${format}`; anchor.click(); URL.revokeObjectURL(link);
+    try {
+      const response = await fetch(`/api/v1/reports/${encodeURIComponent(id)}/export/${format}`, { credentials: "same-origin" });
+      if (!response.ok) throw new Error("Could not download the report. Sign in and try again.");
+      const blob = await response.blob();
+      const link = URL.createObjectURL(blob);
+      const anchor = window.document.createElement("a");
+      anchor.href = link;
+      anchor.download = `report-${id}.${format}`;
+      window.document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link), 1000);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not download the report. Sign in and try again.");
+    }
   }
 
   const date = (value: string) => new Date(value).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
@@ -201,14 +259,22 @@ export function ReportsWorkspace() {
         <h2 id="create-report-heading">{t("createReport")}</h2>
         <p>{t("reportEvidenceHelp")}</p>
       </header>
+      {accountPending && <p role="status">{t("checkingSession")}</p>}
+      {accountError && <p className="feedback" data-tone="error" role="alert">{accountError.message}</p>}
+      {!accountEmail && !accountPending && !accountError && <div className="report-account-prompt">
+        <p>{t("noReportHistory")}</p>
+        <ActionLink href="/settings">{t("goSettings")}</ActionLink>
+      </div>}
       <label className="form-label">{t("dataset")}
-        <select className="form-control" value={datasetId} disabled={loadingDatasets}
-          onFocus={() => { if (!datasets.length) void refreshDatasets(); }}
+        <select className="form-control" value={datasetId} disabled={loadingDatasets || datasetsQuery.isPending || !accountEmail}
           onChange={(event) => void loadEvidenceFromDataset(event.target.value)}>
           <option value="">{t("chooseSavedDataset")}</option>
           {datasets.map(({ id, name, row_count }) => <option value={id} key={id}>{name} · {row_count} rows</option>)}
         </select>
       </label>
+      {datasetsQuery.isPending && accountEmail && <p role="status">{t("loadingDatasets")}</p>}
+      {datasetsQuery.error && <p className="feedback" data-tone="error" role="alert">{datasetsQuery.error.message}</p>}
+      {datasetsQuery.data?.length === 0 && <p>{t("noSavedDatasets")} <ActionLink href="/data-upload">{t("dataUploadTitle")}</ActionLink></p>}
       {loadingDatasets && <p role="status">{t("calculatingFindings")}</p>}
       <div className="report-fields">
         <label className="form-label">{t("reportType")}
@@ -248,7 +314,8 @@ export function ReportsWorkspace() {
       </label>
       {scheduleEnabled && <div className="report-fields">
         <label className="form-label">{t("recipients")}
-          <input className="form-control" value={recipients} inputMode="email" onChange={(event) => setRecipients(event.target.value)} placeholder="analyst@example.com" />
+          <input className="form-control" type="email" multiple name="recipients" autoComplete="email" required
+            value={recipients} onChange={(event) => setRecipients(event.target.value)} placeholder="analyst@example.com" />
         </label>
         <label className="form-label">{t("frequency")}
           <select className="form-control" value={frequency} onChange={(event) => setFrequency(event.target.value as typeof frequency)}>
@@ -261,8 +328,8 @@ export function ReportsWorkspace() {
       {error && <p className="feedback" data-tone="error" role="alert">{error}</p>}
       {status && <p className="feedback" data-tone="success" role="status">{status}</p>}
       <div className="dashboard-actions">
-        <button type="button" className="dashboard-secondary" disabled={busy || loadingDatasets} onClick={() => void run("preview")}>{t("previewReport")}</button>
-        <button type="button" className="primary-action" disabled={busy || loadingDatasets} onClick={() => void run("save")}>{busy ? t("generating") : t("generateSave")}</button>
+        <button type="button" className="dashboard-secondary" disabled={busy || loadingDatasets || !accountEmail || !datasetId || !rawEvidence} onClick={() => void run("preview")}>{t("previewReport")}</button>
+        <button type="button" className="primary-action" disabled={busy || loadingDatasets || !accountEmail || !datasetId || !rawEvidence} onClick={() => void run("save")}>{busy ? t("generating") : t("generateSave")}</button>
       </div>
     </section>
 
@@ -304,9 +371,10 @@ export function ReportsWorkspace() {
     </section>}
 
     <div className="report-library">
-      <section className="report-panel" aria-labelledby="report-history-heading">
+      <section className="report-panel" aria-labelledby="report-history-heading" aria-busy={Boolean(accountEmail && historyQuery.isPending)}>
         <h2 id="report-history-heading">{t("reportHistory")}</h2>
-        {history.length ? history.map((item) => <article className="report-row report-entry" key={item.id}>
+        {historyQuery.error && <p role="alert">{historyQuery.error.message}</p>}
+        {accountEmail && historyQuery.isPending ? <p role="status">{t("loadingReportHistory")}</p> : history.length ? history.map((item) => <article className="report-row report-entry" key={item.id}>
           <div>
             <h3>{item.title}</h3>
             <p>{t(item.reportType)} · {item.status} · {date(item.createdAt)}</p>
@@ -322,9 +390,10 @@ export function ReportsWorkspace() {
           </div>}
         </article>) : <p>{t("noReportHistory")}</p>}
       </section>
-      <section className="report-panel" aria-labelledby="report-schedules-heading">
+      <section className="report-panel" aria-labelledby="report-schedules-heading" aria-busy={Boolean(accountEmail && schedulesQuery.isPending)}>
         <h2 id="report-schedules-heading">{t("scheduledDelivery")}</h2>
-        {schedules.length ? schedules.map((item) => <article className="report-row report-entry" key={item.id}>
+        {schedulesQuery.error && <p role="alert">{schedulesQuery.error.message}</p>}
+        {accountEmail && schedulesQuery.isPending ? <p role="status">{t("loadingScheduledReports")}</p> : schedules.length ? schedules.map((item) => <article className="report-row report-entry" key={item.id}>
           <div>
             <h3>{item.title}</h3>
             <p>{t(item.frequency)} · {t("nextRun")} {date(item.nextRunAt)} · {item.lastStatus ?? t("notSentYet")}</p>

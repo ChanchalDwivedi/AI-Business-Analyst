@@ -653,6 +653,8 @@ function ActiveDashboard({ initialDraft, workspace, onExpire }: {
                     {values.length ? <>
                       <div className="dashboard-chart-size" data-chart-image aria-label={`${chartTitle} chart`} style={height ? { height } : undefined}>
                         <Chart type={kind} values={values} labels={labels} xValues={xValues} colors={current.colors} ink={paletteInk} rule={paletteRule}
+                          chartTitle={chartTitle}
+                          accessibleDescription={`${chartTitle}, ${kind} chart with ${values.length} data points. Select a point below to inspect matching rows.`}
                           xLabel={xLabel ?? undefined} yLabel={yLabel ?? undefined} legend={legend ?? undefined} onPoint={explore} />
                       </div>
                       <div className="dashboard-chart-actions" data-export-ignore>

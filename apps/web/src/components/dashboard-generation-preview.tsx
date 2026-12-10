@@ -53,7 +53,7 @@ export function DashboardGenerationPreview({ dataset, theme, onGenerate, disable
     <summary>Automatic dashboard</summary>
     <div className={styles.detailsBody}>
     <label className="analyst-checkbox"><input type="checkbox" checked={useAi} disabled={Boolean(busy)}
-      onChange={(event) => { setUseAi(event.target.checked); setPlan(undefined); }} /> Ask local AI to choose a theme</label>
+      onChange={(event) => { setUseAi(event.target.checked); setPlan(undefined); setError(""); }} /> Ask local AI to choose a theme</label>
     <div className="dashboard-actions">
       <button type="button" className="dashboard-secondary" disabled={disabled || Boolean(busy)}
         onClick={() => void prepare()}>Preview automatic dashboard</button>
@@ -71,7 +71,8 @@ export function DashboardGenerationPreview({ dataset, theme, onGenerate, disable
       {sample && sampleData && <div className="live-dashboard live-dashboard-content" data-dashboard-theme={result.theme}
         aria-label="Sample chart preview">
         <h4>{sample.title ?? dataset.columns[sample.measure]}</h4>
-        <PreviewChart type={sample.kind} {...sampleData} colors={dashboardThemes[result.theme].colors}
+        <PreviewChart type={sample.kind} chartTitle={sample.title ?? dataset.columns[sample.measure]}
+          {...sampleData} colors={dashboardThemes[result.theme].colors}
           ink={result.theme === "dark" ? "#c8d1ec" : "#414d65"} rule={result.theme === "dark" ? "#334164" : "#b9c4d8"} />
       </div>}
       {[...new Set(result.charts.map(({ page }) => page || "Overview"))].map((page) => <section key={page}>

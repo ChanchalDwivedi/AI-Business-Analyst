@@ -1,0 +1,1473 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@10.9.2
+2 info using node@v22.17.1
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:D:\Hackathon\ai-business-analyst\.npmrc
+5 silly config load:file:C:\Users\dwive\.npmrc
+6 silly config load:file:C:\Users\dwive\AppData\Roaming\npm\etc\npmrc
+7 verbose title npm ci
+8 verbose argv "ci" "--cache" ".codex-audit-cache" "--offline" "--no-audit" "--no-fund" "--script-shell" "C:\\Windows\\System32\\cmd.exe"
+9 verbose logfile logs-max:10 dir:D:\Hackathon\ai-business-analyst\.codex-audit-cache\_logs\2026-12-10T08_43_03_612Z-
+10 verbose logfile D:\Hackathon\ai-business-analyst\.codex-audit-cache\_logs\2026-12-10T08_43_03_612Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+13 silly idealTree buildDeps
+14 silly reify moves {}
+15 http cache @tailwindcss/oxide-wasm32-wasi@https://registry.npmjs.org/@tailwindcss/oxide-wasm32-wasi/-/oxide-wasm32-wasi-4.3.5.tgz 0ms (cache hit)
+16 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-win32-arm64-msvc
+17 silly reify mark deleted [
+17 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-win32-arm64-msvc'
+17 silly reify ]
+18 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-linux-x64-musl
+19 silly reify mark deleted [
+19 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-linux-x64-musl'
+19 silly reify ]
+20 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-linux-x64-gnu
+21 silly reify mark deleted [
+21 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-linux-x64-gnu'
+21 silly reify ]
+22 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-linux-arm64-musl
+23 silly reify mark deleted [
+23 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-linux-arm64-musl'
+23 silly reify ]
+24 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-linux-arm64-gnu
+25 silly reify mark deleted [
+25 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-linux-arm64-gnu'
+25 silly reify ]
+26 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-linux-arm-gnueabihf
+27 silly reify mark deleted [
+27 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-linux-arm-gnueabihf'
+27 silly reify ]
+28 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-freebsd-x64
+29 silly reify mark deleted [
+29 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-freebsd-x64'
+29 silly reify ]
+30 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-darwin-x64
+31 silly reify mark deleted [
+31 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-darwin-x64'
+31 silly reify ]
+32 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-darwin-arm64
+33 silly reify mark deleted [
+33 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-darwin-arm64'
+33 silly reify ]
+34 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\lightningcss-android-arm64
+35 silly reify mark deleted [
+35 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\lightningcss-android-arm64'
+35 silly reify ]
+36 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\fsevents
+37 silly reify mark deleted [ 'D:\\Hackathon\\ai-business-analyst\\node_modules\\fsevents' ]
+38 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-win32-ia32-msvc
+39 silly reify mark deleted [
+39 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-win32-ia32-msvc'
+39 silly reify ]
+40 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-win32-arm64-msvc
+41 silly reify mark deleted [
+41 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-win32-arm64-msvc'
+41 silly reify ]
+42 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-openharmony-arm64
+43 silly reify mark deleted [
+43 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-openharmony-arm64'
+43 silly reify ]
+44 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-x64-musl
+45 silly reify mark deleted [
+45 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-x64-musl'
+45 silly reify ]
+46 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-x64-gnu
+47 silly reify mark deleted [
+47 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-x64-gnu'
+47 silly reify ]
+48 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-s390x-gnu
+49 silly reify mark deleted [
+49 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-s390x-gnu'
+49 silly reify ]
+50 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-riscv64-musl
+51 silly reify mark deleted [
+51 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-riscv64-musl'
+51 silly reify ]
+52 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-riscv64-gnu
+53 silly reify mark deleted [
+53 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-riscv64-gnu'
+53 silly reify ]
+54 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-ppc64-gnu
+55 silly reify mark deleted [
+55 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-ppc64-gnu'
+55 silly reify ]
+56 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-loong64-musl
+57 silly reify mark deleted [
+57 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-loong64-musl'
+57 silly reify ]
+58 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-loong64-gnu
+59 silly reify mark deleted [
+59 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-loong64-gnu'
+59 silly reify ]
+60 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-arm64-musl
+61 silly reify mark deleted [
+61 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-arm64-musl'
+61 silly reify ]
+62 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-arm64-gnu
+63 silly reify mark deleted [
+63 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-arm64-gnu'
+63 silly reify ]
+64 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-arm-musleabihf
+65 silly reify mark deleted [
+65 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-arm-musleabihf'
+65 silly reify ]
+66 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-linux-arm-gnueabihf
+67 silly reify mark deleted [
+67 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-linux-arm-gnueabihf'
+67 silly reify ]
+68 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-freebsd-x64
+69 silly reify mark deleted [
+69 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-freebsd-x64'
+69 silly reify ]
+70 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-darwin-x64
+71 silly reify mark deleted [
+71 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-darwin-x64'
+71 silly reify ]
+72 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-darwin-arm64
+73 silly reify mark deleted [
+73 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-darwin-arm64'
+73 silly reify ]
+74 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-android-arm64
+75 silly reify mark deleted [
+75 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-android-arm64'
+75 silly reify ]
+76 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@unrs\resolver-binding-android-arm-eabi
+77 silly reify mark deleted [
+77 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@unrs\\resolver-binding-android-arm-eabi'
+77 silly reify ]
+78 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-win32-arm64-msvc
+79 silly reify mark deleted [
+79 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-win32-arm64-msvc'
+79 silly reify ]
+80 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-linux-x64-musl
+81 silly reify mark deleted [
+81 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-linux-x64-musl'
+81 silly reify ]
+82 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-linux-x64-gnu
+83 silly reify mark deleted [
+83 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-linux-x64-gnu'
+83 silly reify ]
+84 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-linux-arm64-musl
+85 silly reify mark deleted [
+85 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-linux-arm64-musl'
+85 silly reify ]
+86 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-linux-arm64-gnu
+87 silly reify mark deleted [
+87 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-linux-arm64-gnu'
+87 silly reify ]
+88 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-linux-arm-gnueabihf
+89 silly reify mark deleted [
+89 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-linux-arm-gnueabihf'
+89 silly reify ]
+90 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-freebsd-x64
+91 silly reify mark deleted [
+91 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-freebsd-x64'
+91 silly reify ]
+92 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-darwin-x64
+93 silly reify mark deleted [
+93 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-darwin-x64'
+93 silly reify ]
+94 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-darwin-arm64
+95 silly reify mark deleted [
+95 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-darwin-arm64'
+95 silly reify ]
+96 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@tailwindcss\oxide-android-arm64
+97 silly reify mark deleted [
+97 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@tailwindcss\\oxide-android-arm64'
+97 silly reify ]
+98 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-win32-ia32-msvc
+99 silly reify mark deleted [
+99 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-win32-ia32-msvc'
+99 silly reify ]
+100 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-win32-arm64-msvc
+101 silly reify mark deleted [
+101 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-win32-arm64-msvc'
+101 silly reify ]
+102 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-openharmony-arm64
+103 silly reify mark deleted [
+103 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-openharmony-arm64'
+103 silly reify ]
+104 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-x64-musl
+105 silly reify mark deleted [
+105 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-x64-musl'
+105 silly reify ]
+106 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-s390x-gnu
+107 silly reify mark deleted [
+107 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-s390x-gnu'
+107 silly reify ]
+108 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-riscv64-musl
+109 silly reify mark deleted [
+109 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-riscv64-musl'
+109 silly reify ]
+110 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-riscv64-gnu
+111 silly reify mark deleted [
+111 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-riscv64-gnu'
+111 silly reify ]
+112 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-ppc64-musl
+113 silly reify mark deleted [
+113 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-ppc64-musl'
+113 silly reify ]
+114 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-loong64-musl
+115 silly reify mark deleted [
+115 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-loong64-musl'
+115 silly reify ]
+116 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-loong64-gnu
+117 silly reify mark deleted [
+117 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-loong64-gnu'
+117 silly reify ]
+118 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-arm64-musl
+119 silly reify mark deleted [
+119 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-arm64-musl'
+119 silly reify ]
+120 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-arm64-gnu
+121 silly reify mark deleted [
+121 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-arm64-gnu'
+121 silly reify ]
+122 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-linux-arm-musleabihf
+123 silly reify mark deleted [
+123 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-linux-arm-musleabihf'
+123 silly reify ]
+124 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-darwin-x64
+125 silly reify mark deleted [
+125 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-darwin-x64'
+125 silly reify ]
+126 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-darwin-arm64
+127 silly reify mark deleted [
+127 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-darwin-arm64'
+127 silly reify ]
+128 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@rollup\rollup-android-x64
+129 silly reify mark deleted [
+129 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@rollup\\rollup-android-x64'
+129 silly reify ]
+130 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\swc-win32-arm64-msvc
+131 silly reify mark deleted [
+131 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\swc-win32-arm64-msvc'
+131 silly reify ]
+132 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\swc-linux-x64-musl
+133 silly reify mark deleted [
+133 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\swc-linux-x64-musl'
+133 silly reify ]
+134 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\swc-linux-x64-gnu
+135 silly reify mark deleted [
+135 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\swc-linux-x64-gnu'
+135 silly reify ]
+136 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\swc-linux-arm64-musl
+137 silly reify mark deleted [
+137 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\swc-linux-arm64-musl'
+137 silly reify ]
+138 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\swc-linux-arm64-gnu
+139 silly reify mark deleted [
+139 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\swc-linux-arm64-gnu'
+139 silly reify ]
+140 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\swc-darwin-x64
+141 silly reify mark deleted [
+141 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\swc-darwin-x64'
+141 silly reify ]
+142 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\swc-darwin-arm64
+143 silly reify mark deleted [
+143 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\swc-darwin-arm64'
+143 silly reify ]
+144 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-win32-arm64-msvc
+145 silly reify mark deleted [
+145 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-win32-arm64-msvc'
+145 silly reify ]
+146 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-webcontainers-wasm
+147 silly reify mark deleted [
+147 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-webcontainers-wasm'
+147 silly reify ]
+148 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-linux-x64-musl
+149 silly reify mark deleted [
+149 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-linux-x64-musl'
+149 silly reify ]
+150 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-linux-x64-gnu
+151 silly reify mark deleted [
+151 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-linux-x64-gnu'
+151 silly reify ]
+152 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-linux-riscv64-gnu
+153 silly reify mark deleted [
+153 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-linux-riscv64-gnu'
+153 silly reify ]
+154 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-linux-arm64-musl
+155 silly reify mark deleted [
+155 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-linux-arm64-musl'
+155 silly reify ]
+156 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-linux-arm64-gnu
+157 silly reify mark deleted [
+157 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-linux-arm64-gnu'
+157 silly reify ]
+158 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-freebsd-wasm
+159 silly reify mark deleted [
+159 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-freebsd-wasm'
+159 silly reify ]
+160 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-darwin-x64
+161 silly reify mark deleted [
+161 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-darwin-x64'
+161 silly reify ]
+162 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@next\safe-image-optimization-darwin-arm64
+163 silly reify mark deleted [
+163 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@next\\safe-image-optimization-darwin-arm64'
+163 silly reify ]
+164 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-win32-ia32
+165 silly reify mark deleted [
+165 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-win32-ia32'
+165 silly reify ]
+166 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-win32-arm64
+167 silly reify mark deleted [
+167 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-win32-arm64'
+167 silly reify ]
+168 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-webcontainers-wasm32
+169 silly reify mark deleted [
+169 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-webcontainers-wasm32'
+169 silly reify ]
+170 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-linuxmusl-x64
+171 silly reify mark deleted [
+171 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-linuxmusl-x64'
+171 silly reify ]
+172 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-linuxmusl-arm64
+173 silly reify mark deleted [
+173 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-linuxmusl-arm64'
+173 silly reify ]
+174 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-linux-x64
+175 silly reify mark deleted [
+175 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-linux-x64'
+175 silly reify ]
+176 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-linux-s390x
+177 silly reify mark deleted [
+177 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-linux-s390x'
+177 silly reify ]
+178 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-linux-riscv64
+179 silly reify mark deleted [
+179 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-linux-riscv64'
+179 silly reify ]
+180 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-linux-ppc64
+181 silly reify mark deleted [
+181 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-linux-ppc64'
+181 silly reify ]
+182 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-linux-arm64
+183 silly reify mark deleted [
+183 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-linux-arm64'
+183 silly reify ]
+184 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-linux-arm
+185 silly reify mark deleted [
+185 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-linux-arm'
+185 silly reify ]
+186 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-linuxmusl-x64
+187 silly reify mark deleted [
+187 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-linuxmusl-x64'
+187 silly reify ]
+188 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-linuxmusl-arm64
+189 silly reify mark deleted [
+189 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-linuxmusl-arm64'
+189 silly reify ]
+190 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-linux-x64
+191 silly reify mark deleted [
+191 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-linux-x64'
+191 silly reify ]
+192 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-linux-s390x
+193 silly reify mark deleted [
+193 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-linux-s390x'
+193 silly reify ]
+194 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-linux-riscv64
+195 silly reify mark deleted [
+195 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-linux-riscv64'
+195 silly reify ]
+196 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-linux-ppc64
+197 silly reify mark deleted [
+197 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-linux-ppc64'
+197 silly reify ]
+198 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-linux-arm64
+199 silly reify mark deleted [
+199 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-linux-arm64'
+199 silly reify ]
+200 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-linux-arm
+201 silly reify mark deleted [
+201 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-linux-arm'
+201 silly reify ]
+202 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-darwin-x64
+203 silly reify mark deleted [
+203 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-darwin-x64'
+203 silly reify ]
+204 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-libvips-darwin-arm64
+205 silly reify mark deleted [
+205 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-libvips-darwin-arm64'
+205 silly reify ]
+206 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-freebsd-wasm32
+207 silly reify mark deleted [
+207 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-freebsd-wasm32'
+207 silly reify ]
+208 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-darwin-x64
+209 silly reify mark deleted [
+209 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-darwin-x64'
+209 silly reify ]
+210 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@img\sharp-darwin-arm64
+211 silly reify mark deleted [
+211 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@img\\sharp-darwin-arm64'
+211 silly reify ]
+212 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\win32-ia32
+213 silly reify mark deleted [
+213 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\win32-ia32'
+213 silly reify ]
+214 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\win32-arm64
+215 silly reify mark deleted [
+215 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\win32-arm64'
+215 silly reify ]
+216 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\sunos-x64
+217 silly reify mark deleted [
+217 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\sunos-x64'
+217 silly reify ]
+218 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\openharmony-arm64
+219 silly reify mark deleted [
+219 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\openharmony-arm64'
+219 silly reify ]
+220 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\openbsd-x64
+221 silly reify mark deleted [
+221 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\openbsd-x64'
+221 silly reify ]
+222 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\openbsd-arm64
+223 silly reify mark deleted [
+223 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\openbsd-arm64'
+223 silly reify ]
+224 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\netbsd-x64
+225 silly reify mark deleted [
+225 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\netbsd-x64'
+225 silly reify ]
+226 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\netbsd-arm64
+227 silly reify mark deleted [
+227 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\netbsd-arm64'
+227 silly reify ]
+228 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-x64
+229 silly reify mark deleted [
+229 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-x64'
+229 silly reify ]
+230 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-s390x
+231 silly reify mark deleted [
+231 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-s390x'
+231 silly reify ]
+232 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-riscv64
+233 silly reify mark deleted [
+233 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-riscv64'
+233 silly reify ]
+234 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-ppc64
+235 silly reify mark deleted [
+235 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-ppc64'
+235 silly reify ]
+236 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-mips64el
+237 silly reify mark deleted [
+237 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-mips64el'
+237 silly reify ]
+238 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-loong64
+239 silly reify mark deleted [
+239 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-loong64'
+239 silly reify ]
+240 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-ia32
+241 silly reify mark deleted [
+241 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-ia32'
+241 silly reify ]
+242 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-arm64
+243 silly reify mark deleted [
+243 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-arm64'
+243 silly reify ]
+244 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\linux-arm
+245 silly reify mark deleted [
+245 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\linux-arm'
+245 silly reify ]
+246 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\freebsd-x64
+247 silly reify mark deleted [
+247 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\freebsd-x64'
+247 silly reify ]
+248 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\freebsd-arm64
+249 silly reify mark deleted [
+249 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\freebsd-arm64'
+249 silly reify ]
+250 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\darwin-x64
+251 silly reify mark deleted [
+251 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\darwin-x64'
+251 silly reify ]
+252 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\darwin-arm64
+253 silly reify mark deleted [
+253 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\darwin-arm64'
+253 silly reify ]
+254 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\android-x64
+255 silly reify mark deleted [
+255 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\android-x64'
+255 silly reify ]
+256 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\android-arm64
+257 silly reify mark deleted [
+257 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\android-arm64'
+257 silly reify ]
+258 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\android-arm
+259 silly reify mark deleted [
+259 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\android-arm'
+259 silly reify ]
+260 verbose reify failed optional dependency D:\Hackathon\ai-business-analyst\node_modules\@esbuild\aix-ppc64
+261 silly reify mark deleted [
+261 silly reify   'D:\\Hackathon\\ai-business-analyst\\node_modules\\@esbuild\\aix-ppc64'
+261 silly reify ]
+262 http cache zod-validation-error@https://registry.npmjs.org/zod-validation-error/-/zod-validation-error-4.0.2.tgz 0ms (cache hit)
+263 http cache zustand@https://registry.npmjs.org/zustand/-/zustand-5.1.0.tgz 0ms (cache hit)
+264 http cache yocto-queue@https://registry.npmjs.org/yocto-queue/-/yocto-queue-0.1.0.tgz 0ms (cache hit)
+265 http cache yallist@https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz 0ms (cache hit)
+266 http cache zrender@https://registry.npmjs.org/zrender/-/zrender-6.1.0.tgz 0ms (cache hit)
+267 http cache why-is-node-running@https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-2.3.0.tgz 0ms (cache hit)
+268 http cache which-typed-array@https://registry.npmjs.org/which-typed-array/-/which-typed-array-1.1.24.tgz 0ms (cache hit)
+269 http cache zod@https://registry.npmjs.org/zod/-/zod-4.6.7.tgz 0ms (cache hit)
+270 http cache which-collection@https://registry.npmjs.org/which-collection/-/which-collection-1.0.2.tgz 0ms (cache hit)
+271 http cache which-builtin-type@https://registry.npmjs.org/which-builtin-type/-/which-builtin-type-1.2.1.tgz 0ms (cache hit)
+272 http cache which@https://registry.npmjs.org/which/-/which-2.0.2.tgz 0ms (cache hit)
+273 http cache word-wrap@https://registry.npmjs.org/word-wrap/-/word-wrap-1.2.5.tgz 0ms (cache hit)
+274 http cache which-boxed-primitive@https://registry.npmjs.org/which-boxed-primitive/-/which-boxed-primitive-1.1.1.tgz 0ms (cache hit)
+275 http cache vite@https://registry.npmjs.org/vite/-/vite-7.3.8.tgz 0ms (cache hit)
+276 http cache vitest@https://registry.npmjs.org/vitest/-/vitest-4.1.12.tgz 0ms (cache hit)
+277 http cache uri-js@https://registry.npmjs.org/uri-js/-/uri-js-4.4.1.tgz 0ms (cache hit)
+278 http cache unrs-resolver@https://registry.npmjs.org/unrs-resolver/-/unrs-resolver-1.13.0.tgz 0ms (cache hit)
+279 http cache update-browserslist-db@https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.4.0.tgz 0ms (cache hit)
+280 http cache undici-types@https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz 0ms (cache hit)
+281 http cache unbox-primitive@https://registry.npmjs.org/unbox-primitive/-/unbox-primitive-1.1.0.tgz 0ms (cache hit)
+282 http cache typed-array-length@https://registry.npmjs.org/typed-array-length/-/typed-array-length-1.0.8.tgz 0ms (cache hit)
+283 http cache typescript@https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz 0ms (cache hit)
+284 http cache typescript-eslint@https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.75.0.tgz 0ms (cache hit)
+285 http cache typed-array-byte-offset@https://registry.npmjs.org/typed-array-byte-offset/-/typed-array-byte-offset-1.0.5.tgz 0ms (cache hit)
+286 http cache type-check@https://registry.npmjs.org/type-check/-/type-check-0.4.0.tgz 0ms (cache hit)
+287 http cache typed-array-byte-length@https://registry.npmjs.org/typed-array-byte-length/-/typed-array-byte-length-1.0.3.tgz 0ms (cache hit)
+288 http cache typed-array-buffer@https://registry.npmjs.org/typed-array-buffer/-/typed-array-buffer-1.0.3.tgz 0ms (cache hit)
+289 http cache tslib@https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz 0ms (cache hit)
+290 http cache tsconfig-paths@https://registry.npmjs.org/tsconfig-paths/-/tsconfig-paths-3.15.0.tgz 0ms (cache hit)
+291 http cache tinyrainbow@https://registry.npmjs.org/tinyrainbow/-/tinyrainbow-3.2.1.tgz 0ms (cache hit)
+292 http cache to-regex-range@https://registry.npmjs.org/to-regex-range/-/to-regex-range-5.0.1.tgz 0ms (cache hit)
+293 http cache ts-api-utils@https://registry.npmjs.org/ts-api-utils/-/ts-api-utils-2.5.0.tgz 0ms (cache hit)
+294 http cache tinybench@https://registry.npmjs.org/tinybench/-/tinybench-2.9.0.tgz 0ms (cache hit)
+295 http cache tinyexec@https://registry.npmjs.org/tinyexec/-/tinyexec-1.5.1.tgz 0ms (cache hit)
+296 http cache tailwindcss@https://registry.npmjs.org/tailwindcss/-/tailwindcss-4.3.5.tgz 0ms (cache hit)
+297 http cache tinyglobby@https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz 0ms (cache hit)
+298 http cache tapable@https://registry.npmjs.org/tapable/-/tapable-2.3.6.tgz 0ms (cache hit)
+299 http cache tailwind-merge@https://registry.npmjs.org/tailwind-merge/-/tailwind-merge-3.7.3.tgz 0ms (cache hit)
+300 http cache supports-preserve-symlinks-flag@https://registry.npmjs.org/supports-preserve-symlinks-flag/-/supports-preserve-symlinks-flag-1.0.0.tgz 0ms (cache hit)
+301 http cache styled-jsx@https://registry.npmjs.org/styled-jsx/-/styled-jsx-5.1.6.tgz 0ms (cache hit)
+302 http cache strip-bom@https://registry.npmjs.org/strip-bom/-/strip-bom-3.0.0.tgz 0ms (cache hit)
+303 http cache supports-color@https://registry.npmjs.org/supports-color/-/supports-color-7.2.0.tgz 0ms (cache hit)
+304 http cache strip-json-comments@https://registry.npmjs.org/strip-json-comments/-/strip-json-comments-3.1.1.tgz 0ms (cache hit)
+305 http cache string.prototype.trimend@https://registry.npmjs.org/string.prototype.trimend/-/string.prototype.trimend-1.0.10.tgz 0ms (cache hit)
+306 http cache string.prototype.trimstart@https://registry.npmjs.org/string.prototype.trimstart/-/string.prototype.trimstart-1.0.8.tgz 0ms (cache hit)
+307 http cache string.prototype.matchall@https://registry.npmjs.org/string.prototype.matchall/-/string.prototype.matchall-4.1.0.tgz 0ms (cache hit)
+308 http cache string.prototype.trim@https://registry.npmjs.org/string.prototype.trim/-/string.prototype.trim-1.2.11.tgz 0ms (cache hit)
+309 http cache string.prototype.repeat@https://registry.npmjs.org/string.prototype.repeat/-/string.prototype.repeat-1.0.0.tgz 0ms (cache hit)
+310 http cache std-env@https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz 0ms (cache hit)
+311 http cache string.prototype.includes@https://registry.npmjs.org/string.prototype.includes/-/string.prototype.includes-2.0.1.tgz 0ms (cache hit)
+312 http cache stackback@https://registry.npmjs.org/stackback/-/stackback-0.0.2.tgz 0ms (cache hit)
+313 http cache stable-hash@https://registry.npmjs.org/stable-hash/-/stable-hash-0.0.5.tgz 0ms (cache hit)
+314 http cache stop-iteration-iterator@https://registry.npmjs.org/stop-iteration-iterator/-/stop-iteration-iterator-1.1.0.tgz 0ms (cache hit)
+315 http cache side-channel-weakmap@https://registry.npmjs.org/side-channel-weakmap/-/side-channel-weakmap-1.0.2.tgz 0ms (cache hit)
+316 http cache source-map-js@https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz 0ms (cache hit)
+317 http cache siginfo@https://registry.npmjs.org/siginfo/-/siginfo-2.0.0.tgz 0ms (cache hit)
+318 http cache side-channel-map@https://registry.npmjs.org/side-channel-map/-/side-channel-map-1.0.1.tgz 0ms (cache hit)
+319 http cache side-channel-list@https://registry.npmjs.org/side-channel-list/-/side-channel-list-1.0.1.tgz 0ms (cache hit)
+320 http cache side-channel@https://registry.npmjs.org/side-channel/-/side-channel-1.1.1.tgz 0ms (cache hit)
+321 http cache shebang-command@https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz 0ms (cache hit)
+322 http cache set-function-length@https://registry.npmjs.org/set-function-length/-/set-function-length-1.2.2.tgz 0ms (cache hit)
+323 http cache set-function-name@https://registry.npmjs.org/set-function-name/-/set-function-name-2.0.2.tgz 0ms (cache hit)
+324 http cache semver@https://registry.npmjs.org/semver/-/semver-6.3.2.tgz 0ms (cache hit)
+325 http cache set-proto@https://registry.npmjs.org/set-proto/-/set-proto-1.0.0.tgz 0ms (cache hit)
+326 http cache scheduler@https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz 0ms (cache hit)
+327 http cache safe-array-concat@https://registry.npmjs.org/safe-array-concat/-/safe-array-concat-1.1.4.tgz 0ms (cache hit)
+328 http cache shebang-regex@https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz 0ms (cache hit)
+329 http cache safe-regex-test@https://registry.npmjs.org/safe-regex-test/-/safe-regex-test-1.1.0.tgz 0ms (cache hit)
+330 http cache safe-push-apply@https://registry.npmjs.org/safe-push-apply/-/safe-push-apply-1.0.0.tgz 0ms (cache hit)
+331 http cache sharp@https://registry.npmjs.org/sharp/-/sharp-0.35.6.tgz 0ms (cache hit)
+332 http cache rollup@https://registry.npmjs.org/rollup/-/rollup-4.70.1.tgz 0ms (cache hit)
+333 http cache run-parallel@https://registry.npmjs.org/run-parallel/-/run-parallel-1.2.0.tgz 0ms (cache hit)
+334 http cache reusify@https://registry.npmjs.org/reusify/-/reusify-1.1.0.tgz 0ms (cache hit)
+335 http cache regexp.prototype.flags@https://registry.npmjs.org/regexp.prototype.flags/-/regexp.prototype.flags-1.5.4.tgz 0ms (cache hit)
+336 http cache resolve-from@https://registry.npmjs.org/resolve-from/-/resolve-from-4.0.0.tgz 0ms (cache hit)
+337 http cache reflect.getprototypeof@https://registry.npmjs.org/reflect.getprototypeof/-/reflect.getprototypeof-1.0.10.tgz 0ms (cache hit)
+338 http cache resolve-pkg-maps@https://registry.npmjs.org/resolve-pkg-maps/-/resolve-pkg-maps-1.0.0.tgz 0ms (cache hit)
+339 http cache resolve@https://registry.npmjs.org/resolve/-/resolve-2.0.0-next.7.tgz 0ms (cache hit)
+340 http cache react-dom@https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz 0ms (cache hit)
+341 http cache react@https://registry.npmjs.org/react/-/react-19.3.1.tgz 0ms (cache hit)
+342 http cache react-is@https://registry.npmjs.org/react-is/-/react-is-16.13.1.tgz 0ms (cache hit)
+343 http cache prop-types@https://registry.npmjs.org/prop-types/-/prop-types-15.8.1.tgz 0ms (cache hit)
+344 http cache queue-microtask@https://registry.npmjs.org/queue-microtask/-/queue-microtask-1.2.3.tgz 0ms (cache hit)
+345 http cache punycode@https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz 0ms (cache hit)
+346 http cache prelude-ls@https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.2.1.tgz 0ms (cache hit)
+347 http cache possible-typed-array-names@https://registry.npmjs.org/possible-typed-array-names/-/possible-typed-array-names-1.1.0.tgz 0ms (cache hit)
+348 http cache playwright@https://registry.npmjs.org/playwright/-/playwright-1.65.2.tgz 0ms (cache hit)
+349 http cache postcss@https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz 0ms (cache hit)
+350 http cache picomatch@https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz 0ms (cache hit)
+351 http cache picocolors@https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz 0ms (cache hit)
+352 http cache playwright-core@https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz 0ms (cache hit)
+353 http cache path-parse@https://registry.npmjs.org/path-parse/-/path-parse-1.0.7.tgz 0ms (cache hit)
+354 http cache pathe@https://registry.npmjs.org/pathe/-/pathe-2.0.3.tgz 0ms (cache hit)
+355 http cache papaparse@https://registry.npmjs.org/papaparse/-/papaparse-5.7.1.tgz 0ms (cache hit)
+356 http cache path-key@https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz 0ms (cache hit)
+357 http cache path-exists@https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz 0ms (cache hit)
+358 http cache parent-module@https://registry.npmjs.org/parent-module/-/parent-module-1.0.1.tgz 0ms (cache hit)
+359 http cache p-limit@https://registry.npmjs.org/p-limit/-/p-limit-3.1.0.tgz 0ms (cache hit)
+360 http cache object.values@https://registry.npmjs.org/object.values/-/object.values-1.2.1.tgz 0ms (cache hit)
+361 http cache own-keys@https://registry.npmjs.org/own-keys/-/own-keys-1.0.2.tgz 0ms (cache hit)
+362 http cache p-locate@https://registry.npmjs.org/p-locate/-/p-locate-5.0.0.tgz 0ms (cache hit)
+363 http cache obug@https://registry.npmjs.org/obug/-/obug-2.2.1.tgz 0ms (cache hit)
+364 http cache optionator@https://registry.npmjs.org/optionator/-/optionator-0.9.4.tgz 0ms (cache hit)
+365 http cache object.fromentries@https://registry.npmjs.org/object.fromentries/-/object.fromentries-2.0.8.tgz 0ms (cache hit)
+366 http cache object-keys@https://registry.npmjs.org/object-keys/-/object-keys-1.1.1.tgz 0ms (cache hit)
+367 http cache object.groupby@https://registry.npmjs.org/object.groupby/-/object.groupby-1.0.3.tgz 0ms (cache hit)
+368 http cache object.entries@https://registry.npmjs.org/object.entries/-/object.entries-1.1.9.tgz 0ms (cache hit)
+369 http cache object-inspect@https://registry.npmjs.org/object-inspect/-/object-inspect-1.14.0.tgz 0ms (cache hit)
+370 http cache object.assign@https://registry.npmjs.org/object.assign/-/object.assign-4.1.7.tgz 0ms (cache hit)
+371 http cache node-releases@https://registry.npmjs.org/node-releases/-/node-releases-2.0.67.tgz 0ms (cache hit)
+372 http cache object-assign@https://registry.npmjs.org/object-assign/-/object-assign-4.1.1.tgz 0ms (cache hit)
+373 http cache node-exports-info@https://registry.npmjs.org/node-exports-info/-/node-exports-info-1.6.2.tgz 0ms (cache hit)
+374 http cache natural-compare@https://registry.npmjs.org/natural-compare/-/natural-compare-1.4.0.tgz 0ms (cache hit)
+375 http cache next@https://registry.npmjs.org/next/-/next-16.5.1.tgz 0ms (cache hit)
+376 http cache nanoid@https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz 0ms (cache hit)
+377 http cache napi-postinstall@https://registry.npmjs.org/napi-postinstall/-/napi-postinstall-0.3.8.tgz 0ms (cache hit)
+378 http cache ms@https://registry.npmjs.org/ms/-/ms-2.1.3.tgz 0ms (cache hit)
+379 http cache minimatch@https://registry.npmjs.org/minimatch/-/minimatch-3.1.5.tgz 0ms (cache hit)
+380 http cache minimist@https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz 0ms (cache hit)
+381 http cache micromatch@https://registry.npmjs.org/micromatch/-/micromatch-4.0.8.tgz 0ms (cache hit)
+382 http cache math-intrinsics@https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz 0ms (cache hit)
+383 http cache lucide-react@https://registry.npmjs.org/lucide-react/-/lucide-react-0.577.0.tgz 0ms (cache hit)
+384 http cache magic-string@https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz 0ms (cache hit)
+385 http cache merge2@https://registry.npmjs.org/merge2/-/merge2-1.4.1.tgz 0ms (cache hit)
+386 http cache loose-envify@https://registry.npmjs.org/loose-envify/-/loose-envify-1.4.0.tgz 0ms (cache hit)
+387 http cache lru-cache@https://registry.npmjs.org/lru-cache/-/lru-cache-5.1.1.tgz 0ms (cache hit)
+388 http cache lodash.merge@https://registry.npmjs.org/lodash.merge/-/lodash.merge-4.6.2.tgz 0ms (cache hit)
+389 http cache lightningcss@https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz 0ms (cache hit)
+390 http cache lightningcss-win32-x64-msvc@https://registry.npmjs.org/lightningcss-win32-x64-msvc/-/lightningcss-win32-x64-msvc-1.33.0.tgz 0ms (cache hit)
+391 http cache language-tags@https://registry.npmjs.org/language-tags/-/language-tags-1.0.9.tgz 0ms (cache hit)
+392 http cache levn@https://registry.npmjs.org/levn/-/levn-0.4.1.tgz 0ms (cache hit)
+393 http cache locate-path@https://registry.npmjs.org/locate-path/-/locate-path-6.0.0.tgz 0ms (cache hit)
+394 http cache language-subtag-registry@https://registry.npmjs.org/language-subtag-registry/-/language-subtag-registry-0.3.23.tgz 0ms (cache hit)
+395 http cache keyv@https://registry.npmjs.org/keyv/-/keyv-4.5.4.tgz 0ms (cache hit)
+396 http cache json-schema-traverse@https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-0.4.1.tgz 0ms (cache hit)
+397 http cache jsx-ast-utils@https://registry.npmjs.org/jsx-ast-utils/-/jsx-ast-utils-3.3.5.tgz 0ms (cache hit)
+398 http cache json5@https://registry.npmjs.org/json5/-/json5-2.2.3.tgz 0ms (cache hit)
+399 http cache jsesc@https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz 0ms (cache hit)
+400 http cache json-stable-stringify-without-jsonify@https://registry.npmjs.org/json-stable-stringify-without-jsonify/-/json-stable-stringify-without-jsonify-1.0.1.tgz 0ms (cache hit)
+401 http cache js-yaml@https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.3.tgz 0ms (cache hit)
+402 http cache jiti@https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz 0ms (cache hit)
+403 http cache json-buffer@https://registry.npmjs.org/json-buffer/-/json-buffer-3.0.1.tgz 0ms (cache hit)
+404 http cache js-tokens@https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz 0ms (cache hit)
+405 http cache iterator.prototype@https://registry.npmjs.org/iterator.prototype/-/iterator.prototype-1.1.5.tgz 0ms (cache hit)
+406 http cache isexe@https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz 0ms (cache hit)
+407 http cache is-weakmap@https://registry.npmjs.org/is-weakmap/-/is-weakmap-2.0.2.tgz 0ms (cache hit)
+408 http cache isarray@https://registry.npmjs.org/isarray/-/isarray-2.0.5.tgz 0ms (cache hit)
+409 http cache is-weakset@https://registry.npmjs.org/is-weakset/-/is-weakset-2.0.4.tgz 0ms (cache hit)
+410 http cache is-typed-array@https://registry.npmjs.org/is-typed-array/-/is-typed-array-1.1.15.tgz 0ms (cache hit)
+411 http cache is-weakref@https://registry.npmjs.org/is-weakref/-/is-weakref-1.1.1.tgz 0ms (cache hit)
+412 http cache is-number-object@https://registry.npmjs.org/is-number-object/-/is-number-object-1.1.1.tgz 0ms (cache hit)
+413 http cache is-symbol@https://registry.npmjs.org/is-symbol/-/is-symbol-1.1.1.tgz 0ms (cache hit)
+414 http cache is-string@https://registry.npmjs.org/is-string/-/is-string-1.1.1.tgz 0ms (cache hit)
+415 http cache is-regex@https://registry.npmjs.org/is-regex/-/is-regex-1.2.1.tgz 0ms (cache hit)
+416 http cache is-shared-array-buffer@https://registry.npmjs.org/is-shared-array-buffer/-/is-shared-array-buffer-1.0.4.tgz 0ms (cache hit)
+417 http cache is-number@https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz 0ms (cache hit)
+418 http cache is-negative-zero@https://registry.npmjs.org/is-negative-zero/-/is-negative-zero-2.0.3.tgz 0ms (cache hit)
+419 http cache is-set@https://registry.npmjs.org/is-set/-/is-set-2.0.3.tgz 0ms (cache hit)
+420 http cache is-generator-function@https://registry.npmjs.org/is-generator-function/-/is-generator-function-1.1.2.tgz 0ms (cache hit)
+421 http cache is-glob@https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz 0ms (cache hit)
+422 http cache is-map@https://registry.npmjs.org/is-map/-/is-map-2.0.3.tgz 0ms (cache hit)
+423 http cache is-extglob@https://registry.npmjs.org/is-extglob/-/is-extglob-2.1.1.tgz 0ms (cache hit)
+424 http cache is-finalizationregistry@https://registry.npmjs.org/is-finalizationregistry/-/is-finalizationregistry-1.1.1.tgz 0ms (cache hit)
+425 http cache is-data-view@https://registry.npmjs.org/is-data-view/-/is-data-view-1.0.2.tgz 0ms (cache hit)
+426 http cache is-date-object@https://registry.npmjs.org/is-date-object/-/is-date-object-1.1.0.tgz 0ms (cache hit)
+427 http cache is-document.all@https://registry.npmjs.org/is-document.all/-/is-document.all-1.0.0.tgz 0ms (cache hit)
+428 http cache is-callable@https://registry.npmjs.org/is-callable/-/is-callable-1.2.7.tgz 0ms (cache hit)
+429 http cache is-core-module@https://registry.npmjs.org/is-core-module/-/is-core-module-2.18.0.tgz 0ms (cache hit)
+430 http cache is-bigint@https://registry.npmjs.org/is-bigint/-/is-bigint-1.1.0.tgz 0ms (cache hit)
+431 http cache is-async-function@https://registry.npmjs.org/is-async-function/-/is-async-function-2.1.1.tgz 0ms (cache hit)
+432 http cache is-bun-module@https://registry.npmjs.org/is-bun-module/-/is-bun-module-2.0.0.tgz 0ms (cache hit)
+433 http cache is-boolean-object@https://registry.npmjs.org/is-boolean-object/-/is-boolean-object-1.2.2.tgz 0ms (cache hit)
+434 http cache is-array-buffer@https://registry.npmjs.org/is-array-buffer/-/is-array-buffer-3.0.5.tgz 0ms (cache hit)
+435 http cache internal-slot@https://registry.npmjs.org/internal-slot/-/internal-slot-1.1.0.tgz 0ms (cache hit)
+436 http cache html-to-image@https://registry.npmjs.org/html-to-image/-/html-to-image-1.11.13.tgz 0ms (cache hit)
+437 http cache imurmurhash@https://registry.npmjs.org/imurmurhash/-/imurmurhash-0.1.4.tgz 0ms (cache hit)
+438 http cache import-fresh@https://registry.npmjs.org/import-fresh/-/import-fresh-3.3.1.tgz 0ms (cache hit)
+439 http cache hasown@https://registry.npmjs.org/hasown/-/hasown-2.0.4.tgz 0ms (cache hit)
+440 http cache ignore@https://registry.npmjs.org/ignore/-/ignore-5.3.2.tgz 0ms (cache hit)
+441 http cache hermes-parser@https://registry.npmjs.org/hermes-parser/-/hermes-parser-0.25.1.tgz 0ms (cache hit)
+442 http cache hermes-estree@https://registry.npmjs.org/hermes-estree/-/hermes-estree-0.25.1.tgz 0ms (cache hit)
+443 http cache has-proto@https://registry.npmjs.org/has-proto/-/has-proto-1.2.0.tgz 0ms (cache hit)
+444 http cache has-symbols@https://registry.npmjs.org/has-symbols/-/has-symbols-1.1.0.tgz 0ms (cache hit)
+445 http cache has-tostringtag@https://registry.npmjs.org/has-tostringtag/-/has-tostringtag-1.0.2.tgz 0ms (cache hit)
+446 http cache has-property-descriptors@https://registry.npmjs.org/has-property-descriptors/-/has-property-descriptors-1.0.2.tgz 0ms (cache hit)
+447 http cache has-flag@https://registry.npmjs.org/has-flag/-/has-flag-4.0.0.tgz 0ms (cache hit)
+448 http cache has-bigints@https://registry.npmjs.org/has-bigints/-/has-bigints-1.1.0.tgz 0ms (cache hit)
+449 http cache gopd@https://registry.npmjs.org/gopd/-/gopd-1.2.0.tgz 0ms (cache hit)
+450 http cache graceful-fs@https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.12.tgz 0ms (cache hit)
+451 http cache globalthis@https://registry.npmjs.org/globalthis/-/globalthis-1.0.4.tgz 0ms (cache hit)
+452 http cache globals@https://registry.npmjs.org/globals/-/globals-14.0.0.tgz 0ms (cache hit)
+453 http cache glob-parent@https://registry.npmjs.org/glob-parent/-/glob-parent-6.0.2.tgz 0ms (cache hit)
+454 http cache get-intrinsic@https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.0.tgz 0ms (cache hit)
+455 http cache get-proto@https://registry.npmjs.org/get-proto/-/get-proto-1.0.1.tgz 0ms (cache hit)
+456 http cache get-tsconfig@https://registry.npmjs.org/get-tsconfig/-/get-tsconfig-4.14.7.tgz 0ms (cache hit)
+457 http cache get-symbol-description@https://registry.npmjs.org/get-symbol-description/-/get-symbol-description-1.1.0.tgz 0ms (cache hit)
+458 http cache generator-function@https://registry.npmjs.org/generator-function/-/generator-function-2.0.1.tgz 0ms (cache hit)
+459 http cache gensync@https://registry.npmjs.org/gensync/-/gensync-1.0.0-beta.2.tgz 0ms (cache hit)
+460 http cache function-bind@https://registry.npmjs.org/function-bind/-/function-bind-1.1.2.tgz 0ms (cache hit)
+461 http cache function.prototype.name@https://registry.npmjs.org/function.prototype.name/-/function.prototype.name-1.2.0.tgz 0ms (cache hit)
+462 http cache functions-have-names@https://registry.npmjs.org/functions-have-names/-/functions-have-names-1.2.3.tgz 0ms (cache hit)
+463 http cache for-each@https://registry.npmjs.org/for-each/-/for-each-0.3.5.tgz 0ms (cache hit)
+464 http cache flatted@https://registry.npmjs.org/flatted/-/flatted-3.6.1.tgz 0ms (cache hit)
+465 http cache find-up@https://registry.npmjs.org/find-up/-/find-up-5.0.0.tgz 0ms (cache hit)
+466 http cache file-entry-cache@https://registry.npmjs.org/file-entry-cache/-/file-entry-cache-8.0.0.tgz 0ms (cache hit)
+467 http cache flat-cache@https://registry.npmjs.org/flat-cache/-/flat-cache-4.0.1.tgz 0ms (cache hit)
+468 http cache fast-json-stable-stringify@https://registry.npmjs.org/fast-json-stable-stringify/-/fast-json-stable-stringify-2.1.0.tgz 0ms (cache hit)
+469 http cache fill-range@https://registry.npmjs.org/fill-range/-/fill-range-7.1.1.tgz 0ms (cache hit)
+470 http cache fast-levenshtein@https://registry.npmjs.org/fast-levenshtein/-/fast-levenshtein-2.0.6.tgz 0ms (cache hit)
+471 http cache expect-type@https://registry.npmjs.org/expect-type/-/expect-type-1.4.0.tgz 0ms (cache hit)
+472 http cache fastq@https://registry.npmjs.org/fastq/-/fastq-1.20.3.tgz 0ms (cache hit)
+473 http cache fast-glob@https://registry.npmjs.org/fast-glob/-/fast-glob-3.3.1.tgz 0ms (cache hit)
+474 http cache esutils@https://registry.npmjs.org/esutils/-/esutils-2.0.3.tgz 0ms (cache hit)
+475 http cache fast-deep-equal@https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz 0ms (cache hit)
+476 http cache esquery@https://registry.npmjs.org/esquery/-/esquery-1.7.0.tgz 0ms (cache hit)
+477 http cache estree-walker@https://registry.npmjs.org/estree-walker/-/estree-walker-3.0.3.tgz 0ms (cache hit)
+478 http cache estraverse@https://registry.npmjs.org/estraverse/-/estraverse-5.3.0.tgz 0ms (cache hit)
+479 http cache espree@https://registry.npmjs.org/espree/-/espree-10.4.0.tgz 0ms (cache hit)
+480 http cache esrecurse@https://registry.npmjs.org/esrecurse/-/esrecurse-4.3.0.tgz 0ms (cache hit)
+481 http cache eslint-plugin-react-hooks@https://registry.npmjs.org/eslint-plugin-react-hooks/-/eslint-plugin-react-hooks-7.1.1.tgz 0ms (cache hit)
+482 http cache eslint-plugin-react@https://registry.npmjs.org/eslint-plugin-react/-/eslint-plugin-react-7.37.5.tgz 0ms (cache hit)
+483 http cache eslint-visitor-keys@https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-4.2.1.tgz 0ms (cache hit)
+484 http cache eslint-scope@https://registry.npmjs.org/eslint-scope/-/eslint-scope-8.4.0.tgz 0ms (cache hit)
+485 http cache eslint-plugin-jsx-a11y@https://registry.npmjs.org/eslint-plugin-jsx-a11y/-/eslint-plugin-jsx-a11y-6.10.2.tgz 0ms (cache hit)
+486 http cache eslint-plugin-import@https://registry.npmjs.org/eslint-plugin-import/-/eslint-plugin-import-2.32.0.tgz 0ms (cache hit)
+487 http cache eslint-module-utils@https://registry.npmjs.org/eslint-module-utils/-/eslint-module-utils-2.14.0.tgz 0ms (cache hit)
+488 http cache eslint-config-next@https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.5.1.tgz 0ms (cache hit)
+489 http cache escape-string-regexp@https://registry.npmjs.org/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz 0ms (cache hit)
+490 http cache eslint-import-resolver-typescript@https://registry.npmjs.org/eslint-import-resolver-typescript/-/eslint-import-resolver-typescript-3.10.1.tgz 0ms (cache hit)
+491 http cache eslint-import-resolver-node@https://registry.npmjs.org/eslint-import-resolver-node/-/eslint-import-resolver-node-0.3.10.tgz 0ms (cache hit)
+492 http cache esbuild@https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz 0ms (cache hit)
+493 http cache es-to-primitive@https://registry.npmjs.org/es-to-primitive/-/es-to-primitive-1.3.4.tgz 0ms (cache hit)
+494 http cache es-object-atoms@https://registry.npmjs.org/es-object-atoms/-/es-object-atoms-1.1.2.tgz 0ms (cache hit)
+495 http cache eslint@https://registry.npmjs.org/eslint/-/eslint-9.39.5.tgz 0ms (cache hit)
+496 http cache escalade@https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz 0ms (cache hit)
+497 http cache es-shim-unscopables@https://registry.npmjs.org/es-shim-unscopables/-/es-shim-unscopables-1.1.0.tgz 0ms (cache hit)
+498 http cache es-module-lexer@https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz 0ms (cache hit)
+499 http cache es-set-tostringtag@https://registry.npmjs.org/es-set-tostringtag/-/es-set-tostringtag-2.1.0.tgz 0ms (cache hit)
+500 http cache es-define-property@https://registry.npmjs.org/es-define-property/-/es-define-property-1.0.1.tgz 0ms (cache hit)
+501 http cache es-abstract-get@https://registry.npmjs.org/es-abstract-get/-/es-abstract-get-1.0.0.tgz 0ms (cache hit)
+502 http cache es-iterator-helpers@https://registry.npmjs.org/es-iterator-helpers/-/es-iterator-helpers-1.4.0.tgz 0ms (cache hit)
+503 http cache es-errors@https://registry.npmjs.org/es-errors/-/es-errors-1.3.0.tgz 0ms (cache hit)
+504 http cache enhanced-resolve@https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.27.2.tgz 0ms (cache hit)
+505 http cache es-abstract@https://registry.npmjs.org/es-abstract/-/es-abstract-1.24.2.tgz 0ms (cache hit)
+506 http cache emoji-regex@https://registry.npmjs.org/emoji-regex/-/emoji-regex-9.2.2.tgz 0ms (cache hit)
+507 http cache doctrine@https://registry.npmjs.org/doctrine/-/doctrine-2.1.0.tgz 0ms (cache hit)
+508 http cache electron-to-chromium@https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.502.tgz 0ms (cache hit)
+509 http cache detect-libc@https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz 0ms (cache hit)
+510 http cache echarts@https://registry.npmjs.org/echarts/-/echarts-6.1.0.tgz 0ms (cache hit)
+511 http cache dunder-proto@https://registry.npmjs.org/dunder-proto/-/dunder-proto-1.0.1.tgz 0ms (cache hit)
+512 http cache define-data-property@https://registry.npmjs.org/define-data-property/-/define-data-property-1.1.4.tgz 0ms (cache hit)
+513 http cache define-properties@https://registry.npmjs.org/define-properties/-/define-properties-1.2.1.tgz 0ms (cache hit)
+514 http cache debug@https://registry.npmjs.org/debug/-/debug-4.4.3.tgz 0ms (cache hit)
+515 http cache deep-is@https://registry.npmjs.org/deep-is/-/deep-is-0.1.4.tgz 0ms (cache hit)
+516 http cache data-view-byte-offset@https://registry.npmjs.org/data-view-byte-offset/-/data-view-byte-offset-1.0.1.tgz 0ms (cache hit)
+517 http cache csstype@https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz 0ms (cache hit)
+518 http cache data-view-buffer@https://registry.npmjs.org/data-view-buffer/-/data-view-buffer-1.0.2.tgz 0ms (cache hit)
+519 http cache damerau-levenshtein@https://registry.npmjs.org/damerau-levenshtein/-/damerau-levenshtein-1.0.8.tgz 0ms (cache hit)
+520 http cache convert-source-map@https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz 0ms (cache hit)
+521 http cache data-view-byte-length@https://registry.npmjs.org/data-view-byte-length/-/data-view-byte-length-1.0.2.tgz 0ms (cache hit)
+522 http cache cross-spawn@https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz 0ms (cache hit)
+523 http cache concat-map@https://registry.npmjs.org/concat-map/-/concat-map-0.0.1.tgz 0ms (cache hit)
+524 http cache client-only@https://registry.npmjs.org/client-only/-/client-only-0.0.1.tgz 0ms (cache hit)
+525 http cache color-convert@https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz 0ms (cache hit)
+526 http cache color-name@https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz 0ms (cache hit)
+527 http cache clsx@https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz 0ms (cache hit)
+528 http cache chalk@https://registry.npmjs.org/chalk/-/chalk-4.1.2.tgz 0ms (cache hit)
+529 http cache call-bound@https://registry.npmjs.org/call-bound/-/call-bound-1.0.4.tgz 0ms (cache hit)
+530 http cache chai@https://registry.npmjs.org/chai/-/chai-6.3.0.tgz 0ms (cache hit)
+531 http cache caniuse-lite@https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001832.tgz 0ms (cache hit)
+532 http cache callsites@https://registry.npmjs.org/callsites/-/callsites-3.1.0.tgz 0ms (cache hit)
+533 http cache call-bind-apply-helpers@https://registry.npmjs.org/call-bind-apply-helpers/-/call-bind-apply-helpers-1.0.2.tgz 0ms (cache hit)
+534 http cache braces@https://registry.npmjs.org/braces/-/braces-3.0.3.tgz 0ms (cache hit)
+535 http cache brace-expansion@https://registry.npmjs.org/brace-expansion/-/brace-expansion-1.1.22.tgz 0ms (cache hit)
+536 http cache call-bind@https://registry.npmjs.org/call-bind/-/call-bind-1.0.9.tgz 0ms (cache hit)
+537 http cache browserslist@https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz 0ms (cache hit)
+538 http cache baseline-browser-mapping@https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.43.tgz 0ms (cache hit)
+539 http cache available-typed-arrays@https://registry.npmjs.org/available-typed-arrays/-/available-typed-arrays-1.0.7.tgz 0ms (cache hit)
+540 http cache axobject-query@https://registry.npmjs.org/axobject-query/-/axobject-query-4.1.0.tgz 0ms (cache hit)
+541 http cache balanced-match@https://registry.npmjs.org/balanced-match/-/balanced-match-1.0.2.tgz 0ms (cache hit)
+542 http cache axe-core@https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz 0ms (cache hit)
+543 http cache async-function@https://registry.npmjs.org/async-function/-/async-function-1.0.0.tgz 0ms (cache hit)
+544 http cache arraybuffer.prototype.slice@https://registry.npmjs.org/arraybuffer.prototype.slice/-/arraybuffer.prototype.slice-1.0.4.tgz 0ms (cache hit)
+545 http cache array.prototype.flatmap@https://registry.npmjs.org/array.prototype.flatmap/-/array.prototype.flatmap-1.3.3.tgz 0ms (cache hit)
+546 http cache assertion-error@https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz 0ms (cache hit)
+547 http cache ast-types-flow@https://registry.npmjs.org/ast-types-flow/-/ast-types-flow-0.0.8.tgz 0ms (cache hit)
+548 http cache array.prototype.flat@https://registry.npmjs.org/array.prototype.flat/-/array.prototype.flat-1.3.3.tgz 0ms (cache hit)
+549 http cache array.prototype.findlastindex@https://registry.npmjs.org/array.prototype.findlastindex/-/array.prototype.findlastindex-1.2.6.tgz 0ms (cache hit)
+550 http cache array-buffer-byte-length@https://registry.npmjs.org/array-buffer-byte-length/-/array-buffer-byte-length-1.0.2.tgz 0ms (cache hit)
+551 http cache array.prototype.tosorted@https://registry.npmjs.org/array.prototype.tosorted/-/array.prototype.tosorted-1.1.4.tgz 0ms (cache hit)
+552 http cache array.prototype.findlast@https://registry.npmjs.org/array.prototype.findlast/-/array.prototype.findlast-1.2.5.tgz 0ms (cache hit)
+553 http cache aria-query@https://registry.npmjs.org/aria-query/-/aria-query-5.3.2.tgz 0ms (cache hit)
+554 http cache argparse@https://registry.npmjs.org/argparse/-/argparse-2.0.1.tgz 0ms (cache hit)
+555 http cache ansi-styles@https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz 0ms (cache hit)
+556 http cache ajv@https://registry.npmjs.org/ajv/-/ajv-6.15.0.tgz 0ms (cache hit)
+557 http cache array-includes@https://registry.npmjs.org/array-includes/-/array-includes-3.2.0.tgz 0ms (cache hit)
+558 http cache @vitest/spy@https://registry.npmjs.org/@vitest/spy/-/spy-4.1.12.tgz 0ms (cache hit)
+559 http cache @vitest/runner@https://registry.npmjs.org/@vitest/runner/-/runner-4.1.12.tgz 0ms (cache hit)
+560 http cache acorn-jsx@https://registry.npmjs.org/acorn-jsx/-/acorn-jsx-5.3.2.tgz 0ms (cache hit)
+561 http cache @vitest/expect@https://registry.npmjs.org/@vitest/expect/-/expect-4.1.12.tgz 0ms (cache hit)
+562 http cache @vitest/pretty-format@https://registry.npmjs.org/@vitest/pretty-format/-/pretty-format-4.1.12.tgz 0ms (cache hit)
+563 http cache acorn@https://registry.npmjs.org/acorn/-/acorn-8.19.0.tgz 0ms (cache hit)
+564 http cache @vitest/snapshot@https://registry.npmjs.org/@vitest/snapshot/-/snapshot-4.1.12.tgz 0ms (cache hit)
+565 http cache @unrs/resolver-binding-win32-x64-msvc@https://registry.npmjs.org/@unrs/resolver-binding-win32-x64-msvc/-/resolver-binding-win32-x64-msvc-1.13.0.tgz 0ms (cache hit)
+566 http cache @typescript-eslint/visitor-keys@https://registry.npmjs.org/@typescript-eslint/visitor-keys/-/visitor-keys-8.75.0.tgz 0ms (cache hit)
+567 http cache @vitest/utils@https://registry.npmjs.org/@vitest/utils/-/utils-4.1.12.tgz 0ms (cache hit)
+568 http cache @typescript-eslint/typescript-estree@https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.75.0.tgz 0ms (cache hit)
+569 http cache @typescript-eslint/type-utils@https://registry.npmjs.org/@typescript-eslint/type-utils/-/type-utils-8.75.0.tgz 0ms (cache hit)
+570 http cache @vitest/mocker@https://registry.npmjs.org/@vitest/mocker/-/mocker-4.1.12.tgz 0ms (cache hit)
+571 http cache @typescript-eslint/utils@https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.75.0.tgz 0ms (cache hit)
+572 http cache @typescript-eslint/types@https://registry.npmjs.org/@typescript-eslint/types/-/types-8.75.0.tgz 0ms (cache hit)
+573 http cache @typescript-eslint/scope-manager@https://registry.npmjs.org/@typescript-eslint/scope-manager/-/scope-manager-8.75.0.tgz 0ms (cache hit)
+574 http cache @types/react-dom@https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz 0ms (cache hit)
+575 http cache @typescript-eslint/parser@https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.75.0.tgz 0ms (cache hit)
+576 http cache @typescript-eslint/tsconfig-utils@https://registry.npmjs.org/@typescript-eslint/tsconfig-utils/-/tsconfig-utils-8.75.0.tgz 0ms (cache hit)
+577 http cache @types/json5@https://registry.npmjs.org/@types/json5/-/json5-0.0.29.tgz 0ms (cache hit)
+578 http cache @types/node@https://registry.npmjs.org/@types/node/-/node-22.20.7.tgz 0ms (cache hit)
+579 http cache @typescript-eslint/eslint-plugin@https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.75.0.tgz 0ms (cache hit)
+580 http cache @typescript-eslint/project-service@https://registry.npmjs.org/@typescript-eslint/project-service/-/project-service-8.75.0.tgz 0ms (cache hit)
+581 http cache @types/papaparse@https://registry.npmjs.org/@types/papaparse/-/papaparse-5.5.2.tgz 0ms (cache hit)
+582 http cache @types/estree@https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz 0ms (cache hit)
+583 http cache @tanstack/query-core@https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.108.7.tgz 0ms (cache hit)
+584 http cache @types/json-schema@https://registry.npmjs.org/@types/json-schema/-/json-schema-7.0.15.tgz 0ms (cache hit)
+585 http cache @tanstack/react-query@https://registry.npmjs.org/@tanstack/react-query/-/react-query-5.108.7.tgz 0ms (cache hit)
+586 http cache @types/chai@https://registry.npmjs.org/@types/chai/-/chai-5.2.3.tgz 0ms (cache hit)
+587 http cache @tailwindcss/oxide-win32-x64-msvc@https://registry.npmjs.org/@tailwindcss/oxide-win32-x64-msvc/-/oxide-win32-x64-msvc-4.3.5.tgz 0ms (cache hit)
+588 http cache @types/react@https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz 0ms (cache hit)
+589 http cache @tailwindcss/postcss@https://registry.npmjs.org/@tailwindcss/postcss/-/postcss-4.3.5.tgz 0ms (cache hit)
+590 http cache @types/deep-eql@https://registry.npmjs.org/@types/deep-eql/-/deep-eql-4.0.2.tgz 0ms (cache hit)
+591 http cache @tailwindcss/node@https://registry.npmjs.org/@tailwindcss/node/-/node-4.3.5.tgz 0ms (cache hit)
+592 http cache @swc/helpers@https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.24.tgz 0ms (cache hit)
+593 http cache @tailwindcss/oxide@https://registry.npmjs.org/@tailwindcss/oxide/-/oxide-4.3.5.tgz 0ms (cache hit)
+594 http cache @standard-schema/spec@https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz 0ms (cache hit)
+595 http cache @playwright/test@https://registry.npmjs.org/@playwright/test/-/test-1.65.2.tgz 0ms (cache hit)
+596 http cache @rollup/rollup-win32-x64-msvc@https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.70.1.tgz 0ms (cache hit)
+597 http cache @rtsao/scc@https://registry.npmjs.org/@rtsao/scc/-/scc-1.1.0.tgz 0ms (cache hit)
+598 http cache @nodelib/fs.walk@https://registry.npmjs.org/@nodelib/fs.walk/-/fs.walk-1.2.8.tgz 0ms (cache hit)
+599 http cache @nodelib/fs.stat@https://registry.npmjs.org/@nodelib/fs.stat/-/fs.stat-2.0.5.tgz 0ms (cache hit)
+600 http cache @nolyfill/is-core-module@https://registry.npmjs.org/@nolyfill/is-core-module/-/is-core-module-1.0.39.tgz 0ms (cache hit)
+601 http cache @nodelib/fs.scandir@https://registry.npmjs.org/@nodelib/fs.scandir/-/fs.scandir-2.1.5.tgz 0ms (cache hit)
+602 http cache @next/swc-win32-x64-msvc@https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.5.1.tgz 0ms (cache hit)
+603 http cache @next/safe-image-optimization@https://registry.npmjs.org/@next/safe-image-optimization/-/safe-image-optimization-0.0.5.tgz 0ms (cache hit)
+604 http cache @next/safe-image-optimization-win32-x64-msvc@https://registry.npmjs.org/@next/safe-image-optimization-win32-x64-msvc/-/safe-image-optimization-win32-x64-msvc-0.0.5.tgz 0ms (cache hit)
+605 http cache @jridgewell/sourcemap-codec@https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz 0ms (cache hit)
+606 http cache @jridgewell/trace-mapping@https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz 0ms (cache hit)
+607 http cache @next/env@https://registry.npmjs.org/@next/env/-/env-16.5.1.tgz 0ms (cache hit)
+608 http cache @jridgewell/resolve-uri@https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz 0ms (cache hit)
+609 http cache @next/eslint-plugin-next@https://registry.npmjs.org/@next/eslint-plugin-next/-/eslint-plugin-next-16.5.1.tgz 0ms (cache hit)
+610 http cache @isaacs/nonrecursive-glob-match@https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz 0ms (cache hit)
+611 http cache @img/sharp-win32-x64@https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.35.6.tgz 0ms (cache hit)
+612 http cache @jridgewell/remapping@https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz 0ms (cache hit)
+613 http cache @jridgewell/gen-mapping@https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz 0ms (cache hit)
+614 http cache @humanwhocodes/retry@https://registry.npmjs.org/@humanwhocodes/retry/-/retry-0.4.3.tgz 0ms (cache hit)
+615 http cache @img/sharp-wasm32@https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.6.tgz 0ms (cache hit)
+616 http cache @img/colour@https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz 0ms (cache hit)
+617 http cache @humanwhocodes/module-importer@https://registry.npmjs.org/@humanwhocodes/module-importer/-/module-importer-1.0.1.tgz 0ms (cache hit)
+618 http cache @humanfs/types@https://registry.npmjs.org/@humanfs/types/-/types-0.15.0.tgz 0ms (cache hit)
+619 http cache @eslint/plugin-kit@https://registry.npmjs.org/@eslint/plugin-kit/-/plugin-kit-0.4.1.tgz 0ms (cache hit)
+620 http cache @fontsource-variable/dm-sans@https://registry.npmjs.org/@fontsource-variable/dm-sans/-/dm-sans-5.3.1.tgz 0ms (cache hit)
+621 http cache @humanfs/core@https://registry.npmjs.org/@humanfs/core/-/core-0.19.2.tgz 0ms (cache hit)
+622 http cache @humanfs/node@https://registry.npmjs.org/@humanfs/node/-/node-0.16.8.tgz 0ms (cache hit)
+623 http cache @eslint/object-schema@https://registry.npmjs.org/@eslint/object-schema/-/object-schema-2.1.7.tgz 0ms (cache hit)
+624 http cache @eslint/js@https://registry.npmjs.org/@eslint/js/-/js-9.39.5.tgz 0ms (cache hit)
+625 http cache @eslint/eslintrc@https://registry.npmjs.org/@eslint/eslintrc/-/eslintrc-3.3.7.tgz 0ms (cache hit)
+626 http cache @eslint/core@https://registry.npmjs.org/@eslint/core/-/core-0.17.0.tgz 0ms (cache hit)
+627 http cache @eslint-community/regexpp@https://registry.npmjs.org/@eslint-community/regexpp/-/regexpp-4.12.4.tgz 0ms (cache hit)
+628 http cache @esbuild/win32-x64@https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.28.2.tgz 0ms (cache hit)
+629 http cache @eslint-community/eslint-utils@https://registry.npmjs.org/@eslint-community/eslint-utils/-/eslint-utils-4.10.1.tgz 0ms (cache hit)
+630 http cache @eslint/config-array@https://registry.npmjs.org/@eslint/config-array/-/config-array-0.21.2.tgz 0ms (cache hit)
+631 http cache @eslint/config-helpers@https://registry.npmjs.org/@eslint/config-helpers/-/config-helpers-0.4.2.tgz 0ms (cache hit)
+632 http cache @emnapi/runtime@https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz 0ms (cache hit)
+633 http cache @babel/traverse@https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.17.tgz 0ms (cache hit)
+634 http cache @babel/types@https://registry.npmjs.org/@babel/types/-/types-7.29.17.tgz 0ms (cache hit)
+635 http cache @babel/helpers@https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.17.tgz 0ms (cache hit)
+636 http cache @babel/helper-validator-identifier@https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.17.tgz 0ms (cache hit)
+637 http cache @babel/parser@https://registry.npmjs.org/@babel/parser/-/parser-7.29.17.tgz 0ms (cache hit)
+638 http cache @babel/helper-module-imports@https://registry.npmjs.org/@babel/helper-module-imports/-/helper-module-imports-7.29.17.tgz 0ms (cache hit)
+639 http cache @babel/helper-validator-option@https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.17.tgz 0ms (cache hit)
+640 http cache @babel/template@https://registry.npmjs.org/@babel/template/-/template-7.29.17.tgz 0ms (cache hit)
+641 http cache @babel/helper-module-transforms@https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.17.tgz 0ms (cache hit)
+642 http cache @babel/helper-string-parser@https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.17.tgz 0ms (cache hit)
+643 http cache @babel/generator@https://registry.npmjs.org/@babel/generator/-/generator-7.29.17.tgz 0ms (cache hit)
+644 http cache @babel/helper-globals@https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-7.29.17.tgz 0ms (cache hit)
+645 http cache @babel/helper-compilation-targets@https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.17.tgz 0ms (cache hit)
+646 http cache @babel/compat-data@https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.17.tgz 0ms (cache hit)
+647 http cache @babel/core@https://registry.npmjs.org/@babel/core/-/core-7.29.17.tgz 0ms (cache hit)
+648 http cache @babel/code-frame@https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.17.tgz 0ms (cache hit)
+649 http cache picomatch@https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz 0ms (cache hit)
+650 http cache @alloc/quick-lru@https://registry.npmjs.org/@alloc/quick-lru/-/quick-lru-5.3.0.tgz 0ms (cache hit)
+651 http cache picomatch@https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz 0ms (cache hit)
+652 http cache tslib@https://registry.npmjs.org/tslib/-/tslib-2.3.0.tgz 0ms (cache hit)
+653 http cache magic-string@https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz 0ms (cache hit)
+654 http cache fdir@https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz 0ms (cache hit)
+655 http cache semver@https://registry.npmjs.org/semver/-/semver-7.8.6.tgz 0ms (cache hit)
+656 http cache json5@https://registry.npmjs.org/json5/-/json5-1.0.2.tgz 0ms (cache hit)
+657 http cache fdir@https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz 0ms (cache hit)
+658 http cache semver@https://registry.npmjs.org/semver/-/semver-7.8.6.tgz 0ms (cache hit)
+659 http cache picomatch@https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz 0ms (cache hit)
+660 http cache debug@https://registry.npmjs.org/debug/-/debug-3.2.7.tgz 0ms (cache hit)
+661 http cache postcss@https://registry.npmjs.org/postcss/-/postcss-8.5.23.tgz 0ms (cache hit)
+662 http cache debug@https://registry.npmjs.org/debug/-/debug-3.2.7.tgz 0ms (cache hit)
+663 http cache glob-parent@https://registry.npmjs.org/glob-parent/-/glob-parent-5.1.2.tgz 0ms (cache hit)
+664 http cache debug@https://registry.npmjs.org/debug/-/debug-3.2.7.tgz 0ms (cache hit)
+665 http cache magic-string@https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz 0ms (cache hit)
+666 http cache globals@https://registry.npmjs.org/globals/-/globals-16.4.0.tgz 0ms (cache hit)
+667 http cache tslib@https://registry.npmjs.org/tslib/-/tslib-2.3.0.tgz 0ms (cache hit)
+668 http cache magic-string@https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz 0ms (cache hit)
+669 http cache semver@https://registry.npmjs.org/semver/-/semver-7.8.6.tgz 0ms (cache hit)
+670 http cache minimatch@https://registry.npmjs.org/minimatch/-/minimatch-11.0.11.tgz 0ms (cache hit)
+671 http cache eslint-visitor-keys@https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-5.0.1.tgz 0ms (cache hit)
+672 http cache ignore@https://registry.npmjs.org/ignore/-/ignore-7.0.17.tgz 0ms (cache hit)
+673 http cache brace-expansion@https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.4.tgz 0ms (cache hit)
+674 http cache balanced-match@https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz 0ms (cache hit)
+675 http cache eslint-visitor-keys@https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-3.4.3.tgz 0ms (cache hit)
+676 http cache eslint-visitor-keys@https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-3.4.3.tgz 0ms (cache hit)
+677 http cache @eslint-community/eslint-utils@https://registry.npmjs.org/@eslint-community/eslint-utils/-/eslint-utils-4.9.1.tgz 0ms (cache hit)
+678 warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+679 info run esbuild@0.28.2 postinstall node_modules/esbuild node install.js
+680 info run esbuild@0.28.2 postinstall { code: 0, signal: null }
+681 silly ADD node_modules/@ai-business-analyst/web
+682 silly ADD node_modules/@ai-business-analyst/shared
+683 silly ADD node_modules/zustand
+684 silly ADD node_modules/zrender
+685 silly ADD node_modules/zrender/node_modules/tslib
+686 silly ADD node_modules/zod-validation-error
+687 silly ADD node_modules/zod
+688 silly ADD node_modules/yocto-queue
+689 silly ADD node_modules/yallist
+690 silly ADD node_modules/word-wrap
+691 silly ADD node_modules/why-is-node-running
+692 silly ADD node_modules/which-typed-array
+693 silly ADD node_modules/which-collection
+694 silly ADD node_modules/which-builtin-type
+695 silly ADD node_modules/which-boxed-primitive
+696 silly ADD node_modules/which
+697 silly ADD node_modules/vitest
+698 silly ADD node_modules/vitest/node_modules/picomatch
+699 silly ADD node_modules/vitest/node_modules/magic-string
+700 silly ADD node_modules/vite
+701 silly ADD node_modules/vite/node_modules/picomatch
+702 silly ADD node_modules/vite/node_modules/fdir
+703 silly ADD node_modules/uri-js
+704 silly ADD node_modules/update-browserslist-db
+705 silly ADD node_modules/unrs-resolver
+706 silly ADD node_modules/undici-types
+707 silly ADD node_modules/unbox-primitive
+708 silly ADD node_modules/typescript-eslint
+709 silly ADD node_modules/typescript
+710 silly ADD node_modules/typed-array-length
+711 silly ADD node_modules/typed-array-byte-offset
+712 silly ADD node_modules/typed-array-byte-length
+713 silly ADD node_modules/typed-array-buffer
+714 silly ADD node_modules/type-check
+715 silly ADD node_modules/tslib
+716 silly ADD node_modules/tsconfig-paths
+717 silly ADD node_modules/tsconfig-paths/node_modules/json5
+718 silly ADD node_modules/ts-api-utils
+719 silly ADD node_modules/to-regex-range
+720 silly ADD node_modules/tinyrainbow
+721 silly ADD node_modules/tinyglobby
+722 silly ADD node_modules/tinyglobby/node_modules/picomatch
+723 silly ADD node_modules/tinyglobby/node_modules/fdir
+724 silly ADD node_modules/tinyexec
+725 silly ADD node_modules/tinybench
+726 silly ADD node_modules/tapable
+727 silly ADD node_modules/tailwindcss
+728 silly ADD node_modules/tailwind-merge
+729 silly ADD node_modules/supports-preserve-symlinks-flag
+730 silly ADD node_modules/supports-color
+731 silly ADD node_modules/styled-jsx
+732 silly ADD node_modules/strip-json-comments
+733 silly ADD node_modules/strip-bom
+734 silly ADD node_modules/string.prototype.trimstart
+735 silly ADD node_modules/string.prototype.trimend
+736 silly ADD node_modules/string.prototype.trim
+737 silly ADD node_modules/string.prototype.repeat
+738 silly ADD node_modules/string.prototype.matchall
+739 silly ADD node_modules/string.prototype.includes
+740 silly ADD node_modules/stop-iteration-iterator
+741 silly ADD node_modules/std-env
+742 silly ADD node_modules/stackback
+743 silly ADD node_modules/stable-hash
+744 silly ADD node_modules/source-map-js
+745 silly ADD node_modules/siginfo
+746 silly ADD node_modules/side-channel-weakmap
+747 silly ADD node_modules/side-channel-map
+748 silly ADD node_modules/side-channel-list
+749 silly ADD node_modules/side-channel
+750 silly ADD node_modules/shebang-regex
+751 silly ADD node_modules/shebang-command
+752 silly ADD node_modules/sharp
+753 silly ADD node_modules/sharp/node_modules/semver
+754 silly ADD node_modules/set-proto
+755 silly ADD node_modules/set-function-name
+756 silly ADD node_modules/set-function-length
+757 silly ADD node_modules/semver
+758 silly ADD node_modules/scheduler
+759 silly ADD node_modules/safe-regex-test
+760 silly ADD node_modules/safe-push-apply
+761 silly ADD node_modules/safe-array-concat
+762 silly ADD node_modules/run-parallel
+763 silly ADD node_modules/rollup
+764 silly ADD node_modules/reusify
+765 silly ADD node_modules/resolve-pkg-maps
+766 silly ADD node_modules/resolve-from
+767 silly ADD node_modules/resolve
+768 silly ADD node_modules/regexp.prototype.flags
+769 silly ADD node_modules/reflect.getprototypeof
+770 silly ADD node_modules/react-is
+771 silly ADD node_modules/react-dom
+772 silly ADD node_modules/react
+773 silly ADD node_modules/queue-microtask
+774 silly ADD node_modules/punycode
+775 silly ADD node_modules/prop-types
+776 silly ADD node_modules/prelude-ls
+777 silly ADD node_modules/postcss
+778 silly ADD node_modules/possible-typed-array-names
+779 silly ADD node_modules/playwright-core
+780 silly ADD node_modules/playwright
+781 silly ADD node_modules/picomatch
+782 silly ADD node_modules/picocolors
+783 silly ADD node_modules/pathe
+784 silly ADD node_modules/path-parse
+785 silly ADD node_modules/path-key
+786 silly ADD node_modules/path-exists
+787 silly ADD node_modules/parent-module
+788 silly ADD node_modules/papaparse
+789 silly ADD node_modules/p-locate
+790 silly ADD node_modules/p-limit
+791 silly ADD node_modules/own-keys
+792 silly ADD node_modules/optionator
+793 silly ADD node_modules/obug
+794 silly ADD node_modules/object.values
+795 silly ADD node_modules/object.groupby
+796 silly ADD node_modules/object.fromentries
+797 silly ADD node_modules/object.entries
+798 silly ADD node_modules/object.assign
+799 silly ADD node_modules/object-keys
+800 silly ADD node_modules/object-inspect
+801 silly ADD node_modules/object-assign
+802 silly ADD node_modules/node-releases
+803 silly ADD node_modules/node-exports-info
+804 silly ADD node_modules/next
+805 silly ADD node_modules/next/node_modules/postcss
+806 silly ADD node_modules/natural-compare
+807 silly ADD node_modules/napi-postinstall
+808 silly ADD node_modules/nanoid
+809 silly ADD node_modules/ms
+810 silly ADD node_modules/minimist
+811 silly ADD node_modules/minimatch
+812 silly ADD node_modules/micromatch
+813 silly ADD node_modules/merge2
+814 silly ADD node_modules/math-intrinsics
+815 silly ADD node_modules/magic-string
+816 silly ADD node_modules/lucide-react
+817 silly ADD node_modules/lru-cache
+818 silly ADD node_modules/loose-envify
+819 silly ADD node_modules/lodash.merge
+820 silly ADD node_modules/locate-path
+821 silly ADD node_modules/lightningcss-win32-x64-msvc
+822 silly ADD
+823 silly ADD
+824 silly ADD
+825 silly ADD
+826 silly ADD
+827 silly ADD
+828 silly ADD
+829 silly ADD
+830 silly ADD
+831 silly ADD
+832 silly ADD node_modules/lightningcss
+833 silly ADD node_modules/levn
+834 silly ADD node_modules/language-tags
+835 silly ADD node_modules/language-subtag-registry
+836 silly ADD node_modules/keyv
+837 silly ADD node_modules/jsx-ast-utils
+838 silly ADD node_modules/json5
+839 silly ADD node_modules/json-stable-stringify-without-jsonify
+840 silly ADD node_modules/json-schema-traverse
+841 silly ADD node_modules/json-buffer
+842 silly ADD node_modules/jsesc
+843 silly ADD node_modules/js-yaml
+844 silly ADD node_modules/js-tokens
+845 silly ADD node_modules/jiti
+846 silly ADD node_modules/iterator.prototype
+847 silly ADD node_modules/isexe
+848 silly ADD node_modules/isarray
+849 silly ADD node_modules/is-weakset
+850 silly ADD node_modules/is-weakref
+851 silly ADD node_modules/is-weakmap
+852 silly ADD node_modules/is-typed-array
+853 silly ADD node_modules/is-symbol
+854 silly ADD node_modules/is-string
+855 silly ADD node_modules/is-shared-array-buffer
+856 silly ADD node_modules/is-set
+857 silly ADD node_modules/is-regex
+858 silly ADD node_modules/is-number-object
+859 silly ADD node_modules/is-number
+860 silly ADD node_modules/is-negative-zero
+861 silly ADD node_modules/is-map
+862 silly ADD node_modules/is-glob
+863 silly ADD node_modules/is-generator-function
+864 silly ADD node_modules/is-finalizationregistry
+865 silly ADD node_modules/is-extglob
+866 silly ADD node_modules/is-document.all
+867 silly ADD node_modules/is-date-object
+868 silly ADD node_modules/is-data-view
+869 silly ADD node_modules/is-core-module
+870 silly ADD node_modules/is-callable
+871 silly ADD node_modules/is-bun-module
+872 silly ADD node_modules/is-bun-module/node_modules/semver
+873 silly ADD node_modules/is-boolean-object
+874 silly ADD node_modules/is-bigint
+875 silly ADD node_modules/is-async-function
+876 silly ADD node_modules/is-array-buffer
+877 silly ADD node_modules/internal-slot
+878 silly ADD node_modules/imurmurhash
+879 silly ADD node_modules/import-fresh
+880 silly ADD node_modules/ignore
+881 silly ADD node_modules/html-to-image
+882 silly ADD node_modules/hermes-parser
+883 silly ADD node_modules/hermes-estree
+884 silly ADD node_modules/hasown
+885 silly ADD node_modules/has-tostringtag
+886 silly ADD node_modules/has-symbols
+887 silly ADD node_modules/has-proto
+888 silly ADD node_modules/has-property-descriptors
+889 silly ADD node_modules/has-flag
+890 silly ADD node_modules/has-bigints
+891 silly ADD node_modules/graceful-fs
+892 silly ADD node_modules/gopd
+893 silly ADD node_modules/globalthis
+894 silly ADD node_modules/globals
+895 silly ADD node_modules/glob-parent
+896 silly ADD node_modules/get-tsconfig
+897 silly ADD node_modules/get-symbol-description
+898 silly ADD node_modules/get-proto
+899 silly ADD node_modules/get-intrinsic
+900 silly ADD node_modules/gensync
+901 silly ADD node_modules/generator-function
+902 silly ADD node_modules/functions-have-names
+903 silly ADD node_modules/function.prototype.name
+904 silly ADD node_modules/function-bind
+905 silly ADD
+906 silly ADD node_modules/for-each
+907 silly ADD node_modules/flatted
+908 silly ADD node_modules/flat-cache
+909 silly ADD node_modules/find-up
+910 silly ADD node_modules/fill-range
+911 silly ADD node_modules/file-entry-cache
+912 silly ADD node_modules/fastq
+913 silly ADD node_modules/fast-levenshtein
+914 silly ADD node_modules/fast-json-stable-stringify
+915 silly ADD node_modules/fast-glob
+916 silly ADD node_modules/fast-glob/node_modules/glob-parent
+917 silly ADD node_modules/fast-deep-equal
+918 silly ADD node_modules/expect-type
+919 silly ADD node_modules/esutils
+920 silly ADD node_modules/estree-walker
+921 silly ADD node_modules/estraverse
+922 silly ADD node_modules/esrecurse
+923 silly ADD node_modules/esquery
+924 silly ADD node_modules/espree
+925 silly ADD node_modules/eslint-visitor-keys
+926 silly ADD node_modules/eslint-scope
+927 silly ADD node_modules/eslint-plugin-react-hooks
+928 silly ADD node_modules/eslint-plugin-react
+929 silly ADD node_modules/eslint-plugin-jsx-a11y
+930 silly ADD node_modules/eslint-plugin-import
+931 silly ADD node_modules/eslint-plugin-import/node_modules/debug
+932 silly ADD node_modules/eslint-module-utils
+933 silly ADD node_modules/eslint-module-utils/node_modules/debug
+934 silly ADD node_modules/eslint-import-resolver-typescript
+935 silly ADD node_modules/eslint-import-resolver-node
+936 silly ADD node_modules/eslint-import-resolver-node/node_modules/debug
+937 silly ADD node_modules/eslint-config-next
+938 silly ADD node_modules/eslint-config-next/node_modules/globals
+939 silly ADD node_modules/eslint
+940 silly ADD node_modules/escape-string-regexp
+941 silly ADD node_modules/escalade
+942 silly ADD node_modules/esbuild
+943 silly ADD node_modules/es-to-primitive
+944 silly ADD node_modules/es-shim-unscopables
+945 silly ADD node_modules/es-set-tostringtag
+946 silly ADD node_modules/es-object-atoms
+947 silly ADD node_modules/es-module-lexer
+948 silly ADD node_modules/es-iterator-helpers
+949 silly ADD node_modules/es-errors
+950 silly ADD node_modules/es-define-property
+951 silly ADD node_modules/es-abstract-get
+952 silly ADD node_modules/es-abstract
+953 silly ADD node_modules/enhanced-resolve
+954 silly ADD node_modules/emoji-regex
+955 silly ADD node_modules/electron-to-chromium
+956 silly ADD node_modules/echarts
+957 silly ADD node_modules/echarts/node_modules/tslib
+958 silly ADD node_modules/dunder-proto
+959 silly ADD node_modules/doctrine
+960 silly ADD node_modules/detect-libc
+961 silly ADD node_modules/define-properties
+962 silly ADD node_modules/define-data-property
+963 silly ADD node_modules/deep-is
+964 silly ADD node_modules/debug
+965 silly ADD node_modules/data-view-byte-offset
+966 silly ADD node_modules/data-view-byte-length
+967 silly ADD node_modules/data-view-buffer
+968 silly ADD node_modules/damerau-levenshtein
+969 silly ADD node_modules/csstype
+970 silly ADD node_modules/cross-spawn
+971 silly ADD node_modules/convert-source-map
+972 silly ADD node_modules/concat-map
+973 silly ADD node_modules/color-name
+974 silly ADD node_modules/color-convert
+975 silly ADD node_modules/clsx
+976 silly ADD node_modules/client-only
+977 silly ADD node_modules/chalk
+978 silly ADD node_modules/chai
+979 silly ADD node_modules/caniuse-lite
+980 silly ADD node_modules/callsites
+981 silly ADD node_modules/call-bound
+982 silly ADD node_modules/call-bind-apply-helpers
+983 silly ADD node_modules/call-bind
+984 silly ADD node_modules/browserslist
+985 silly ADD node_modules/braces
+986 silly ADD node_modules/brace-expansion
+987 silly ADD node_modules/baseline-browser-mapping
+988 silly ADD node_modules/balanced-match
+989 silly ADD node_modules/axobject-query
+990 silly ADD node_modules/axe-core
+991 silly ADD node_modules/available-typed-arrays
+992 silly ADD node_modules/async-function
+993 silly ADD node_modules/ast-types-flow
+994 silly ADD node_modules/assertion-error
+995 silly ADD node_modules/arraybuffer.prototype.slice
+996 silly ADD node_modules/array.prototype.tosorted
+997 silly ADD node_modules/array.prototype.flatmap
+998 silly ADD node_modules/array.prototype.flat
+999 silly ADD node_modules/array.prototype.findlastindex
+1000 silly ADD node_modules/array.prototype.findlast
+1001 silly ADD node_modules/array-includes
+1002 silly ADD node_modules/array-buffer-byte-length
+1003 silly ADD node_modules/aria-query
+1004 silly ADD node_modules/argparse
+1005 silly ADD node_modules/ansi-styles
+1006 silly ADD node_modules/ajv
+1007 silly ADD node_modules/acorn-jsx
+1008 silly ADD node_modules/acorn
+1009 silly ADD node_modules/@vitest/utils
+1010 silly ADD node_modules/@vitest/spy
+1011 silly ADD node_modules/@vitest/snapshot
+1012 silly ADD node_modules/@vitest/snapshot/node_modules/magic-string
+1013 silly ADD node_modules/@vitest/runner
+1014 silly ADD node_modules/@vitest/pretty-format
+1015 silly ADD node_modules/@vitest/mocker
+1016 silly ADD node_modules/@vitest/mocker/node_modules/magic-string
+1017 silly ADD node_modules/@vitest/expect
+1018 silly ADD node_modules/@unrs/resolver-binding-win32-x64-msvc
+1019 silly ADD
+1020 silly ADD
+1021 silly ADD
+1022 silly ADD
+1023 silly ADD
+1024 silly ADD
+1025 silly ADD
+1026 silly ADD
+1027 silly ADD
+1028 silly ADD
+1029 silly ADD
+1030 silly ADD
+1031 silly ADD
+1032 silly ADD
+1033 silly ADD
+1034 silly ADD
+1035 silly ADD
+1036 silly ADD
+1037 silly ADD
+1038 silly ADD
+1039 silly ADD node_modules/@typescript-eslint/visitor-keys
+1040 silly ADD node_modules/@typescript-eslint/visitor-keys/node_modules/eslint-visitor-keys
+1041 silly ADD node_modules/@typescript-eslint/utils
+1042 silly ADD node_modules/@typescript-eslint/typescript-estree
+1043 silly ADD node_modules/@typescript-eslint/typescript-estree/node_modules/semver
+1044 silly ADD node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch
+1045 silly ADD node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion
+1046 silly ADD node_modules/@typescript-eslint/typescript-estree/node_modules/balanced-match
+1047 silly ADD node_modules/@typescript-eslint/types
+1048 silly ADD node_modules/@typescript-eslint/type-utils
+1049 silly ADD node_modules/@typescript-eslint/tsconfig-utils
+1050 silly ADD node_modules/@typescript-eslint/scope-manager
+1051 silly ADD node_modules/@typescript-eslint/project-service
+1052 silly ADD node_modules/@typescript-eslint/parser
+1053 silly ADD node_modules/@typescript-eslint/eslint-plugin
+1054 silly ADD node_modules/@typescript-eslint/eslint-plugin/node_modules/ignore
+1055 silly ADD node_modules/@types/react-dom
+1056 silly ADD node_modules/@types/react
+1057 silly ADD node_modules/@types/papaparse
+1058 silly ADD node_modules/@types/node
+1059 silly ADD node_modules/@types/json5
+1060 silly ADD node_modules/@types/json-schema
+1061 silly ADD node_modules/@types/estree
+1062 silly ADD node_modules/@types/deep-eql
+1063 silly ADD node_modules/@types/chai
+1064 silly ADD node_modules/@tanstack/react-query
+1065 silly ADD node_modules/@tanstack/query-core
+1066 silly ADD node_modules/@tailwindcss/postcss
+1067 silly ADD node_modules/@tailwindcss/oxide-win32-x64-msvc
+1068 silly ADD
+1069 silly ADD node_modules/@tailwindcss/oxide-wasm32-wasi
+1070 silly ADD
+1071 silly ADD
+1072 silly ADD
+1073 silly ADD
+1074 silly ADD
+1075 silly ADD
+1076 silly ADD
+1077 silly ADD
+1078 silly ADD
+1079 silly ADD node_modules/@tailwindcss/oxide
+1080 silly ADD node_modules/@tailwindcss/node
+1081 silly ADD node_modules/@swc/helpers
+1082 silly ADD node_modules/@standard-schema/spec
+1083 silly ADD node_modules/@rtsao/scc
+1084 silly ADD node_modules/@rollup/rollup-win32-x64-msvc
+1085 silly ADD
+1086 silly ADD
+1087 silly ADD
+1088 silly ADD
+1089 silly ADD
+1090 silly ADD
+1091 silly ADD
+1092 silly ADD
+1093 silly ADD
+1094 silly ADD
+1095 silly ADD
+1096 silly ADD
+1097 silly ADD
+1098 silly ADD
+1099 silly ADD
+1100 silly ADD
+1101 silly ADD node_modules/@playwright/test
+1102 silly ADD node_modules/@nolyfill/is-core-module
+1103 silly ADD node_modules/@nodelib/fs.walk
+1104 silly ADD node_modules/@nodelib/fs.stat
+1105 silly ADD node_modules/@nodelib/fs.scandir
+1106 silly ADD node_modules/@next/swc-win32-x64-msvc
+1107 silly ADD
+1108 silly ADD
+1109 silly ADD
+1110 silly ADD
+1111 silly ADD
+1112 silly ADD
+1113 silly ADD
+1114 silly ADD node_modules/@next/safe-image-optimization-win32-x64-msvc
+1115 silly ADD
+1116 silly ADD
+1117 silly ADD
+1118 silly ADD
+1119 silly ADD
+1120 silly ADD
+1121 silly ADD
+1122 silly ADD
+1123 silly ADD
+1124 silly ADD
+1125 silly ADD node_modules/@next/safe-image-optimization
+1126 silly ADD node_modules/@next/eslint-plugin-next
+1127 silly ADD node_modules/@next/eslint-plugin-next/node_modules/eslint-visitor-keys
+1128 silly ADD node_modules/@next/eslint-plugin-next/node_modules/@eslint-community/eslint-utils
+1129 silly ADD node_modules/@next/env
+1130 silly ADD node_modules/@jridgewell/trace-mapping
+1131 silly ADD node_modules/@jridgewell/sourcemap-codec
+1132 silly ADD node_modules/@jridgewell/resolve-uri
+1133 silly ADD node_modules/@jridgewell/remapping
+1134 silly ADD node_modules/@jridgewell/gen-mapping
+1135 silly ADD node_modules/@isaacs/nonrecursive-glob-match
+1136 silly ADD node_modules/@img/sharp-win32-x64
+1137 silly ADD
+1138 silly ADD
+1139 silly ADD
+1140 silly ADD node_modules/@img/sharp-wasm32
+1141 silly ADD
+1142 silly ADD
+1143 silly ADD
+1144 silly ADD
+1145 silly ADD
+1146 silly ADD
+1147 silly ADD
+1148 silly ADD
+1149 silly ADD
+1150 silly ADD
+1151 silly ADD
+1152 silly ADD
+1153 silly ADD
+1154 silly ADD
+1155 silly ADD
+1156 silly ADD
+1157 silly ADD
+1158 silly ADD
+1159 silly ADD
+1160 silly ADD
+1161 silly ADD
+1162 silly ADD node_modules/@img/colour
+1163 silly ADD node_modules/@humanwhocodes/retry
+1164 silly ADD node_modules/@humanwhocodes/module-importer
+1165 silly ADD node_modules/@humanfs/types
+1166 silly ADD node_modules/@humanfs/node
+1167 silly ADD node_modules/@humanfs/core
+1168 silly ADD node_modules/@fontsource-variable/dm-sans
+1169 silly ADD node_modules/@eslint/plugin-kit
+1170 silly ADD node_modules/@eslint/object-schema
+1171 silly ADD node_modules/@eslint/js
+1172 silly ADD node_modules/@eslint/eslintrc
+1173 silly ADD node_modules/@eslint/core
+1174 silly ADD node_modules/@eslint/config-helpers
+1175 silly ADD node_modules/@eslint/config-array
+1176 silly ADD node_modules/@eslint-community/regexpp
+1177 silly ADD node_modules/@eslint-community/eslint-utils
+1178 silly ADD node_modules/@eslint-community/eslint-utils/node_modules/eslint-visitor-keys
+1179 silly ADD node_modules/@esbuild/win32-x64
+1180 silly ADD
+1181 silly ADD
+1182 silly ADD
+1183 silly ADD
+1184 silly ADD
+1185 silly ADD
+1186 silly ADD
+1187 silly ADD
+1188 silly ADD
+1189 silly ADD
+1190 silly ADD
+1191 silly ADD
+1192 silly ADD
+1193 silly ADD
+1194 silly ADD
+1195 silly ADD
+1196 silly ADD
+1197 silly ADD
+1198 silly ADD
+1199 silly ADD
+1200 silly ADD
+1201 silly ADD
+1202 silly ADD
+1203 silly ADD
+1204 silly ADD
+1205 silly ADD node_modules/@emnapi/runtime
+1206 silly ADD node_modules/@babel/types
+1207 silly ADD node_modules/@babel/traverse
+1208 silly ADD node_modules/@babel/template
+1209 silly ADD node_modules/@babel/parser
+1210 silly ADD node_modules/@babel/helpers
+1211 silly ADD node_modules/@babel/helper-validator-option
+1212 silly ADD node_modules/@babel/helper-validator-identifier
+1213 silly ADD node_modules/@babel/helper-string-parser
+1214 silly ADD node_modules/@babel/helper-module-transforms
+1215 silly ADD node_modules/@babel/helper-module-imports
+1216 silly ADD node_modules/@babel/helper-globals
+1217 silly ADD node_modules/@babel/helper-compilation-targets
+1218 silly ADD node_modules/@babel/generator
+1219 silly ADD node_modules/@babel/core
+1220 silly ADD node_modules/@babel/compat-data
+1221 silly ADD node_modules/@babel/code-frame
+1222 silly ADD node_modules/@alloc/quick-lru
+1223 verbose cwd D:\Hackathon\ai-business-analyst
+1224 verbose os Windows_NT 10.0.22631
+1225 verbose node v22.17.1
+1226 verbose npm  v10.9.2
+1227 verbose exit 0
+1228 info ok

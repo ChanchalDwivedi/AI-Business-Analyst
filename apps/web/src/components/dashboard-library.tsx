@@ -88,8 +88,9 @@ function LocalDashboardLibrary() {
 function AccountDashboardLibrary() {
   const router = useRouter();
   const client = useQueryClient();
-  const account = useAccount().data?.account;
-  const { t } = useLocale();
+  const session = useAccount();
+  const account = session.data?.account;
+  const { t, locale } = useLocale();
   const dashboards = useSavedDashboards();
   const [search, setSearch] = useState("");
   const [themeFilter, setThemeFilter] = useState("all");
@@ -99,7 +100,22 @@ function AccountDashboardLibrary() {
   const [sharesFor, setSharesFor] = useState("");
   const [shares, setShares] = useState<Awaited<ReturnType<typeof listDashboardShares>>>([]);
   const [accessHistory, setAccessHistory] = useState<Awaited<ReturnType<typeof getShareAccessHistory>>>([]);
-  const [newShareUrl, setNewShareUrl] = useState("");
+  const [accessHistoryFor, setAccessHistoryFor] = useState("");
+  const [newShare, setNewShare] = useState<{ dashboardId: string; url: string }>();
+  const [auxiliaryBusy, setAuxiliaryBusy] = useState(false);
+  const [auxiliaryError, setAuxiliaryError] = useState("");
+  const formatDate = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  async function runAuxiliary(action: () => Promise<void>) {
+    setAuxiliaryError("");
+    setAuxiliaryBusy(true);
+    try {
+      await action();
+    } catch (reason) {
+      setAuxiliaryError(reason instanceof Error ? reason.message : t("errorGeneric"));
+    } finally {
+      setAuxiliaryBusy(false);
+    }
+  }
   const filtered = useMemo(() => (dashboards.data ?? []).filter((item) =>
     item.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) && (themeFilter === "all" || item.theme === themeFilter))
     .sort((a, b) => sort === "rows" ? b.row_count - a.row_count : sort === "theme" ? a.theme.localeCompare(b.theme) : a.name.localeCompare(b.name)),
@@ -128,7 +144,15 @@ function AccountDashboardLibrary() {
     },
   });
 
-  if (!account) return null;
+  if (session.isPending) return <p role="status">{t("checkingSession")}</p>;
+  if (session.isError) return <ContentPanel title={t("savedToAccountHeading")}>
+    <p className="feedback" data-tone="error" role="alert">{session.error.message}</p>
+    <ActionLink href="/settings">{t("goSettings")}</ActionLink>
+  </ContentPanel>;
+  if (!account) return <ContentPanel title={t("savedToAccountHeading")}>
+    <p>{t("signInSyncHelp")}</p>
+    <ActionLink href="/settings">{t("goSettings")}</ActionLink>
+  </ContentPanel>;
   return <section className="dashboard-draft-list account-dashboard-list" aria-labelledby="account-dashboards-heading">
     <h2 id="account-dashboards-heading">{t("savedToAccountHeading")}</h2>
     <div className="dashboard-library-filters">
@@ -137,26 +161,26 @@ function AccountDashboardLibrary() {
       <label className="form-label">{t("sortBy")}<select className="form-control" value={sort} onChange={(event) => setSort(event.target.value)}><option value="name">{t("name")}</option><option value="rows">{t("rowCount")}</option><option value="theme">{t("theme")}</option></select></label>
     </div>
     {dashboards.isPending && <p role="status">Loading saved dashboards…</p>}
-    {(action.error ?? dashboards.error) && <p className="feedback" data-tone="error" role="alert">{(action.error ?? dashboards.error)?.message}</p>}
+    {(auxiliaryError || action.error || dashboards.error) && <p className="feedback" data-tone="error" role="alert">{auxiliaryError || action.error?.message || dashboards.error?.message}</p>}
     {dashboards.data?.length === 0 && <p>{t("noSavedAccountDashboards")}</p>}
     {Boolean(dashboards.data?.length) && filtered.length === 0 && <p role="status">{t("noDashboardMatches")}</p>}
     <ul>{filtered.map((item) => <li key={item.id}>
-      <div><h3>{item.name}</h3><p>{dashboardThemes[item.theme].name} · {item.row_count} rows{item.updated_at ? ` · Updated ${new Date(item.updated_at).toLocaleString()}` : ""}</p></div>
+      <div><h3>{item.name}</h3><p>{dashboardThemes[item.theme].name} · {item.row_count} rows{item.updated_at ? ` · Updated ${formatDate(item.updated_at)}` : ""}</p></div>
       <div className="dashboard-library-primary">
-        <button className="primary-action" type="button" disabled={action.isPending}
+          <button className="primary-action" type="button" disabled={action.isPending || auxiliaryBusy}
           onClick={() => action.mutate({ id: item.id })}>{t("openSavedDashboard")}</button>
         <details className="dashboard-library-more">
           <summary className="dashboard-secondary">{t("moreActions")} <ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="dashboard-actions">
-            <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={() => action.mutate({ id: item.id, duplicate: true })}>{t("duplicate")}</button>
-            <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={async () => {
-              const name = window.prompt(t("dashboardName"), item.name)?.trim(); if (!name || !account) return;
+            <button className="dashboard-secondary" type="button" disabled={action.isPending || auxiliaryBusy} onClick={() => action.mutate({ id: item.id, duplicate: true })}>{t("duplicate")}</button>
+            <button className="dashboard-secondary" type="button" disabled={action.isPending || auxiliaryBusy} onClick={() => void runAuxiliary(async () => {
+              const name = window.prompt(t("dashboardName"), item.name)?.trim(); if (!name) return;
               const draft = await fetchAccountDashboard(item.id); await saveAccountDashboard({ ...draft, dataset: { ...draft.dataset, name } }, account.email); await client.invalidateQueries({ queryKey: accountDashboardKey });
-            }}>{t("rename")}</button>
-            <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={async () => {
+            })}>{t("rename")}</button>
+            <button className="dashboard-secondary" type="button" disabled={action.isPending || auxiliaryBusy} onClick={() => void runAuxiliary(async () => {
               const result = await fetchDashboardVersions(item.id); setVersions(result); setHistoryFor(historyFor === item.id ? "" : item.id);
-            }}>{t("versionHistory")}</button>
-            <button className="dashboard-secondary" type="button" onClick={async () => {
+            })}>{t("versionHistory")}</button>
+            <button className="dashboard-secondary" type="button" disabled={action.isPending || auxiliaryBusy} onClick={() => void runAuxiliary(async () => {
               try {
                 const visibility = window.confirm(t("shareLinkCreatePrompt")) ? "public" : "private";
                 const permission = visibility === "public" ? "viewer" : (window.confirm(t("editorPrompt")) ? "editor" : "viewer");
@@ -168,20 +192,49 @@ function AccountDashboardLibrary() {
                 const expiresInHours = expiry ? Number(expiry) : undefined;
                 if (expiry && (expiresInHours === undefined || !Number.isInteger(expiresInHours) || expiresInHours < 1 || expiresInHours > 8760)) throw new Error("Expiry must be 1 to 8760 hours.");
                 const link = await createDashboardShare(item.id, { visibility, permission, accessMode, inviteEmail, password, expiresInHours });
-                const url = new URL(link.url, window.location.origin).toString(); setNewShareUrl(url);
+                const url = new URL(link.url, window.location.origin).toString();
+                setNewShare({ dashboardId: item.id, url });
+                setSharesFor(item.id);
+                setShares(await listDashboardShares(item.id));
                 await navigator.clipboard.writeText(url);
-                setShares(await listDashboardShares(item.id)); setSharesFor(item.id);
-              } catch { window.alert(t("shareCopyError")); }
-            }}>{t("createShareLink")}</button>
-            <button className="dashboard-secondary" type="button" onClick={async () => { setShares(await listDashboardShares(item.id)); setSharesFor(sharesFor === item.id ? "" : item.id); }}>{t("manageShares")}</button>
-            <button className="dashboard-secondary" type="button" disabled={action.isPending} onClick={() => {
+              } catch (reason) {
+                throw new Error(reason instanceof Error ? reason.message : t("shareCopyError"));
+              }
+            })}>{t("createShareLink")}</button>
+            <button className="dashboard-secondary" type="button" disabled={action.isPending || auxiliaryBusy} onClick={() => void runAuxiliary(async () => {
+              const nextOpen = sharesFor === item.id ? "" : item.id;
+              if (nextOpen) setShares(await listDashboardShares(item.id));
+              setSharesFor(nextOpen);
+            })}>{t("manageShares")}</button>
+            <button className="dashboard-secondary" type="button" disabled={action.isPending || auxiliaryBusy} onClick={() => {
               if (window.confirm(`${t("deleteSavedDashboard")}: ${item.name}?`)) action.mutate({ id: item.id, remove: true });
             }}>{t("deleteSavedDashboard")}</button>
           </div>
         </details>
       </div>
-      {historyFor === item.id && <details className="dashboard-library-details" open><summary>{t("savedVersions")}</summary>{versions.length ? versions.map(({ version, createdAt }) => <p key={version}>{t("versionHistory")} {version} · {new Date(createdAt).toLocaleString()} <button className="dashboard-secondary" type="button" onClick={() => action.mutate({ id: item.id, restore: version })}>{t("restore")}</button></p>) : <p>{t("noEarlierVersions")}</p>}</details>}
-      {sharesFor === item.id && <details className="dashboard-library-details" open><summary>{t("shareLinks")}</summary>{newShareUrl && <p>{t("newLinkCopied")}: <a href={newShareUrl}>{newShareUrl}</a> ({t("copyLinkNow")})</p>}{shares.map((share) => <div key={share.id}><p>{t(share.visibility as "public" | "private")} · {share.permission} · {share.access_mode === "invite" ? `${t("invited")}: ${share.invite_email}` : t("anyoneWithLink")} · {share.revoked_at ? t("revoked") : share.expires_at ? `${t("expires")} ${new Date(share.expires_at).toLocaleString()}` : t("noExpiry")}</p><button className="dashboard-secondary" type="button" onClick={async () => { setAccessHistory(await getShareAccessHistory(share.id)); }}>{t("accessHistory")}</button>{!share.revoked_at && <button className="dashboard-secondary" type="button" onClick={async () => { await revokeDashboardShare(share.id); setShares(await listDashboardShares(item.id)); }}>{t("revokeLink")}</button>}</div>)}{accessHistory.map((entry, index) => <p key={`${entry.accessedAt}-${index}`}>{new Date(entry.accessedAt).toLocaleString()} · {entry.outcome}</p>)}</details>}
+      {historyFor === item.id && <details className="dashboard-library-details" open><summary>{t("savedVersions")}</summary>{versions.length ? versions.map(({ version, createdAt }) => <p key={version}>{t("versionHistory")} {version} · {formatDate(createdAt)} <button className="dashboard-secondary" type="button" disabled={action.isPending || auxiliaryBusy} onClick={() => { if (window.confirm(`${t("restore")} ${version}?`)) action.mutate({ id: item.id, restore: version }); }}>{t("restore")}</button></p>) : <p>{t("noEarlierVersions")}</p>}</details>}
+      {sharesFor === item.id && <details className="dashboard-library-details" open>
+        <summary>{t("shareLinks")}</summary>
+        {newShare?.dashboardId === item.id && <p>{t("newLinkCopied")}: <a href={newShare.url}>{newShare.url}</a> ({t("copyLinkNow")})</p>}
+        {shares.map((share) => <div key={share.id}>
+          <p>{t(share.visibility as "public" | "private")} · {share.permission} · {share.access_mode === "invite" ? `${t("invited")}: ${share.invite_email}` : t("anyoneWithLink")} · {share.revoked_at ? t("revoked") : share.expires_at ? `${t("expires")} ${formatDate(share.expires_at)}` : t("noExpiry")}</p>
+          <button className="dashboard-secondary" type="button" disabled={auxiliaryBusy} onClick={() => void runAuxiliary(async () => {
+            setAccessHistoryFor(share.id);
+            setAccessHistory([]);
+            setAccessHistory(await getShareAccessHistory(share.id));
+          })}>{t("accessHistory")}</button>
+          {!share.revoked_at && <button className="dashboard-secondary" type="button" disabled={auxiliaryBusy} onClick={() => {
+            if (window.confirm(`${t("revokeLink")}?`)) void runAuxiliary(async () => {
+              await revokeDashboardShare(share.id);
+              setShares(await listDashboardShares(item.id));
+            });
+          }}>{t("revokeLink")}</button>}
+          {accessHistoryFor === share.id && (auxiliaryBusy
+            ? <p role="status">{t("loadingAccessHistory")}</p>
+            : accessHistory.length ? accessHistory.map((entry, index) => <p key={`${entry.accessedAt}-${index}`}>{formatDate(entry.accessedAt)} · {entry.outcome}</p>)
+              : <p>{t("noShareAccess")}</p>)}
+        </div>)}
+      </details>}
     </li>)}</ul>
   </section>;
 }

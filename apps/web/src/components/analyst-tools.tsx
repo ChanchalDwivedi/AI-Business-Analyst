@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { API_PREFIX } from "@ai-business-analyst/shared";
@@ -20,6 +20,7 @@ const alertsSchema = z.array(alertSchema);
 const alertHistorySchema = z.array(evaluationSchema);
 const API = `${API_PREFIX}/analyst` as const;
 type Alert = z.infer<typeof alertSchema>;
+type AlertAction = { kind: "save" | "evaluate" | "history" | "delete"; id?: string };
 const toolViews = [
   { id: "sql-editor", label: "sqlTitle" },
   { id: "query-history", label: "queryHistory" },
@@ -35,9 +36,16 @@ function display(value: unknown) {
 export function AnalystTools() {
   const { locale, t } = useLocale();
   const account = useAccount();
+  const accountEmail = account.data?.account?.email;
   const client = useQueryClient();
   const catalog = useQuery({ queryKey: ["analyst", "catalog", account.data?.account?.email], queryFn: () => requestJson(`${API}/catalog`, catalogSchema), enabled: Boolean(account.data?.account), retry: false });
   const history = useQuery({ queryKey: ["analyst", "history", account.data?.account?.email], queryFn: () => requestJson(`${API}/history`, historySchema), enabled: Boolean(account.data?.account), retry: false });
+  const alertsQuery = useQuery({
+    queryKey: ["analyst", "alerts", accountEmail],
+    queryFn: () => requestJson(`${API}/alerts`, alertsSchema),
+    enabled: Boolean(account.data?.account),
+    retry: false,
+  });
   const dashboards = useSavedDashboards();
   const [view, setView] = useState<(typeof toolViews)[number]["id"]>("sql-editor");
   const editor = useRef<HTMLTextAreaElement>(null);
@@ -73,14 +81,15 @@ export function AnalystTools() {
   const [notifyInApp, setNotifyInApp] = useState(true);
   const [notifyEmail, setNotifyEmail] = useState(false);
   const [editing, setEditing] = useState<string>();
-  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const alerts = alertsQuery.data ?? [];
   const [alertHistory, setAlertHistory] = useState<z.infer<typeof alertHistorySchema>>([]);
   const [alertError, setAlertError] = useState("");
-
-  useEffect(() => {
-    if (!account.data?.account) return;
-    void requestJson(`${API}/alerts`, alertsSchema).then(setAlerts).catch((reason: Error) => setAlertError(reason.message));
-  }, [account.data?.account]);
+  const [alertStatus, setAlertStatus] = useState("");
+  const alertsLoading = Boolean(account.data?.account && alertsQuery.isPending);
+  const [alertAction, setAlertAction] = useState<AlertAction | null>(null);
+  const dateTimeFormatter = useMemo(() => new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
+    dateStyle: "medium", timeStyle: "short",
+  }), [locale]);
 
   async function runQuery() {
     setBusy(true); setQueryError(""); setResult(undefined);
@@ -105,43 +114,85 @@ export function AnalystTools() {
   }
 
   async function refreshAlerts() {
-    setAlerts(await requestJson(`${API}/alerts`, alertsSchema));
+    setAlertError("");
+    const refreshed = await alertsQuery.refetch();
+    if (refreshed.error) throw refreshed.error;
   }
 
   async function saveAlert(event: React.FormEvent) {
-    event.preventDefault(); setAlertError("");
-    const body = { dashboardId, metricName, direction, threshold: Number(threshold), ...(target.trim() ? { target: Number(target) } : {}), frequency, enabled, notifyInApp, notifyEmail };
+    event.preventDefault();
+    if (alertAction) return;
+    const wasEditing = Boolean(editing);
+    setAlertAction({ kind: "save" });
+    setAlertError("");
+    setAlertStatus("");
     try {
+      const body = { dashboardId, metricName, direction, threshold: Number(threshold), ...(target.trim() ? { target: Number(target) } : {}), frequency, enabled, notifyInApp, notifyEmail };
       if (!body.dashboardId || !body.metricName || !Number.isFinite(body.threshold) || (body.target !== undefined && !Number.isFinite(body.target))) throw new Error("Enter a valid dashboard, KPI, and numeric threshold.");
       await requestJson(editing ? `${API}/alerts/${editing}` : `${API}/alerts`, z.unknown(), undefined, { method: editing ? "PUT" : "POST", body });
       setEditing(undefined); setThreshold(""); setTarget(""); await refreshAlerts();
+      setAlertStatus(t(wasEditing ? "alertUpdated" : "alertSaved"));
     } catch (reason) { setAlertError(reason instanceof Error ? reason.message : t("errorGeneric")); }
+    finally { setAlertAction(null); }
   }
 
   function editAlert(alert: Alert) {
+    setAlertStatus("");
     setEditing(alert.id); setDashboardId(alert.dashboardId); setMetricName(alert.metricName); setDirection(alert.direction);
     setThreshold(String(alert.threshold)); setTarget(alert.target == null ? "" : String(alert.target)); setFrequency(alert.frequency); setEnabled(alert.enabled);
     setNotifyInApp(alert.notifyInApp); setNotifyEmail(alert.notifyEmail);
   }
 
   async function evaluateAlert(id: string) {
+    if (alertAction) return;
+    setAlertAction({ kind: "evaluate", id });
     setAlertError("");
+    setAlertStatus("");
     try {
       await requestJson(`${API}/alerts/${id}/evaluate`, z.unknown(), undefined, { method: "POST", body: {} });
       await refreshAlerts(); setAlertHistory(await requestJson(`${API}/alerts/${id}/history`, alertHistorySchema));
     } catch (reason) { setAlertError(reason instanceof Error ? reason.message : t("errorGeneric")); }
+    finally { setAlertAction(null); }
   }
 
   async function viewAlertHistory(id: string) {
+    if (alertAction) return;
+    setAlertAction({ kind: "history", id });
     setAlertError("");
+    setAlertStatus("");
     try { setAlertHistory(await requestJson(`${API}/alerts/${id}/history`, alertHistorySchema)); }
     catch (reason) { setAlertError(reason instanceof Error ? reason.message : t("errorGeneric")); }
+    finally { setAlertAction(null); }
   }
 
   async function removeAlert(id: string) {
+    if (alertAction) return;
     if (!window.confirm(locale === "hi" ? "यह अलर्ट हटाएँ?" : "Delete this alert?")) return;
-    try { await requestJson(`${API}/alerts/${id}`, z.undefined(), undefined, { method: "DELETE" }); await refreshAlerts(); }
+    setAlertAction({ kind: "delete", id });
+    setAlertError("");
+    setAlertStatus("");
+    try {
+      await requestJson(`${API}/alerts/${id}`, z.undefined(), undefined, { method: "DELETE" });
+      await refreshAlerts();
+      setAlertStatus(t("alertDeleted"));
+    }
     catch (reason) { setAlertError(reason instanceof Error ? reason.message : t("errorGeneric")); }
+    finally { setAlertAction(null); }
+  }
+
+  function resetAlertForm() {
+    setEditing(undefined);
+    setDashboardId("");
+    setMetricName("");
+    setDirection("above");
+    setThreshold("");
+    setTarget("");
+    setFrequency("daily");
+    setEnabled(true);
+    setNotifyInApp(true);
+    setNotifyEmail(false);
+    setAlertError("");
+    setAlertStatus("");
   }
 
   if (account.isPending) return <p role="status">{t("checkingSession")}</p>;
@@ -220,7 +271,7 @@ export function AnalystTools() {
       </div>
       {(history.error || historyError) && <p role="alert">{historyError || history.error?.message}</p>}
       {history.data?.length ? <ul className="analyst-history">{history.data.map((item) => <li className={styles.historyItem} key={item.id}>
-        <div><strong>{item.datasetName}</strong><p>{item.status} · {item.rowCount ?? 0} {t("rows")} · {item.durationMs ?? 0} {t("ms")} · {new Date(item.createdAt).toLocaleString()}</p>
+        <div><strong>{item.datasetName}</strong><p>{item.status} · {item.rowCount ?? 0} {t("rows")} · {item.durationMs ?? 0} {t("ms")} · {dateTimeFormatter.format(new Date(item.createdAt))}</p>
           <code>{item.sql}</code>{item.errorMessage && <p role="alert">{item.errorMessage}</p>}</div>
         <button className="dashboard-secondary" type="button" onClick={() => {
           setDatasetId(item.datasetId);
@@ -233,34 +284,37 @@ export function AnalystTools() {
       </li>)}</ul> : history.isSuccess && <p>{t("noHistory")}</p>}
     </section>
 
-    <section id="kpi-alert" className="content-panel analyst-panel" aria-labelledby="kpi-alert-heading" hidden={view !== "kpi-alert"}>
+    <section id="kpi-alert" className="content-panel analyst-panel" aria-labelledby="kpi-alert-heading" aria-busy={Boolean(alertAction) || alertsLoading} hidden={view !== "kpi-alert"}>
       <h2 id="kpi-alert-heading">{t("alertsTitle")}</h2>
       <form className={`analyst-form ${styles.alertForm}`} onSubmit={(event) => void saveAlert(event)}>
-        <label className="form-label">{t("dashboard")}<select className="form-control" value={dashboardId} onChange={(event) => setDashboardId(event.target.value)}>
+        <label className="form-label">{t("dashboard")}<select className="form-control" value={dashboardId} disabled={Boolean(alertAction)} onChange={(event) => setDashboardId(event.target.value)}>
           <option value="">{t("chooseDashboard")}</option>{dashboards.data?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
-        <label className="form-label">{t("metric")}<select className="form-control" value={metricName} onChange={(event) => setMetricName(event.target.value)}>
+        <label className="form-label">{t("metric")}<select className="form-control" value={metricName} disabled={Boolean(alertAction)} onChange={(event) => setMetricName(event.target.value)}>
           <option value="">{t("chooseMetric")}</option>{metrics.map((metric) => <option key={metric.name} value={metric.name}>{metric.name}</option>)}
         </select></label>
-        <label className="form-label">{t("direction")}<select className="form-control" value={direction} onChange={(event) => setDirection(event.target.value === "below" ? "below" : "above")}><option value="above">{t("above")}</option><option value="below">{t("below")}</option></select></label>
-        <label className="form-label">{t("threshold")}<input className="form-control" type="number" step="any" required value={threshold} onChange={(event) => setThreshold(event.target.value)} /></label>
-        <label className="form-label">{t("target")}<input className="form-control" type="number" step="any" value={target} onChange={(event) => setTarget(event.target.value)} /></label>
-        <label className="form-label">{t("frequency")}<select className="form-control" value={frequency} onChange={(event) => setFrequency(event.target.value as typeof frequency)}><option value="hourly">{t("hourly")}</option><option value="daily">{t("daily")}</option><option value="weekly">{t("weekly")}</option></select></label>
+        <label className="form-label">{t("direction")}<select className="form-control" value={direction} disabled={Boolean(alertAction)} onChange={(event) => setDirection(event.target.value === "below" ? "below" : "above")}><option value="above">{t("above")}</option><option value="below">{t("below")}</option></select></label>
+        <label className="form-label">{t("threshold")}<input className="form-control" type="number" step="any" required disabled={Boolean(alertAction)} value={threshold} onChange={(event) => setThreshold(event.target.value)} /></label>
+        <label className="form-label">{t("target")}<input className="form-control" type="number" step="any" disabled={Boolean(alertAction)} value={target} onChange={(event) => setTarget(event.target.value)} /></label>
+        <label className="form-label">{t("frequency")}<select className="form-control" value={frequency} disabled={Boolean(alertAction)} onChange={(event) => setFrequency(event.target.value as typeof frequency)}><option value="hourly">{t("hourly")}</option><option value="daily">{t("daily")}</option><option value="weekly">{t("weekly")}</option></select></label>
         {!metrics.length && dashboardId && <p className={styles.alertOptions}>{t("noMetrics")}</p>}
         <fieldset className={styles.alertOptions}>
           <legend>{locale === "hi" ? "अलर्ट विकल्प" : "Alert options"}</legend>
-          <label className="analyst-checkbox"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />{t("enabled")}</label>
-          <label className="analyst-checkbox"><input type="checkbox" checked={notifyInApp} onChange={(event) => setNotifyInApp(event.target.checked)} />{t("notifyInApp")}</label>
-          <label className="analyst-checkbox"><input type="checkbox" checked={notifyEmail} onChange={(event) => setNotifyEmail(event.target.checked)} />{t("notifyEmail")}</label>
+          <label className="analyst-checkbox"><input type="checkbox" disabled={Boolean(alertAction)} checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />{t("enabled")}</label>
+          <label className="analyst-checkbox"><input type="checkbox" disabled={Boolean(alertAction)} checked={notifyInApp} onChange={(event) => setNotifyInApp(event.target.checked)} />{t("notifyInApp")}</label>
+          <label className="analyst-checkbox"><input type="checkbox" disabled={Boolean(alertAction)} checked={notifyEmail} onChange={(event) => setNotifyEmail(event.target.checked)} />{t("notifyEmail")}</label>
         </fieldset>
-        <div className="dashboard-actions"><button className="primary-action" type="submit" disabled={!dashboardId || !metricName}>{editing ? t("updateAlert") : t("saveAlert")}</button>{editing && <button className="dashboard-secondary" type="button" onClick={() => setEditing(undefined)}>{t("cancel")}</button>}</div>
+        <div className="dashboard-actions"><button className="primary-action" type="submit" disabled={Boolean(alertAction) || !dashboardId || !metricName}>{alertAction?.kind === "save" ? t(editing ? "updatingAlert" : "savingAlert") : editing ? t("updateAlert") : t("saveAlert")}</button>{editing && <button className="dashboard-secondary" type="button" disabled={Boolean(alertAction)} onClick={resetAlertForm}>{t("cancel")}</button>}</div>
       </form>
-      {(alertError || dashboards.error) && <p role="alert">{alertError || dashboards.error?.message}</p>}
-      {alerts.length ? <ul className="analyst-history">{alerts.map((alert) => <li className={styles.historyItem} key={alert.id}>
+      {(alertError || alertsQuery.error || dashboards.error) && <p role="alert">{alertError || alertsQuery.error?.message || dashboards.error?.message}</p>}
+      {alertStatus && <p role="status">{alertStatus}</p>}
+      {alertsLoading && <p role="status">{t("loadingAlerts")}</p>}
+      {alerts.length > 0 && <ul className="analyst-history">{alerts.map((alert) => <li className={styles.historyItem} key={alert.id}>
         <div><strong>{alert.metricName}</strong><p>{alert.direction === "above" ? t("above") : t("below")} {alert.threshold}{alert.target != null ? ` · ${t("target")} ${alert.target}` : ""} · {t(alert.frequency)} · {alert.enabled ? t("enabledState") : t("disabledState")} · {[alert.notifyInApp ? t("notifyInApp") : "", alert.notifyEmail ? t("notifyEmail") : ""].filter(Boolean).join(", ")}</p></div>
-        <div className="dashboard-actions"><button className="dashboard-secondary" type="button" onClick={() => void evaluateAlert(alert.id)}>{t("evaluate")}</button><button className="dashboard-secondary" type="button" onClick={() => void viewAlertHistory(alert.id)}>{t("viewHistory")}</button><button className="dashboard-secondary" type="button" onClick={() => editAlert(alert)}>{t("edit")}</button><button className="dashboard-secondary" type="button" onClick={() => void removeAlert(alert.id)}>{t("delete")}</button></div>
-      </li>)}</ul> : <p>{t("noAlerts")}</p>}
-      {alertHistory.length > 0 && <div className="analyst-alert-history"><h3>{t("alertHistory")}</h3>{alertHistory.map((event, index) => <p key={`${event.evaluatedAt}-${index}`}>{new Date(event.evaluatedAt).toLocaleString()} · {event.observedValue ?? "—"} · {t(event.outcome)}{event.message ? ` · ${event.message}` : ""}</p>)}</div>}
+        <div className="dashboard-actions"><button className="dashboard-secondary" type="button" disabled={Boolean(alertAction)} onClick={() => void evaluateAlert(alert.id)}>{alertAction?.kind === "evaluate" && alertAction.id === alert.id ? t("evaluatingAlert") : t("evaluate")}</button><button className="dashboard-secondary" type="button" disabled={Boolean(alertAction)} onClick={() => void viewAlertHistory(alert.id)}>{alertAction?.kind === "history" && alertAction.id === alert.id ? t("loadingAlertHistory") : t("viewHistory")}</button><button className="dashboard-secondary" type="button" disabled={Boolean(alertAction)} onClick={() => editAlert(alert)}>{t("edit")}</button><button className="dashboard-secondary" type="button" disabled={Boolean(alertAction)} onClick={() => void removeAlert(alert.id)}>{alertAction?.kind === "delete" && alertAction.id === alert.id ? t("deletingAlert") : t("delete")}</button></div>
+      </li>)}</ul>}
+      {!alertsLoading && alerts.length === 0 && !alertError && !alertsQuery.error && !dashboards.error && <p>{t("noAlerts")}</p>}
+      {alertHistory.length > 0 && <div className="analyst-alert-history"><h3>{t("alertHistory")}</h3>{alertHistory.map((event, index) => <p key={`${event.evaluatedAt}-${index}`}>{dateTimeFormatter.format(new Date(event.evaluatedAt))} · {event.observedValue ?? "—"} · {t(event.outcome)}{event.message ? ` · ${event.message}` : ""}</p>)}</div>}
     </section>
   </div>;
 }
