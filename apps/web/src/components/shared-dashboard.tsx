@@ -20,7 +20,7 @@ export function SharedDashboard({ token }: { token: string }) {
     setBusy(true);
     setFeedback(undefined);
     try {
-      const data = await requestJson(`${API_PREFIX}/dashboards/shared/${encodeURIComponent(token)}/access`, accessSchema, undefined, { method: "POST", body: { password: password || undefined } });
+      const data = await requestJson(`${API_PREFIX}/dashboards/shared/access`, accessSchema, undefined, { method: "POST", body: { token, password: password || undefined } });
       setResult(data); setDraft(data.draft);
     } catch (reason) {
       setFeedback({ text: reason instanceof Error ? reason.message : "This share link is unavailable.", error: true });
@@ -46,8 +46,8 @@ export function SharedDashboard({ token }: { token: string }) {
     setBusy(true);
     setFeedback(undefined);
     try {
-      await requestJson(`${API_PREFIX}/dashboards/shared/${encodeURIComponent(token)}/save`, z.object({ saved: z.literal(true), updatedAt: z.string() }), undefined,
-        { method: "POST", body: { password: password || undefined, draft } });
+      await requestJson(`${API_PREFIX}/dashboards/shared/save`, z.object({ saved: z.literal(true), updatedAt: z.string() }), undefined,
+        { method: "POST", body: { token, password: password || undefined, draft } });
       setFeedback({ text: "Changes saved." });
     } catch (reason) {
       setFeedback({ text: reason instanceof Error ? reason.message : "Changes could not be saved.", error: true });

@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable
+import os
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -22,12 +23,13 @@ API_PREFIX = "/api/v1"
 
 
 def create_app() -> FastAPI:
+    docs_enabled = os.getenv("API_DOCS_ENABLED", "false").lower() == "true"
     app = FastAPI(
         title="AI Business Analyst API",
         version="0.1.0",
-        docs_url="/api/docs",
+        docs_url="/api/docs" if docs_enabled else None,
         redoc_url=None,
-        openapi_url="/api/openapi.json",
+        openapi_url="/api/openapi.json" if docs_enabled else None,
         swagger_ui_oauth2_redirect_url=None,
         responses={500: {"model": ApiErrorResponse, "description": "Internal error"}},
     )

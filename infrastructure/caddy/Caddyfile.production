@@ -1,4 +1,13 @@
 {$DOMAIN} {
 	encode zstd gzip
-	reverse_proxy web:3000
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "frame-ancestors 'none'"
+	}
+	reverse_proxy web:3000 {
+		header_up X-Analyst-Client-IP {http.request.remote.host}
+	}
 }

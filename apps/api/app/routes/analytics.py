@@ -2,6 +2,8 @@ import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
+
+from app.abuse_controls import client_rate_limit
 from pydantic import Field, StringConstraints, ValidationError
 
 from app.dashboard_ai import StrictModel, get_provider_config, request_ollama
@@ -34,7 +36,9 @@ class AnalyticalInsights(StrictModel):
     recommendations: Annotated[list[Observation], Field(max_length=5)]
 
 
-@router.post("/insights", dependencies=[Depends(require_browser_write)])
+@router.post("/insights", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "analysis", 30, 60, "Too many analysis requests. Try again shortly.",
+))])
 async def insights(request: Request, response: Response) -> AnalyticalInsights:
     try:
         async with asyncio.timeout(10):

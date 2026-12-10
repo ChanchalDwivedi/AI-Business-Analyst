@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field, ValidationError, field_validator
 
+from app.abuse_controls import client_rate_limit
 from app.account_schemas import ChatMessage, ColumnIndex, DashboardChart, FilterValue
 from app.dashboard_ai import StrictModel, get_provider_config, request_ollama
 from app.errors import ApiError
@@ -82,7 +83,9 @@ class Proposal(StrictModel):
     operations: list[Annotated[Add | Edit | Remove | Kpi | Filter | LayoutChange, Field(discriminator="kind")]] = Field(max_length=5)
 
 
-@router.post("", dependencies=[Depends(require_browser_write)], response_model_exclude_unset=True)
+@router.post("", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "ai-workload", 30, 60, "Too many AI requests. Try again shortly.",
+))], response_model_exclude_unset=True)
 async def dashboard_chat(request: Request, response: Response) -> Proposal:
     try:
         async with asyncio.timeout(10):

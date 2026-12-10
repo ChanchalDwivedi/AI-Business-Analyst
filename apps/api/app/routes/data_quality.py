@@ -3,6 +3,8 @@ import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
+
+from app.abuse_controls import client_rate_limit
 from pydantic import Field, StringConstraints, ValidationError
 
 from app.dashboard_ai import StrictModel, get_provider_config, request_ollama
@@ -27,7 +29,9 @@ class CleaningRecommendations(StrictModel):
     recommendations: Annotated[list[Advice], Field(max_length=5)]
 
 
-@router.post("/recommendations", dependencies=[Depends(require_browser_write)])
+@router.post("/recommendations", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "analysis", 30, 60, "Too many analysis requests. Try again shortly.",
+))])
 async def recommend(request: Request, response: Response) -> CleaningRecommendations:
     try:
         async with asyncio.timeout(10):

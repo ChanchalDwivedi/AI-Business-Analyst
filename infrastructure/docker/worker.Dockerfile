@@ -10,4 +10,4 @@ COPY --chown=worker:worker apps/worker/ /app/
 COPY --chown=worker:worker apps/api/app /app/api/app
 ENV PYTHONPATH=/app/api
 USER worker
-CMD ["celery", "-A", "worker", "worker", "--beat", "--schedule=/tmp/celerybeat-schedule", "--loglevel=INFO"]
+CMD ["celery", "-A", "worker", "worker", "--beat", "--concurrency=4", "--schedule=/tmp/celerybeat-schedule", "--loglevel=INFO"]

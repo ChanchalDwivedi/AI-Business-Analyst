@@ -8,6 +8,7 @@ from threading import BoundedSemaphore
 from fastapi import APIRouter, Depends, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
 
+from app.abuse_controls import client_rate_limit
 from app.errors import ApiError
 from app.file_import import DELIMITED, FORMATS, ImportResult, MIB
 from app.request_body import read_bounded_body
@@ -40,7 +41,9 @@ def run_parser(raw: bytes, filename: str, sheet: str | None) -> ImportResult:
         raise ApiError(422, "invalid_file", "The file could not be processed.") from None
 
 
-@router.post("", dependencies=[Depends(require_browser_write)], response_model_exclude_unset=True)
+@router.post("", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "file-import", 20, 3600, "Too many file imports. Try again later.",
+))], response_model_exclude_unset=True)
 async def import_file(
     request: Request,
     response: Response,

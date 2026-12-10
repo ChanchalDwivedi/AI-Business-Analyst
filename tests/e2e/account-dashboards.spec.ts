@@ -16,7 +16,7 @@ test("syncs a website preference and a dashboard theme across independent sign-i
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
-    await page.getByText("Dark", { exact: true }).click();
+    await page.getByRole("button", { name: "Dark mode", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
 
     await page.goto("/data-upload");

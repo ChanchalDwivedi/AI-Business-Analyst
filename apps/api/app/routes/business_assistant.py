@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field, FiniteFloat, StringConstraints, ValidationError
 
+from app.abuse_controls import client_rate_limit
 from app.account_schemas import ChatMessage
 from app.dashboard_ai import StrictModel, get_provider_config, request_ollama
 from app.errors import ApiError
@@ -64,7 +65,9 @@ class DashboardAnswerPlan(StrictModel):
     indexes: list[DashboardIndex] = Field(max_length=3)
 
 
-@router.post("/dashboard", dependencies=[Depends(require_browser_write)])
+@router.post("/dashboard", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "ai-workload", 30, 60, "Too many AI requests. Try again shortly.",
+))])
 async def answer_dashboard_question(request: Request, response: Response) -> BusinessAnswer:
     try:
         async with asyncio.timeout(10):
@@ -151,7 +154,9 @@ async def answer_dashboard_question(request: Request, response: Response) -> Bus
     return BusinessAnswer(answer=" ".join(answers), evidenceIds=citations)
 
 
-@router.post("", dependencies=[Depends(require_browser_write)])
+@router.post("", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "ai-workload", 30, 60, "Too many AI requests. Try again shortly.",
+))])
 async def answer_question(request: Request, response: Response) -> BusinessAnswer:
     try:
         async with asyncio.timeout(10):

@@ -52,10 +52,12 @@ class ShareInput(BaseModel):
 
 class ShareAccessInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    token: str | None = Field(default=None, max_length=100)
     password: str | None = Field(default=None, max_length=128)
 
 class ShareSaveInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    token: str | None = Field(default=None, max_length=100)
     password: str | None = Field(default=None, max_length=128)
     draft: dict
 
@@ -75,7 +77,7 @@ def create_share(dashboard_id: UUID, body: ShareInput, account_id: AccountId, re
             password_hash=password_hash, expires_at=now + timedelta(hours=body.expiresInHours) if body.expiresInHours else None,
             created_at=now))
     response.headers["Cache-Control"] = "no-store"
-    return {"id": str(share_id), "token": raw_token, "url": f"/shared/{raw_token}", "visibility": body.visibility,
+    return {"id": str(share_id), "token": raw_token, "url": f"/shared/#{raw_token}", "visibility": body.visibility,
             "permission": body.permission, "expiresAt": (now + timedelta(hours=body.expiresInHours)).isoformat() if body.expiresInHours else None}
 
 @router.get("/{dashboard_id}/shares")
@@ -111,9 +113,11 @@ def share_history(share_id: UUID, account_id: AccountId, response: Response):
     response.headers["Cache-Control"] = "no-store"
     return [{"accessedAt": row.accessed_at.isoformat(), "outcome": row.outcome} for row in rows]
 
+@router.post("/shared/access")
 @router.post("/shared/{token}/access")
-def shared_dashboard(token: str, body: ShareAccessInput, response: Response,
+def shared_dashboard(body: ShareAccessInput, response: Response, token: str | None = None,
                      user: Annotated[RowMapping | None, Depends(current_account)] = None):
+    token = token or body.token or ""
     if len(token) > 100: raise ApiError(404, "not_found", "Share link not found.")
     with get_engine().begin() as connection:
         token_hash = sha256(token.encode()).hexdigest()
@@ -134,16 +138,18 @@ def shared_dashboard(token: str, body: ShareAccessInput, response: Response,
     response.headers["Cache-Control"] = "no-store"
     return {"draft": Draft.model_validate(draft), "permission": share["permission"] if user else "viewer"}
 
+@router.post("/shared/save", dependencies=[Depends(require_browser_write)])
 @router.post("/shared/{token}/save", dependencies=[Depends(require_browser_write)])
-async def save_shared_dashboard(token: str, request: Request, response: Response,
+async def save_shared_dashboard(request: Request, response: Response, token: str | None = None,
                           user: Annotated[RowMapping | None, Depends(current_account)] = None):
-    if len(token) > 100 or user is None:
-        raise ApiError(401, "authentication_required", "Sign in to edit this shared dashboard.")
     try:
         raw = await read_bounded_body(request, MAX_DRAFT_BYTES + 2048, "application/json")
         body = ShareSaveInput.model_validate_json(raw)
         draft = Draft.model_validate(body.draft)
     except ValidationError: raise ApiError(422, "validation_error", "The dashboard draft is invalid.") from None
+    token = token or body.token or ""
+    if len(token) > 100 or user is None:
+        raise ApiError(401, "authentication_required", "Sign in to edit this shared dashboard.")
     with get_engine().begin() as connection:
         token_hash = sha256(token.encode()).hexdigest()
         set_dashboard_access_context(connection, account_id=user["id"], email=user["email"], token_hash=token_hash)

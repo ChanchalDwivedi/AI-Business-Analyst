@@ -1,8 +1,6 @@
 import logging
 import os
-import smtplib
-import ssl
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from email.errors import HeaderParseError
 from email.headerregistry import Address
@@ -19,6 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.accounts import accounts, recovery_tokens, sessions
 from app.db.session import DatabaseConfigurationError, get_engine
+from app.mailer import SMTPSettings
 
 logger = logging.getLogger(__name__)
 
@@ -32,12 +31,8 @@ def hash_token(token: str) -> str:
 @dataclass(frozen=True)
 class RecoveryMailer:
     origin: str
-    host: str
-    port: int
     sender: Address
-    starttls: bool
-    username: str
-    password: str = field(repr=False)
+    smtp: SMTPSettings
 
     @classmethod
     def from_environment(cls) -> Self:
@@ -56,25 +51,13 @@ class RecoveryMailer:
         if origin.port == 0:
             raise ValueError("Invalid public application port.")
 
-        host = os.environ["SMTP_HOST"]
-        port = int(os.environ["SMTP_PORT"])
         sender = Address(addr_spec=os.environ["SMTP_FROM"])
-        starttls = os.getenv("SMTP_STARTTLS", "true").lower()
-        username = os.getenv("SMTP_USERNAME", "")
-        password = os.getenv("SMTP_PASSWORD", "")
-        if not host or not 1 <= port <= 65535 or starttls not in ("true", "false"):
-            raise ValueError("Invalid SMTP configuration.")
-        if bool(username) != bool(password) or (username and starttls == "false"):
-            raise ValueError("SMTP credentials require STARTTLS.")
+        smtp = SMTPSettings.from_environment(tls_required=origin.scheme == "https")
 
         return cls(
             origin=f"{origin.scheme}://{origin.netloc}",
-            host=host,
-            port=port,
             sender=sender,
-            starttls=starttls == "true",
-            username=username,
-            password=password,
+            smtp=smtp,
         )
 
     def send(self, recipient: str, token: str) -> None:
@@ -89,12 +72,7 @@ class RecoveryMailer:
             "This link expires in 20 minutes and can be used once. "
             "If you did not request a reset, you can ignore this message."
         )
-        with smtplib.SMTP(self.host, self.port, timeout=5) as smtp:
-            if self.starttls:
-                smtp.starttls(context=ssl.create_default_context())
-            if self.username:
-                smtp.login(self.username, self.password)
-            smtp.send_message(message, from_addr=self.sender.addr_spec, to_addrs=[destination.addr_spec])
+        self.smtp.send(message, from_addr=self.sender.addr_spec, to_addrs=[destination.addr_spec], timeout=5)
 
 
 def request_password_recovery(email: str) -> None:

@@ -1,9 +1,6 @@
 import os
-from collections import deque
 from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
-from threading import Lock
-from time import monotonic
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -16,6 +13,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Connection, RowMapping
 
 from app.account_recovery import hash_token, request_password_recovery, reset_account_password
+from app.abuse_controls import enforce_rate_limit
 from app.account_schemas import (
     Account,
     Contract,
@@ -39,32 +37,15 @@ SESSION_LENGTH = timedelta(days=7)
 PUBLIC_FIELDS = (accounts.c.email, accounts.c.appearance, accounts.c.display_name)
 hasher = PasswordHasher(parallelism=2)
 dummy_hash = hasher.hash(token_urlsafe())
-auth_attempts: deque[float] = deque()
-recovery_attempts: deque[float] = deque()
-reset_attempts: deque[float] = deque()
-revocation_attempts: deque[float] = deque()
-attempt_lock = Lock()
-
-
 def require_browser_write(request: Request) -> None:
     # A custom header cannot be sent cross-origin by browsers without a CORS preflight.
     if request.headers.get("x-analyst-write") != "1" or request.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
         raise ApiError(403, "forbidden", "This operation must be requested from the app.")
 
 
-def record_attempt(attempts: deque[float], limit: int, message: str) -> None:
-    # This deployment does not trust client-supplied IP headers for throttling.
-    now = monotonic()
-    with attempt_lock:
-        while attempts and attempts[0] <= now - 60:
-            attempts.popleft()
-        if len(attempts) >= limit:
-            raise ApiError(429, "rate_limited", message)
-        attempts.append(now)
-
-
-def limit_auth_attempts() -> None:
-    record_attempt(auth_attempts, 20, "Too many sign-in attempts. Try again in a minute.")
+def limit_auth_attempts(request: Request) -> None:
+    enforce_rate_limit(request, bucket="account-auth-ip", limit=20, window_seconds=60,
+                       message="Too many sign-in attempts. Try again in a minute.")
 
 
 def current_account(request: Request) -> RowMapping | None:
@@ -150,6 +131,9 @@ def get_session(response: Response, user: Annotated[RowMapping | None, Depends(c
 
 @router.post("/register", status_code=201, dependencies=[Depends(require_browser_write), Depends(limit_auth_attempts)])
 def register(credentials: CredentialsInput, request: Request, response: Response) -> SessionState:
+    enforce_rate_limit(request, bucket="account-auth-identity", identity=credentials.email.lower(),
+                       limit=10, window_seconds=900,
+                       message="Too many attempts for this email address. Try again later.")
     account_id = uuid4()
     password_hash = hasher.hash(credentials.password)
     with get_engine().begin() as connection:
@@ -165,6 +149,9 @@ def register(credentials: CredentialsInput, request: Request, response: Response
 
 @router.post("/login", dependencies=[Depends(require_browser_write), Depends(limit_auth_attempts)])
 def login(credentials: CredentialsInput, request: Request, response: Response) -> SessionState:
+    enforce_rate_limit(request, bucket="account-auth-identity", identity=credentials.email.lower(),
+                       limit=10, window_seconds=900,
+                       message="Too many attempts for this email address. Try again later.")
     with get_engine().connect() as connection:
         user = connection.execute(
             select(accounts.c.id, accounts.c.password_hash).where(accounts.c.email == credentials.email)
@@ -221,18 +208,23 @@ def set_profile(raw: AccountBody, account_id: AccountId, response: Response) -> 
 
 
 @router.post("/recovery", dependencies=[Depends(require_browser_write)])
-def request_recovery(raw: AccountBody, background: BackgroundTasks, response: Response) -> RecoveryResult:
+def request_recovery(raw: AccountBody, background: BackgroundTasks, request: Request, response: Response) -> RecoveryResult:
     recovery = read_account_input(raw, RecoveryRequest, "Enter a valid email address.")
-    record_attempt(recovery_attempts, 20, "Too many recovery requests. Try again in a minute.")
+    enforce_rate_limit(request, bucket="account-recovery-ip", limit=20, window_seconds=60,
+                       message="Too many recovery requests. Try again in a minute.")
+    enforce_rate_limit(request, bucket="account-recovery-email", identity=recovery.email.lower(),
+                       limit=3, window_seconds=3600,
+                       message="Too many recovery requests for this email address. Try again later.")
     background.add_task(request_password_recovery, recovery.email)
     response.headers["Cache-Control"] = "no-store"
     return RecoveryResult()
 
 
 @router.post("/reset", dependencies=[Depends(require_browser_write)])
-def reset_password(raw: AccountBody, response: Response) -> RecoveryResult:
+def reset_password(raw: AccountBody, request: Request, response: Response) -> RecoveryResult:
     reset = read_account_input(raw, PasswordReset, "Enter a valid recovery token and a password of 12 to 128 characters.")
-    record_attempt(reset_attempts, 20, "Too many reset attempts. Try again in a minute.")
+    enforce_rate_limit(request, bucket="account-reset-ip", limit=20, window_seconds=60,
+                       message="Too many reset attempts. Try again in a minute.")
     if not reset_account_password(reset.token, reset.password, hasher):
         raise ApiError(400, "invalid_recovery_token", "This recovery link is invalid or expired.")
     response.headers["Cache-Control"] = "no-store"
@@ -242,7 +234,11 @@ def reset_password(raw: AccountBody, response: Response) -> RecoveryResult:
 @router.post("/revoke-sessions", dependencies=[Depends(require_browser_write)])
 def revoke_sessions(raw: AccountBody, account_id: AccountId, request: Request, response: Response) -> SessionState:
     confirmation = read_account_input(raw, PasswordConfirmation, "Enter a password of 12 to 128 characters.")
-    record_attempt(revocation_attempts, 20, "Too many password confirmations. Try again in a minute.")
+    enforce_rate_limit(request, bucket="account-revoke-ip", limit=20, window_seconds=60,
+                       message="Too many password confirmations. Try again in a minute.")
+    enforce_rate_limit(request, bucket="account-revoke-identity", identity=str(account_id),
+                       limit=5, window_seconds=3600,
+                       message="Too many password confirmations. Try again later.")
     with get_engine().connect() as connection:
         password_hash = connection.execute(
             select(accounts.c.password_hash).where(accounts.c.id == account_id)

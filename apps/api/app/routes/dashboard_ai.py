@@ -4,6 +4,7 @@ from threading import BoundedSemaphore
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import ValidationError
 
+from app.abuse_controls import client_rate_limit
 from app.dashboard_ai import ChartRequest, ChartSuggestion, suggest_charts
 from app.errors import ApiError
 from app.request_body import read_bounded_body
@@ -13,7 +14,9 @@ router = APIRouter(prefix="/dashboard-ai", tags=["dashboard"])
 capacity = BoundedSemaphore(2)
 
 
-@router.post("", dependencies=[Depends(require_browser_write)])
+@router.post("", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "ai-workload", 30, 60, "Too many AI requests. Try again shortly.",
+))])
 async def generate_chart_suggestion(request: Request, response: Response) -> ChartSuggestion:
     try:
         async with asyncio.timeout(10):

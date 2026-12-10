@@ -6,7 +6,7 @@ This deployment uses Docker Compose on a Linux server with a public IPv4 address
 
 1. Install Docker Engine with the Compose plugin on the server.
 2. Clone this repository to the server and check out the intended release commit.
-3. Copy `deploy/production.env.example` to `.env.production`. Set the domain, a long random URL-safe PostgreSQL password, and real SMTP settings. Keep `.env.production` private and out of Git.
+3. Copy `deploy/production.env.example` to `.env.production`. Set the domain, three independent URL-safe database passwords of at least 40 characters (`POSTGRES_PASSWORD`, `POSTGRES_API_PASSWORD`, and `POSTGRES_WORKER_PASSWORD`), and real SMTP settings. Keep `.env.production` private and out of Git.
 4. Ensure the domain's A record points to the server. Add an AAAA record only if the server has working public IPv6.
 5. Allow inbound TCP 80 and 443 in the provider firewall and host firewall. Do not publish PostgreSQL, Redis, API, worker, or Mailpit ports publicly.
 

@@ -15,6 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -23,6 +24,40 @@ jobs:
       - run: docker compose up --build --wait
         env:
           POSTGRES_PASSWORD: ci-local-postgres
+          POSTGRES_API_PASSWORD: ci-only-api-runtime-password-0123456789ab
+          POSTGRES_WORKER_PASSWORD: ci-only-worker-runtime-password-0123456789
+      - name: Verify restricted PostgreSQL runtime roles
+        run: |
+          docker compose exec -T postgres psql -U analyst -d analyst -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE api_role pg_catalog.pg_roles%ROWTYPE;
+                  worker_role pg_catalog.pg_roles%ROWTYPE;
+          BEGIN
+            SELECT * INTO api_role FROM pg_catalog.pg_roles WHERE rolname = 'analyst_api_runtime';
+            SELECT * INTO worker_role FROM pg_catalog.pg_roles WHERE rolname = 'analyst_worker_runtime';
+            IF api_role.rolname IS NULL OR api_role.rolsuper OR api_role.rolbypassrls OR api_role.rolcreatedb OR api_role.rolcreaterole THEN
+              RAISE EXCEPTION 'API runtime role is missing or overprivileged';
+            END IF;
+            IF worker_role.rolname IS NULL OR worker_role.rolsuper OR worker_role.rolbypassrls OR worker_role.rolcreatedb OR worker_role.rolcreaterole THEN
+              RAISE EXCEPTION 'Worker runtime role is missing or overprivileged';
+            END IF;
+            IF pg_catalog.has_column_privilege('analyst_worker_runtime', 'public.accounts', 'email', 'SELECT') IS NOT TRUE
+               OR pg_catalog.has_column_privilege('analyst_worker_runtime', 'public.accounts', 'password_hash', 'SELECT') IS NOT FALSE THEN
+              RAISE EXCEPTION 'Worker account grants are not restricted to public account fields';
+            END IF;
+            IF pg_catalog.has_table_privilege('analyst_worker_runtime', 'public.account_sessions', 'SELECT') THEN
+              RAISE EXCEPTION 'Worker can read session records';
+            END IF;
+            IF pg_catalog.has_table_privilege('analyst_api_runtime', 'public.account_dashboards', 'UPDATE') IS NOT TRUE
+               OR EXISTS (SELECT 1 FROM pg_catalog.pg_class WHERE relowner = api_role.oid) THEN
+              RAISE EXCEPTION 'API grants are missing or runtime role owns database objects';
+            END IF;
+            IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_catalog.pg_class WHERE oid = 'public.account_dashboards'::pg_catalog.regclass) THEN
+              RAISE EXCEPTION 'Dashboard row-level security is not forced';
+            END IF;
+          END
+          $$;
+          SQL
       - run: npm run test:e2e
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
@@ -31,10 +66,14 @@ jobs:
         run: docker compose logs
         env:
           POSTGRES_PASSWORD: ci-local-postgres
+          POSTGRES_API_PASSWORD: ci-only-api-runtime-password-0123456789ab
+          POSTGRES_WORKER_PASSWORD: ci-only-worker-runtime-password-0123456789
       - if: always()
         run: docker compose down --volumes
         env:
           POSTGRES_PASSWORD: ci-local-postgres
+          POSTGRES_API_PASSWORD: ci-only-api-runtime-password-0123456789ab
+          POSTGRES_WORKER_PASSWORD: ci-only-worker-runtime-password-0123456789
 
   api:
     runs-on: ubuntu-latest
@@ -58,6 +97,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r apps/api/requirements-dev.txt
+      - run: python -m pip install pip-audit
+      - run: pip-audit -r apps/api/requirements.txt
       - run: python -m pytest
         working-directory: apps/api
       - run: python -m pytest tests/integration

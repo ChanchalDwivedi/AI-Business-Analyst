@@ -106,11 +106,16 @@ function readActiveRecord() {
         sessionStorage.removeItem(activeKey);
         return null;
       }
+      if (existing.data.expiresAt === null) {
+        const migrated = { ...existing.data, expiresAt: Date.now() + guestDraftLifetime };
+        sessionStorage.setItem(activeKey, JSON.stringify(migrated));
+        return migrated;
+      }
       return existing.data;
     }
     const legacy = dashboardDraftSchema.parse(payload);
     const owner = sessionStorage.getItem(accountDraftKey);
-    const record = { draft: legacy, owner, expiresAt: owner ? null : Date.now() + guestDraftLifetime };
+    const record = { draft: legacy, owner, expiresAt: Date.now() + guestDraftLifetime };
     sessionStorage.setItem(activeKey, JSON.stringify(record));
     sessionStorage.removeItem(accountDraftKey);
     return record;
@@ -138,7 +143,7 @@ export function activeDraftExpiry(id: string) {
 export function rememberActiveDraft(draft: DashboardDraft, email?: string, preserveExpiry = false) {
   const record = readActiveRecord();
   const existing = record?.draft.id === draft.id ? record : null;
-  const expiresAt = email && !preserveExpiry ? null : existing?.expiresAt ?? Date.now() + guestDraftLifetime;
+  const expiresAt = preserveExpiry && existing?.expiresAt ? existing.expiresAt : Date.now() + guestDraftLifetime;
   sessionStorage.setItem(activeKey, JSON.stringify({ draft, owner: email ?? null, expiresAt }));
   sessionStorage.removeItem(sharedDraftKey);
   sessionStorage.removeItem(accountDraftKey);

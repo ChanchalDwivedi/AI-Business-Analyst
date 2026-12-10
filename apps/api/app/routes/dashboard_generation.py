@@ -2,6 +2,8 @@ import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
+
+from app.abuse_controls import client_rate_limit
 from pydantic import Field, StringConstraints, ValidationError
 
 from app.account_schemas import Theme
@@ -24,7 +26,9 @@ class ThemeRecommendation(StrictModel):
     theme: Theme
 
 
-@router.post("/theme", dependencies=[Depends(require_browser_write)])
+@router.post("/theme", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "ai-workload", 30, 60, "Too many AI requests. Try again shortly.",
+))])
 async def recommend_theme(request: Request, response: Response) -> ThemeRecommendation:
     try:
         async with asyncio.timeout(10):

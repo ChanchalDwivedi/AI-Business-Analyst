@@ -11,7 +11,8 @@ from app.schemas import ApiErrorResponse
 
 
 @pytest.fixture
-def app() -> FastAPI:
+def app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    monkeypatch.setenv("API_DOCS_ENABLED", "true")
     return create_app()
 
 
@@ -117,3 +118,10 @@ def test_openapi_advertises_shared_health_and_error_models(app: FastAPI) -> None
         for key in schema_path:
             schema = schema[key]
         assert schema == f"#/components/schemas/{model}"
+
+
+def test_openapi_is_disabled_when_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("API_DOCS_ENABLED", "false")
+    client = TestClient(create_app())
+    assert client.get("/api/docs").status_code == 404
+    assert client.get("/api/openapi.json").status_code == 404

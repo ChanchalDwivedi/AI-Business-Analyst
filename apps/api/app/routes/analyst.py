@@ -4,9 +4,9 @@ import json
 import math
 import os
 import re
-import smtplib
 import threading
 import time
+from threading import BoundedSemaphore
 from email.message import EmailMessage
 from email.headerregistry import Address
 from datetime import UTC, date, datetime, timedelta
@@ -21,6 +21,7 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy.engine import RowMapping
 from starlette.concurrency import run_in_threadpool
 
+from app.abuse_controls import client_rate_limit
 from app.account_schemas import Draft, Dataset, MetricDefinition
 from app.dashboard_ai import StrictModel, get_provider_config, request_ollama
 from app.db.accounts import accounts, dashboards, set_dashboard_access_context
@@ -28,6 +29,7 @@ from app.db.analyst import kpi_alert_events, kpi_alerts, query_history
 from app.db.datasets import datasets
 from app.db.session import get_engine
 from app.errors import ApiError
+from app.mailer import send_email
 from app.request_body import read_bounded_body
 from app.routes.account import AccountId, current_account, require_browser_write
 from app.routes.dashboard_ai import capacity
@@ -36,6 +38,8 @@ router = APIRouter(prefix="/analyst", tags=["analyst tools"])
 MAX_QUERY_LENGTH = 12_000
 MAX_QUERY_ROWS = 500
 MAX_QUERY_SECONDS = 6
+MAX_QUERY_RESULT_BYTES = 1024 * 1024
+query_capacity = BoundedSemaphore(2)
 MAX_HISTORY = 100
 MAX_ALERT_EVENTS = 200
 MAX_ALERT_VALUE = 1_000_000_000_000
@@ -133,6 +137,11 @@ def _query_result(sql: str, columns: list[str], rows: list[list[str]]) -> tuple[
         if len(found) > MAX_QUERY_ROWS:
             found = found[:MAX_QUERY_ROWS]
         normalized = [[_json_value(value) for value in row] for row in found]
+        result_bytes = len(json.dumps(
+            {"columns": names, "rows": normalized}, ensure_ascii=False, separators=(",", ":"),
+        ).encode("utf-8"))
+        if result_bytes > MAX_QUERY_RESULT_BYTES:
+            raise ValueError("The query result exceeds the 1 MiB response limit. Narrow the selected columns or rows.")
         return names, normalized
     except duckdb.Error as exc:
         if "interrupt" in str(exc).lower():
@@ -222,21 +231,28 @@ async def _execute_for_account(account_id: UUID, body: QueryInput, response: Res
             .where(datasets.c.account_id == account_id, datasets.c.id == body.datasetId)).one_or_none()
     if item is None:
         raise ApiError(404, "not_found", "Saved dataset not found.")
+    if not query_capacity.acquire(blocking=False):
+        raise ApiError(429, "query_busy", "The SQL workspace is busy. Try again shortly.")
     started = time.monotonic()
     try:
-        names, rows = await run_in_threadpool(_query_result, body.sql, item.column_names, item.rows)
-        duration = max(0, int((time.monotonic() - started) * 1000))
-        await run_in_threadpool(_record_query, account_id, body.datasetId, body.sql, "success", len(rows), duration, None)
-    except ValueError as exc:
-        duration = max(0, int((time.monotonic() - started) * 1000))
-        safe_error = str(exc)[:300]
-        await run_in_threadpool(_record_query, account_id, body.datasetId, body.sql, "error", None, duration, safe_error)
-        raise ApiError(422, "query_failed", safe_error) from None
+        try:
+            names, rows = await run_in_threadpool(_query_result, body.sql, item.column_names, item.rows)
+            duration = max(0, int((time.monotonic() - started) * 1000))
+            await run_in_threadpool(_record_query, account_id, body.datasetId, body.sql, "success", len(rows), duration, None)
+        except ValueError as exc:
+            duration = max(0, int((time.monotonic() - started) * 1000))
+            safe_error = str(exc)[:300]
+            await run_in_threadpool(_record_query, account_id, body.datasetId, body.sql, "error", None, duration, safe_error)
+            raise ApiError(422, "query_failed", safe_error) from None
+    finally:
+        query_capacity.release()
     response.headers["Cache-Control"] = "no-store"
     return {"columns": names, "rows": rows, "rowCount": len(rows), "durationMs": duration}
 
 
-@router.post("/query", dependencies=[Depends(require_browser_write)])
+@router.post("/query", dependencies=[Depends(require_browser_write), Depends(client_rate_limit(
+    "analyst-query", 60, 60, "Too many SQL queries. Try again shortly.",
+))])
 async def execute_query(request: Request, response: Response, account_id: AccountId):
     try:
         raw = await read_bounded_body(request, 16 * 1024, "application/json")
@@ -580,20 +596,12 @@ def _evaluate_alert(account_id: UUID, alert_id: UUID, force: bool = True):
 def _send_alert_email(recipient: str, subject: str, body: str) -> None:
     destination = Address(addr_spec=recipient)
     sender = Address(addr_spec=os.getenv("SMTP_FROM", "reports@example.test"))
-    host = os.getenv("SMTP_HOST", "").strip()
-    port = int(os.getenv("SMTP_PORT", "25"))
-    username, password = os.getenv("SMTP_USERNAME", ""), os.getenv("SMTP_PASSWORD", "")
-    if not host: raise RuntimeError("SMTP is not configured")
-    if bool(username) != bool(password): raise RuntimeError("SMTP authentication is incomplete")
     message = EmailMessage()
     message["Subject"] = subject
     message["From"] = sender
     message["To"] = destination
     message.set_content(body)
-    with smtplib.SMTP(host, port, timeout=10) as server:
-        if os.getenv("SMTP_STARTTLS", "false").lower() == "true": server.starttls()
-        if username: server.login(username, password)
-        server.send_message(message, from_addr=sender.addr_spec, to_addrs=[destination.addr_spec])
+    send_email(message, from_addr=sender.addr_spec, to_addrs=[destination.addr_spec], timeout=10)
 
 
 @router.post("/alerts/{alert_id}/evaluate", dependencies=[Depends(require_browser_write)])

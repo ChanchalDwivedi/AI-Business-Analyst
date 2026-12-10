@@ -7,6 +7,7 @@ const channel = process.env.PLAYWRIGHT_CHANNEL;
 
 export default defineConfig({
   testDir: "../../tests/e2e",
+  workers: 2,
   use: { baseURL, channel, trace: "retain-on-failure" },
   webServer: external ? undefined : {
     command: "npm run dev -- --hostname 127.0.0.1 --port 3300",

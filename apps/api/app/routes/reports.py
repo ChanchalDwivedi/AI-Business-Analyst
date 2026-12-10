@@ -4,17 +4,19 @@ from email.message import EmailMessage
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 import os
-import smtplib
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
-from sqlalchemy import delete, insert, select, update
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.engine import RowMapping
 
+from app.db.accounts import accounts
 from app.db.datasets import datasets
 from app.db.reports import report_schedules, reports
 from app.db.session import get_engine
 from app.errors import ApiError
+from app.mailer import send_email
+from app.abuse_controls import reserve_scheduled_email_budget, EmailDeliveryBudgetExceeded, client_rate_limit, enforce_rate_limit
 from app.reporting import ReportType, build_report, render_report
 from app.report_evidence import build_dataset_artifacts
 from app.request_body import read_bounded_body
@@ -22,6 +24,7 @@ from app.routes.account import AccountId, current_account, require_browser_write
 from app.routes.workspaces import EDITORS, workspace_role
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+MAX_ACTIVE_REPORT_SCHEDULES = 5
 
 
 class Contract(BaseModel):
@@ -71,6 +74,11 @@ class ReportRequest(Contract):
 class ScheduleRequest(ReportRequest):
     recipients: list[Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]] = Field(min_length=1, max_length=10)
     frequency: Literal["daily", "weekly", "monthly"]
+
+    @model_validator(mode="after")
+    def recipients_are_unique(self):
+        self.recipients = list(dict.fromkeys(email.strip().lower() for email in self.recipients))
+        return self
 
 
 def require_editor(connection, account_id: UUID, workspace_id: UUID | None) -> None:
@@ -210,12 +218,22 @@ def export_report(report_id: UUID, export_format: Literal["pdf", "html"], accoun
     return Response(payload, media_type=media, headers={"Content-Disposition": f'attachment; filename="report-{report_id}.{export_format}"', "Cache-Control": "no-store"})
 
 
-@router.post("/schedules", status_code=201, dependencies=[Depends(require_browser_write)])
-async def add_schedule(value: Annotated[ScheduleRequest, Depends(read_schedule_request)], account_id: AccountId, response: Response):
+@router.post("/schedules", status_code=201, dependencies=[Depends(require_browser_write), Depends(client_rate_limit("schedule-create-ip", 10, 3600, "Too many schedule requests."))])
+async def add_schedule(value: Annotated[ScheduleRequest, Depends(read_schedule_request)], account_id: AccountId, request: Request, response: Response):
+    enforce_rate_limit(request, bucket="schedule-create-account", identity=str(account_id), limit=5, window_seconds=86400,
+                       message="You have reached today's scheduled report creation limit.")
     schedule_id, now = uuid4(), datetime.now(UTC)
     request_data = value.model_dump(mode="json", exclude={"type", "workspaceId", "recipients", "frequency"})
     with get_engine().begin() as connection:
         require_editor(connection, account_id, value.workspaceId)
+        # Serialize schedule creation per account so concurrent calls cannot race the quota.
+        connection.execute(select(accounts.c.id).where(accounts.c.id == account_id).with_for_update())
+        active_count = connection.scalar(select(func.count()).select_from(report_schedules).where(
+            report_schedules.c.account_id == account_id,
+            report_schedules.c.enabled.is_(True),
+        )) or 0
+        if active_count >= MAX_ACTIVE_REPORT_SCHEDULES:
+            raise ApiError(429, "schedule_limit", "You have reached the active scheduled report limit.")
         if value.sourceDatasetIds:
             request_data = refresh_source_artifacts(connection, account_id, request_data)
             # Commentary is grounded in the creation-time data and must not be
@@ -271,6 +289,7 @@ def deliver_scheduled(schedule_id: UUID) -> None:
             except ApiError as exc:
                 raise RuntimeError("A scheduled report dataset is no longer available") from exc
         result = build_report(report_request, schedule["report_type"], report_request.get("commentary"))
+        reserve_scheduled_email_budget(schedule["account_id"], len(set(schedule["recipients"])))
         message = EmailMessage()
         message["Subject"] = schedule["title"]
         message["From"] = os.getenv("SMTP_FROM", "reports@example.test")
@@ -279,23 +298,18 @@ def deliver_scheduled(schedule_id: UUID) -> None:
             f"{section['title']}\n" + "\n".join(section.get("items", [])) for section in result["sections"]))
         pdf, _ = render_report(result, "pdf")
         message.add_attachment(pdf, maintype="application", subtype="pdf", filename="report.pdf")
-        host, port = os.getenv("SMTP_HOST", "").strip(), int(os.getenv("SMTP_PORT", "25"))
-        if not host:
-            raise RuntimeError("SMTP_HOST is not configured")
-        with smtplib.SMTP(host, port, timeout=15) as server:
-            if os.getenv("SMTP_STARTTLS", "false").lower() == "true":
-                server.starttls()
-            username, password = os.getenv("SMTP_USERNAME", ""), os.getenv("SMTP_PASSWORD", "")
-            if bool(username) != bool(password):
-                raise RuntimeError("SMTP username and password must be configured together")
-            if username:
-                server.login(username, password)
-            server.send_message(message)
+        send_email(message, from_addr=message["From"], to_addrs=list(schedule["recipients"]), timeout=15)
         status, failure = "sent", None
         with get_engine().begin() as connection:
             connection.execute(update(reports).where(reports.c.id == report_id).values(status="completed", completed_at=datetime.now(UTC), result=result))
             connection.execute(update(report_schedules).where(report_schedules.c.id == schedule_id).values(
                 last_status=status, last_error=failure, last_run_at=datetime.now(UTC), next_run_at=next_run))
+    except EmailDeliveryBudgetExceeded as exc:
+        failure = "daily_email_budget"
+        with get_engine().begin() as connection:
+            connection.execute(update(reports).where(reports.c.id == report_id).values(status="failed", completed_at=datetime.now(UTC), failure="Scheduled delivery daily limit reached"))
+            connection.execute(update(report_schedules).where(report_schedules.c.id == schedule_id).values(
+                last_status="failed", last_error=failure, last_run_at=datetime.now(UTC), next_run_at=exc.retry_at))
     except Exception as exc:
         failure = type(exc).__name__
         with get_engine().begin() as connection:
