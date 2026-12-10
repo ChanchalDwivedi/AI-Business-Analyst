@@ -77,10 +77,12 @@ body {
   height: 2.3rem;
   flex: none;
   place-items: center;
-  background: var(--primary);
-  color: var(--primary-foreground);
+  overflow: hidden;
+  background: #fff;
   border-radius: 0.42rem;
 }
+
+.brand-mark img { width: 100%; height: 100%; object-fit: contain; }
 
 .brand-label {
   font-size: 1rem;
@@ -300,7 +302,6 @@ body {
   .brand { gap: 0.5rem; padding: 0 0.45rem 0 0.75rem; border: 0; }
   .brand-label { min-width: 0; font-size: 0.84rem; }
   .brand-mark { width: 2rem; height: 2rem; }
-  .brand-mark svg { width: 1.2rem; }
   .topbar { gap: 0.4rem; padding: 0 0.75rem 0 0; border: 0; background: var(--background); }
   .topbar-tools, .service-status { gap: 0.3rem; }
   .service-status { position: relative; }

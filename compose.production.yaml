@@ -1,4 +1,11 @@
 services:
+  web:
+    build:
+      args:
+        PUBLIC_APP_URL: https://${DOMAIN:?Set DOMAIN in the production environment}
+    environment:
+      PUBLIC_APP_URL: https://${DOMAIN:?Set DOMAIN in the production environment}
+
   api:
     environment:
       PUBLIC_APP_URL: https://${DOMAIN:?Set DOMAIN in the production environment}

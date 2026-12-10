@@ -1,6 +1,7 @@
 "use client";
 
-import { ChartNoAxesColumnIncreasing, FileText, Layers, LayoutGrid, Menu, Settings, Upload, UsersRound, Wrench, X } from "lucide-react";
+import { FileText, Layers, LayoutGrid, Menu, Settings, Upload, UsersRound, Wrench, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -38,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }}>
       <a className="skip-link" href="#main-content">{t("skip")}</a>
       <Link className="brand" href="/workspace" aria-label="AI Business Analyst workspace" onNavigate={() => setMenuPath(null)}>
-        <span className="brand-mark"><ChartNoAxesColumnIncreasing size={23} strokeWidth={2.6} aria-hidden="true" /></span>
+        <span className="brand-mark"><Image src="/brand.png" alt="" width={922} height={843} preload /></span>
         <span className="brand-label">AI Business<br className="brand-break" /> Analyst</span>
       </Link>
       <header className="topbar">
