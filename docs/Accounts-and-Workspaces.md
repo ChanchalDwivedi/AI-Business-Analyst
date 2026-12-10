@@ -2,7 +2,7 @@
 
 ## Account and recovery
 
-Open **Settings** to create an account or sign in. A password must have 12 to 128 characters. Settings stores your display name and website appearance on your account. **Sign out** ends the current session. **Sign out all devices** asks for your password and revokes every session for your account.
+Open **Settings** to create an account or sign in. A password must have 12 to 128 characters. Your account stores your display name, and the header theme switcher syncs your website appearance to your account. **Sign out** ends the current session. **Sign out all devices** asks for your password and revokes every session for your account.
 
 Use **Forgot password?** to request a reset link. With local Docker Compose, open the [Mailpit inbox](http://localhost:8025) to retrieve the message. A link expires after 20 minutes, works once, and invalidates prior sessions on a successful reset. The app uses the same recovery confirmation for registered and unregistered email addresses.
 

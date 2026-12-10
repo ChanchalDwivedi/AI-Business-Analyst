@@ -54,12 +54,14 @@ test("opens and dismisses mobile navigation and follows the selected route", asy
 
 test("persists the selected theme when the page reloads", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByText("Dark", { exact: true }).click();
-  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+  const toggle = page.getByRole("button", { name: "Dark mode", exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await page.reload();
-  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
-  await page.getByText("Light", { exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");
 });
 
@@ -83,7 +85,9 @@ test("applies the system theme and keeps the global switcher in sync across page
   await expect(page.getByRole("link", { name: "Go to data upload" })).toHaveCSS("background-color", "rgb(52, 120, 246)");
   const nav = await openNavigation(page);
   await nav.getByRole("link", { name: "Settings" }).click();
-  await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Appearance", exact: true })).toHaveCount(0);
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });

@@ -31,6 +31,6 @@ Contain wide tables in their own scroll regions so the rest of the page reflows.
 
 ## Preference
 
-The header and Settings both update the browser preference. Before an explicit choice, guests follow the operating system theme, with light as the default when no dark preference is reported. The document applies the resolved theme before React hydration. Explicit browser choices stay synchronized across tabs. The theme respects reduced-motion preferences.
+The header theme switcher updates the browser preference. Before an explicit choice, guests follow the operating system theme, with light as the default when no dark preference is reported. The document applies the resolved theme before React hydration. Explicit browser choices stay synchronized across tabs. The theme respects reduced-motion preferences.
 
 Sign in from Settings to sync the website theme. The authenticated account preference takes precedence over the browser choice after the session loads. Guest preferences remain in the browser and provide the fallback for accounts without a saved choice. Signing out restores the guest preference.

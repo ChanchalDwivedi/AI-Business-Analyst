@@ -30,8 +30,7 @@ body {
   font-size: 0.9375rem;
 }
 
-:where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible,
-.appearance-choice input:focus-visible + span {
+:where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 4px;
 }
@@ -238,38 +237,9 @@ body {
   font-size: 0.875rem;
 }
 
-.appearance-options {
-  display: grid;
-  width: min(100%, 25rem);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(0.55rem, 2vw, 1.25rem);
-}
-
-.appearance-tile {
-  display: grid;
-  justify-items: center;
-  gap: 0.35rem;
-  padding: 0.8rem 0.55rem;
-  border: 1px solid var(--control-border);
-  background: var(--card-secondary);
-  border-radius: 0.58rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.appearance-tile svg { width: 1.7rem; height: 1.7rem; }
-.appearance-tile:hover { background: var(--accent); }
-.appearance-choice input:checked + span {
-  border-color: var(--primary);
-  box-shadow: inset 0 0 0 1px var(--primary);
-  background: var(--accent);
-  color: var(--primary-text);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   :root[data-theme-transition] :is(
-    body, .main-content, .topbar, .content-panel, .nav-link, .appearance-tile,
+    body, .main-content, .topbar, .content-panel, .nav-link,
     .primary-action, .icon-button, .status-label, .format-list li, .form-control,
     .data-table, .data-table thead, .app-dialog, .feedback
   ) {
