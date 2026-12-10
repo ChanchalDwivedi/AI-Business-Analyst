@@ -195,7 +195,7 @@ export function AccountControls({ onAuthenticated, onBusyChange }: {
         method: "POST", body: { token: resetToken, password },
       });
       await clearSession({ account: null }, true);
-      setResetToken(null);
+      closeResetDialog();
       setNotice("Password reset. Sign in with your new password.");
     });
   }

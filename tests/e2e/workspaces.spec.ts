@@ -56,7 +56,7 @@ test("shares an explicit copy with a Viewer and lets an Editor update it", async
     await page.goto("/workspaces");
     await expect(page.getByRole("region", { name: "Shared dashboards" }).getByText(/Pastel/)).toBeVisible();
     await page.goto("/dashboard-library");
-    await expect(page.getByRole("region", { name: "Saved to account" }).getByText(/Minimal Light/)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Saved to account" }).getByText(/Minimal Light · 2 rows/)).toBeVisible();
     const privateResponse = await teammate.request.get("/api/v1/dashboards");
     expect(await privateResponse.json()).toEqual([]);
   } finally {

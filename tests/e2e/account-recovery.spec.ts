@@ -23,7 +23,7 @@ test("edits the profile, resets through email and revokes prior sessions", async
 
     const other = await otherContext.newPage();
     await other.goto("/settings");
-    await other.getByText("Forgot password?", { exact: true }).click();
+    await other.getByRole("link", { name: "Forgot password?", exact: true }).click();
     await other.getByLabel("Recovery email").fill(email);
     await other.getByRole("button", { name: "Send reset link" }).click();
     await expect(other.getByText(/If an account exists/)).toBeVisible();

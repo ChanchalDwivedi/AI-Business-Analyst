@@ -2,6 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("opens report history and keeps wide evidence inside the preview", async ({ page }) => {
   const createdAt = "2026-01-01T12:00:00Z";
+  await page.route("**/api/v1/account", (route) => route.fulfill({ json: { account: {
+    email: "reports@example.test", appearance: null, display_name: null,
+  } } }));
+  await page.route("**/api/v1/datasets", (route) => route.fulfill({ json: [] }));
   const report = {
     title: "Quarterly performance",
     reportType: "performance",
@@ -20,7 +24,8 @@ test("opens report history and keeps wide evidence inside the preview", async ({
   }] } }));
   await page.route("**/api/v1/reports/schedules/list", (route) => route.fulfill({ json: { schedules: [] } }));
   await page.goto("/reports");
-  await page.getByText("Report options", { exact: true }).click();
+  await expect(page.getByLabel("Saved dataset")).toBeEnabled();
+  await page.locator("summary").filter({ hasText: "Report options" }).click();
   await expect(page.getByLabel(/Uncertainty and limitations/)).toBeVisible();
   await page.getByLabel("Schedule email delivery when saving").check();
   await expect(page.getByLabel("Recipients (comma separated)")).toBeVisible();
@@ -30,7 +35,7 @@ test("opens report history and keeps wide evidence inside the preview", async ({
   await expect(preview.getByRole("heading", { name: report.title })).toBeFocused();
   await expect(preview.getByRole("button", { name: "Download HTML" })).toBeVisible();
   await expect(preview.getByRole("table", { name: /Revenue trend/ })).toBeHidden();
-  await preview.getByText("Chart data", { exact: true }).click();
+  await preview.locator("summary").filter({ hasText: "Chart data" }).click();
   await expect(preview.getByRole("table", { name: /Revenue trend/ })).toBeVisible();
   const table = preview.getByRole("region", { name: "Monthly summary" });
   if (test.info().project.name === "mobile") {

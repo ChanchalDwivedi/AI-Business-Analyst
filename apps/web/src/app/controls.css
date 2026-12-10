@@ -102,7 +102,7 @@
 .reset-dialog-close:hover { background: var(--accent); }
 .reset-dialog .account-form { width: 100%; }
 
-.table-scroll { min-width: 0; overflow-x: auto; }
+.table-scroll { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
 .data-table { width: 100%; text-align: start; background: var(--card); }
 .data-table th, .data-table td {
   padding: 0.7rem 1rem;

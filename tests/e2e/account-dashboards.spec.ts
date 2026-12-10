@@ -13,13 +13,14 @@ test("syncs a website preference and a dashboard theme across independent sign-i
     await page.goto("/settings");
     await page.getByRole("button", { name: "Create an account" }).click();
     await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
     await page.getByText("Dark", { exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
 
     await page.goto("/data-upload");
+    await page.locator("summary").filter({ hasText: "Dashboard themes" }).click();
     await page.getByText("Pastel", { exact: true }).click();
     await page.getByLabel("Select files").setInputFiles({
       name: "Orders.csv", mimeType: "text/csv", buffer: Buffer.from("Quarter,Total\nQ1,27\nQ2,40"),
@@ -31,13 +32,16 @@ test("syncs a website preference and a dashboard theme across independent sign-i
     const reopened = await second.newPage();
     await reopened.goto("/settings");
     await reopened.getByLabel("Email", { exact: true }).fill(email);
-    await reopened.getByLabel("Password").fill(password);
+    await reopened.getByLabel("Password", { exact: true }).fill(password);
     await reopened.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(reopened.locator("html")).toHaveAttribute("data-appearance", "dark");
+    const menu = reopened.getByRole("button", { name: "Menu", exact: true });
+    if (await menu.isVisible()) await menu.click();
     await reopened.getByRole("link", { name: "Dashboard library" }).click();
     await reopened.getByRole("button", { name: "Open saved dashboard" }).click();
     await expect(reopened.locator(".live-dashboard")).toHaveAttribute("data-dashboard-theme", "pastel");
     await expect(reopened.locator(".dashboard-chart canvas")).toHaveCount(2);
+    await reopened.locator('summary[aria-label="Export dashboard"]').click();
     for (const [format, label, signature] of [["pdf", "PDF", "%PDF-"], ["html", "HTML", "<!doctype html>"]]) {
       const pending = reopened.waitForEvent("download");
       await reopened.getByRole("button", { name: `Download ${label}` }).click();

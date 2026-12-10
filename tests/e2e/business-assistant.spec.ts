@@ -14,9 +14,9 @@ test("uses evidence across datasets and keeps follow-up context", async ({ page 
     { name: "Sales.csv", mimeType: "text/csv", buffer: Buffer.from("Amount\n10\n20") },
     { name: "Costs.csv", mimeType: "text/csv", buffer: Buffer.from("Cost\n5\n8") },
   ]);
+  await page.getByText("Compare datasets with the assistant", { exact: true }).click();
   await page.getByRole("checkbox", { name: "Costs.csv" }).check();
-  await page.getByText("Business analyst assistant", { exact: true }).click();
-  const assistant = page.getByRole("region", { name: "Business analyst assistant" });
+  const assistant = page.getByRole("region", { name: "Compare datasets with the assistant" });
   for (const question of ["Compare the datasets", "How did you calculate that?"]) {
     await assistant.getByLabel("Business question").fill(question);
     await assistant.getByRole("button", { name: "Ask business assistant" }).click();

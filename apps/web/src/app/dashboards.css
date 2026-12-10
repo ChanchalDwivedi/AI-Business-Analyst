@@ -5,7 +5,7 @@
   background: var(--card);
   padding: 1.1rem;
 }
-.dashboard-upload-file { display: grid; gap: 0.6rem; }
+.dashboard-upload-file { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .dashboard-upload-file > svg { color: var(--primary-text); }
 .dashboard-upload-file h2 { font-weight: 700; overflow-wrap: anywhere; }
 .import-file-list { display: grid; gap: 0.65rem; }
