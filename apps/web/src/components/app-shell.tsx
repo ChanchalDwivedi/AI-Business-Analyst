@@ -67,6 +67,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <main id="main-content" className="main-content" tabIndex={-1}>{children}</main>
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <span className="site-footer-brand">AI Business Analyst</span>
+          <nav className="site-footer-links" aria-label="Legal and security">
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/account-security">Account security</Link>
+            <Link href="/security">Security contact</Link>
+          </nav>
+          <span className="site-footer-note">Data analysis with evidence you can inspect.</span>
+        </div>
+      </footer>
     </div>
   );
 }
